@@ -78,5 +78,6 @@ uv run train Mjlab-Crawl-Flat-Tripod-Finetune --env.scene.num-envs 8192 \
 ```
 
 The `-Finetune` task starts with the full command ranges (the curriculum
-counter restarts at 0 on resume) and gives every env turning commands.
+counter restarts at 0 on resume) and drops the forward-only envs, so every
+resampled command can include a yaw rate.
 `--agent.max-iterations` counts the extra iterations.

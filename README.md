@@ -69,7 +69,7 @@ moved out of this repo.
   only ~3 mm. Checkpoint kept in `train/policies/crawl_v4_model_1999.pt`.
 - Crawl task v5 + `Mjlab-Crawl-Flat-Tripod-Finetune`: yaw tracking weight 2,
   yaw-progress term, swing-height penalty -1.5; fine-tune task starts at full
-  command ranges with turning for every env. Resume steps in `train/REMOTE.md`.
+  command ranges, no forward-only envs. Resume steps in `train/REMOTE.md`.
 
 ### 0.1.0 (2026-12-10)
 
