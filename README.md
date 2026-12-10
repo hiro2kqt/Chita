@@ -10,7 +10,8 @@ servos, a 2S LiPo and 3D-printed PETG parts.
 |---|---|
 | `robots/tripod/` | the tripod model: `spec.py` (all inputs) -> `build.py` -> `validate.py` / `strength.py` -> renders; see its README |
 | `robots/tripod/releases/<version>/` | frozen model + short report per version |
-| `scripts/` | earlier drafts and helpers (Microduck legs-only model, shape drafts, gallery) |
+| `scripts/` | early shape draft and a gallery renderer |
+| `train/` | mjlab training package (tasks for the tripod) |
 | `media/` | renders |
 
 Not in git: `external/` (Pollen Robotics microduck repos), `mujoco_menagerie/`,
@@ -32,13 +33,19 @@ New release: bump `VERSION` in `robots/tripod/spec.py`, then
 
 ## Licences
 
-Code in this repo: the author's. `scripts/make_legs.py` and `scripts/make_tripod.py`
-build on the Microduck model by Pollen Robotics (CC-BY-NC-SA-4.0); their outputs and
-the Microduck renders in `media/` (`biped_gallery.png`, `microduck_legs.png`) carry
-that licence. The tripod model in `robots/tripod/` uses only primitive shapes and
-does not include Pollen meshes.
+All code and models here are the author's and use primitive shapes only. Earlier
+experiments built on the Microduck model by Pollen Robotics (CC-BY-NC-SA-4.0) were
+moved out of this repo.
 
 ## Changelog
+
+### Unreleased
+
+- `train/`: mjlab package with the first task, `Mjlab-Crawl-Flat-Tripod` (3-leg
+  crawl, velocity commands, flat ground), a CPU smoke-test script and a headless
+  video recorder. CPU smoke run (32 envs, 20 iterations) completes; real training
+  needs a GPU.
+- Microduck-derived scripts, models and renders moved out of the repo.
 
 ### 0.1.0 (2026-12-10)
 
