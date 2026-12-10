@@ -1,0 +1,464 @@
+[
+ {
+  "category": "servo",
+  "name": "left_hip_yaw_servo",
+  "mass": 0.03,
+  "body": "trunk_base"
+ },
+ {
+  "category": "wiring",
+  "name": "left_hip_yaw_servo_cable",
+  "mass": 0.003,
+  "body": "trunk_base"
+ },
+ {
+  "category": "fasteners",
+  "name": "left_hip_yaw_fast",
+  "mass": 0.004,
+  "body": "left_hip_yaw_link"
+ },
+ {
+  "category": "struct",
+  "name": "left_yaw_bracket_top",
+  "mass": 0.0016459199999999997,
+  "body": "left_hip_yaw_link"
+ },
+ {
+  "category": "struct",
+  "name": "left_yaw_bracket_side",
+  "mass": 0.0014264640000000001,
+  "body": "left_hip_yaw_link"
+ },
+ {
+  "category": "servo",
+  "name": "left_hip_roll_servo",
+  "mass": 0.03,
+  "body": "left_hip_yaw_link"
+ },
+ {
+  "category": "wiring",
+  "name": "left_hip_roll_servo_cable",
+  "mass": 0.003,
+  "body": "left_hip_yaw_link"
+ },
+ {
+  "category": "fasteners",
+  "name": "left_hip_roll_fast",
+  "mass": 0.004,
+  "body": "left_hip_roll_link"
+ },
+ {
+  "category": "struct",
+  "name": "left_roll_bracket",
+  "mass": 0.0019019519999999997,
+  "body": "left_hip_roll_link"
+ },
+ {
+  "category": "servo",
+  "name": "left_hip_pitch_servo",
+  "mass": 0.03,
+  "body": "left_hip_roll_link"
+ },
+ {
+  "category": "wiring",
+  "name": "left_hip_pitch_servo_cable",
+  "mass": 0.003,
+  "body": "left_hip_roll_link"
+ },
+ {
+  "category": "fasteners",
+  "name": "left_hip_pitch_fast",
+  "mass": 0.004,
+  "body": "left_thigh"
+ },
+ {
+  "category": "struct",
+  "name": "left_thigh_plate_a",
+  "mass": 0.0018002249999999997,
+  "body": "left_thigh"
+ },
+ {
+  "category": "struct",
+  "name": "left_thigh_plate_b",
+  "mass": 0.0018002249999999997,
+  "body": "left_thigh"
+ },
+ {
+  "category": "servo",
+  "name": "left_knee_servo",
+  "mass": 0.03,
+  "body": "left_thigh"
+ },
+ {
+  "category": "wiring",
+  "name": "left_knee_servo_cable",
+  "mass": 0.003,
+  "body": "left_thigh"
+ },
+ {
+  "category": "fasteners",
+  "name": "left_knee_fast",
+  "mass": 0.004,
+  "body": "left_shank"
+ },
+ {
+  "category": "struct",
+  "name": "left_shank_plate_a",
+  "mass": 0.0018002249999999997,
+  "body": "left_shank"
+ },
+ {
+  "category": "struct",
+  "name": "left_shank_plate_b",
+  "mass": 0.0018002249999999997,
+  "body": "left_shank"
+ },
+ {
+  "category": "servo",
+  "name": "left_ankle_servo",
+  "mass": 0.03,
+  "body": "left_shank"
+ },
+ {
+  "category": "wiring",
+  "name": "left_ankle_servo_cable",
+  "mass": 0.003,
+  "body": "left_shank"
+ },
+ {
+  "category": "fasteners",
+  "name": "left_ankle_fast",
+  "mass": 0.004,
+  "body": "left_foot"
+ },
+ {
+  "category": "struct",
+  "name": "left_ankle_bracket",
+  "mass": 0.0018425159999999996,
+  "body": "left_foot"
+ },
+ {
+  "category": "struct",
+  "name": "left_foot_plate",
+  "mass": 0.006217920000000001,
+  "body": "left_foot"
+ },
+ {
+  "category": "servo",
+  "name": "right_hip_yaw_servo",
+  "mass": 0.03,
+  "body": "trunk_base"
+ },
+ {
+  "category": "wiring",
+  "name": "right_hip_yaw_servo_cable",
+  "mass": 0.003,
+  "body": "trunk_base"
+ },
+ {
+  "category": "fasteners",
+  "name": "right_hip_yaw_fast",
+  "mass": 0.004,
+  "body": "right_hip_yaw_link"
+ },
+ {
+  "category": "struct",
+  "name": "right_yaw_bracket_top",
+  "mass": 0.0016459199999999997,
+  "body": "right_hip_yaw_link"
+ },
+ {
+  "category": "struct",
+  "name": "right_yaw_bracket_side",
+  "mass": 0.0014264640000000001,
+  "body": "right_hip_yaw_link"
+ },
+ {
+  "category": "servo",
+  "name": "right_hip_roll_servo",
+  "mass": 0.03,
+  "body": "right_hip_yaw_link"
+ },
+ {
+  "category": "wiring",
+  "name": "right_hip_roll_servo_cable",
+  "mass": 0.003,
+  "body": "right_hip_yaw_link"
+ },
+ {
+  "category": "fasteners",
+  "name": "right_hip_roll_fast",
+  "mass": 0.004,
+  "body": "right_hip_roll_link"
+ },
+ {
+  "category": "struct",
+  "name": "right_roll_bracket",
+  "mass": 0.0019019519999999997,
+  "body": "right_hip_roll_link"
+ },
+ {
+  "category": "servo",
+  "name": "right_hip_pitch_servo",
+  "mass": 0.03,
+  "body": "right_hip_roll_link"
+ },
+ {
+  "category": "wiring",
+  "name": "right_hip_pitch_servo_cable",
+  "mass": 0.003,
+  "body": "right_hip_roll_link"
+ },
+ {
+  "category": "fasteners",
+  "name": "right_hip_pitch_fast",
+  "mass": 0.004,
+  "body": "right_thigh"
+ },
+ {
+  "category": "struct",
+  "name": "right_thigh_plate_a",
+  "mass": 0.0018002249999999997,
+  "body": "right_thigh"
+ },
+ {
+  "category": "struct",
+  "name": "right_thigh_plate_b",
+  "mass": 0.0018002249999999997,
+  "body": "right_thigh"
+ },
+ {
+  "category": "servo",
+  "name": "right_knee_servo",
+  "mass": 0.03,
+  "body": "right_thigh"
+ },
+ {
+  "category": "wiring",
+  "name": "right_knee_servo_cable",
+  "mass": 0.003,
+  "body": "right_thigh"
+ },
+ {
+  "category": "fasteners",
+  "name": "right_knee_fast",
+  "mass": 0.004,
+  "body": "right_shank"
+ },
+ {
+  "category": "struct",
+  "name": "right_shank_plate_a",
+  "mass": 0.0018002249999999997,
+  "body": "right_shank"
+ },
+ {
+  "category": "struct",
+  "name": "right_shank_plate_b",
+  "mass": 0.0018002249999999997,
+  "body": "right_shank"
+ },
+ {
+  "category": "servo",
+  "name": "right_ankle_servo",
+  "mass": 0.03,
+  "body": "right_shank"
+ },
+ {
+  "category": "wiring",
+  "name": "right_ankle_servo_cable",
+  "mass": 0.003,
+  "body": "right_shank"
+ },
+ {
+  "category": "fasteners",
+  "name": "right_ankle_fast",
+  "mass": 0.004,
+  "body": "right_foot"
+ },
+ {
+  "category": "struct",
+  "name": "right_ankle_bracket",
+  "mass": 0.0018425159999999996,
+  "body": "right_foot"
+ },
+ {
+  "category": "struct",
+  "name": "right_foot_plate",
+  "mass": 0.006217920000000001,
+  "body": "right_foot"
+ },
+ {
+  "category": "servo",
+  "name": "rear_hip_yaw_servo",
+  "mass": 0.03,
+  "body": "trunk_base"
+ },
+ {
+  "category": "wiring",
+  "name": "rear_hip_yaw_servo_cable",
+  "mass": 0.003,
+  "body": "trunk_base"
+ },
+ {
+  "category": "fasteners",
+  "name": "rear_hip_yaw_fast",
+  "mass": 0.004,
+  "body": "rear_hip_yaw_link"
+ },
+ {
+  "category": "struct",
+  "name": "rear_yaw_bracket_top",
+  "mass": 0.0016459199999999997,
+  "body": "rear_hip_yaw_link"
+ },
+ {
+  "category": "struct",
+  "name": "rear_yaw_bracket_side",
+  "mass": 0.0014264640000000001,
+  "body": "rear_hip_yaw_link"
+ },
+ {
+  "category": "servo",
+  "name": "rear_hip_roll_servo",
+  "mass": 0.03,
+  "body": "rear_hip_yaw_link"
+ },
+ {
+  "category": "wiring",
+  "name": "rear_hip_roll_servo_cable",
+  "mass": 0.003,
+  "body": "rear_hip_yaw_link"
+ },
+ {
+  "category": "fasteners",
+  "name": "rear_hip_roll_fast",
+  "mass": 0.004,
+  "body": "rear_hip_roll_link"
+ },
+ {
+  "category": "struct",
+  "name": "rear_roll_bracket",
+  "mass": 0.0019019519999999997,
+  "body": "rear_hip_roll_link"
+ },
+ {
+  "category": "servo",
+  "name": "rear_hip_pitch_servo",
+  "mass": 0.03,
+  "body": "rear_hip_roll_link"
+ },
+ {
+  "category": "wiring",
+  "name": "rear_hip_pitch_servo_cable",
+  "mass": 0.003,
+  "body": "rear_hip_roll_link"
+ },
+ {
+  "category": "fasteners",
+  "name": "rear_hip_pitch_fast",
+  "mass": 0.004,
+  "body": "rear_thigh"
+ },
+ {
+  "category": "struct",
+  "name": "rear_thigh_plate_a",
+  "mass": 0.0018002249999999997,
+  "body": "rear_thigh"
+ },
+ {
+  "category": "struct",
+  "name": "rear_thigh_plate_b",
+  "mass": 0.0018002249999999997,
+  "body": "rear_thigh"
+ },
+ {
+  "category": "servo",
+  "name": "rear_knee_servo",
+  "mass": 0.03,
+  "body": "rear_thigh"
+ },
+ {
+  "category": "wiring",
+  "name": "rear_knee_servo_cable",
+  "mass": 0.003,
+  "body": "rear_thigh"
+ },
+ {
+  "category": "fasteners",
+  "name": "rear_knee_fast",
+  "mass": 0.004,
+  "body": "rear_shank"
+ },
+ {
+  "category": "struct",
+  "name": "rear_shank_plate_a",
+  "mass": 0.0018002249999999997,
+  "body": "rear_shank"
+ },
+ {
+  "category": "struct",
+  "name": "rear_shank_plate_b",
+  "mass": 0.0018002249999999997,
+  "body": "rear_shank"
+ },
+ {
+  "category": "struct",
+  "name": "rear_tip",
+  "mass": 0.004,
+  "body": "rear_shank"
+ },
+ {
+  "category": "struct",
+  "name": "rear_tip_cap",
+  "mass": 0.003118103999999999,
+  "body": "rear_shank"
+ },
+ {
+  "category": "struct",
+  "name": "body_shell",
+  "mass": 0.06356096000000001,
+  "body": "trunk_base"
+ },
+ {
+  "category": "wiring",
+  "name": "body_harness",
+  "mass": 0.015,
+  "body": "trunk_base"
+ },
+ {
+  "category": "battery",
+  "name": "battery_2s_1000mAh",
+  "mass": 0.07,
+  "body": "trunk_base"
+ },
+ {
+  "category": "electronics",
+  "name": "mcu_esp32s3",
+  "mass": 0.01,
+  "body": "trunk_base"
+ },
+ {
+  "category": "electronics",
+  "name": "bus_adapter",
+  "mass": 0.008,
+  "body": "trunk_base"
+ },
+ {
+  "category": "electronics",
+  "name": "imu_bno085",
+  "mass": 0.003,
+  "body": "trunk_base"
+ },
+ {
+  "category": "electronics",
+  "name": "buck_5v",
+  "mass": 0.008,
+  "body": "trunk_base"
+ },
+ {
+  "category": "electronics",
+  "name": "power_switch_fuse",
+  "mass": 0.01,
+  "body": "trunk_base"
+ }
+]

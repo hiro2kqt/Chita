@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# External clones (re-clone instead of committing)
+mujoco_menagerie/
+external/
+
+# MuJoCo / training outputs
+MUJOCO_LOG.TXT
+*.mp4
+*.gif
+logs/
+runs/
+wandb/
+outputs/
+checkpoints/
+*.pt
+*.pth
+*.onnx
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Personal notes and agent files (kept local)
+docs/
+CLAUDE.md
+AGENTS.md
+.claude/
+.agents/
+.codex/
+.cursor/
+
+# Generated models (rebuild with robots/tripod/build.py and scripts/make_*.py;
+# frozen copies live in robots/tripod/releases/)
+models/

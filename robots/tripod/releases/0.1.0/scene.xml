@@ -1,0 +1,21 @@
+<mujoco model="tripod_scene">
+  <include file="robot.xml"/>
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <global azimuth="135" elevation="-20" offwidth="1600" offheight="1200"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="grid" builtin="checker" mark="edge" rgb1="0.45 0.32 0.22" rgb2="0.4 0.28 0.19"
+             markrgb="0.5 0.36 0.25" width="300" height="300"/>
+    <material name="grid" texture="grid" texuniform="true" texrepeat="6 6" reflectance="0.1"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="grid" friction="1.0 0.005 0.0001"/>
+  </worldbody>
+  <keyframe>
+    <key name="STAND" qpos="0 0 0.17444 1 0 0 0 0 0 0.0063456 0.7 -0.70635 0 0 0.0063456 0.7 -0.70635 0 0 -1.9 0.6" ctrl="0 0 0.0063456 0.7 -0.70635 0 0 0.0063456 0.7 -0.70635 0 0 -1.9 0.6"/>
+    <key name="SPIDER" qpos="0 0 0.10851 1 0 0 0 1.1208 0 -2 1.6 0.4 -1.1208 0 -2 1.6 0.4 0 0 -2 1.6" ctrl="1.1208 0 -2 1.6 0.4 -1.1208 0 -2 1.6 0.4 0 0 -2 1.6"/>
+  </keyframe>
+</mujoco>
