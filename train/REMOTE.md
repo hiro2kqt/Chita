@@ -46,7 +46,8 @@ Inside tmux, a new window is `Ctrl+B` then `C`; a new session is `Ctrl+B`, `:`, 
 switch with `Ctrl+B` then `S`.
 
 Env count: 8192 is enough on an RTX 5090 (GPU-Util ~83%, 18 GB VRAM at 16384).
-16384 envs ran ~115k steps/s vs ~134k at 8192 (different machines).
+Same machine (EPYC 9655), 10 iterations: 8192 envs 127k steps/s, 16384 envs 117k.
+More envs past saturation is slower, so use 8192.
 One iteration = num_envs x 24 steps; the velocity curriculum steps up at iteration 1500.
 
 ## 5. Monitor
