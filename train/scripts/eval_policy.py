@@ -6,7 +6,8 @@ the scenario, and draws the top-down paths. Numbers, not a video.
 
     uv run python scripts/eval_policy.py --checkpoint PATH [--envs 16]
 
-Writes <run>/eval/<checkpoint>.md and <checkpoint>_paths.png.
+Writes <run>/eval/<checkpoint>.md and <checkpoint>_paths.png; with --video also
+one mp4 per scenario (robot 0) in <run>/eval/<checkpoint>_videos/.
 """
 
 import argparse
@@ -17,6 +18,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+import imageio
 import matplotlib.pyplot as plt
 import torch
 
@@ -50,6 +52,7 @@ def main():
   ap.add_argument("--task", default=TASK)
   ap.add_argument("--checkpoint", type=Path, required=True)
   ap.add_argument("--envs", type=int, default=16)
+  ap.add_argument("--video", action="store_true", help="also write one mp4 per scenario")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
   args = ap.parse_args()
 
@@ -62,7 +65,8 @@ def main():
   tw.ranges.heading = None
   tw.rel_standing_envs = 0.0
   tw.rel_heading_envs = 0.0
-  env = ManagerBasedRlEnv(cfg=env_cfg, device=args.device)
+  env = ManagerBasedRlEnv(cfg=env_cfg, device=args.device,
+                          render_mode="rgb_array" if args.video else None)
   venv = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
   runner = load_runner_cls(args.task)(venv, asdict(agent_cfg), device=args.device)
   runner.load(str(args.checkpoint), load_cfg={"actor": True}, strict=True, map_location=args.device)
@@ -72,6 +76,9 @@ def main():
   dt = env.step_dt
 
   rows, paths = [], {}
+  vid_dir = args.checkpoint.parent / "eval" / f"{args.checkpoint.stem}_videos"
+  if args.video:
+    vid_dir.mkdir(parents=True, exist_ok=True)
   for name, seconds, vx, vy, wz in SCENARIOS:
     obs, _ = venv.reset()
     cmd = torch.tensor([vx, vy, wz], device=args.device)
@@ -83,6 +90,7 @@ def main():
     start = robot.data.root_link_pos_w[:, :2].clone()
     yaw0 = yaw_of(robot.data.root_link_quat_w)
     xy = []
+    frames = []
     for k in range(steps):
       twist.vel_command_b[:] = cmd
       with torch.no_grad():
@@ -91,6 +99,8 @@ def main():
       d = robot.data.root_link_pos_w[:, :2] - start  # into each robot's start heading
       c0, s0 = torch.cos(yaw0), torch.sin(yaw0)
       xy.append(torch.stack((c0 * d[:, 0] + s0 * d[:, 1], -s0 * d[:, 0] + c0 * d[:, 1]), dim=1).cpu())
+      if args.video:
+        frames.append(env.render())
       if k >= settle:
         v = robot.data.root_link_lin_vel_b
         vel_sum += torch.stack((v[:, 0], v[:, 1], robot.data.root_link_ang_vel_b[:, 2]), dim=1)
@@ -100,6 +110,9 @@ def main():
                                          2 * math.pi) - math.pi).cpu()
     rows.append((name, (vx, vy, wz), mean.mean(0), mean.std(0), dyaw.mean().item(), int(falls.sum())))
     paths[name] = torch.stack(xy)  # [T, envs, 2]
+    if args.video:
+      slug = name.replace(" ", "_").replace("+", "and")
+      imageio.mimwrite(vid_dir / f"{len(paths)}_{slug}.mp4", frames, fps=round(1 / dt), macro_block_size=1)
 
   out_dir = args.checkpoint.parent / "eval"
   out_dir.mkdir(exist_ok=True)
