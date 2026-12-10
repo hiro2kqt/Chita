@@ -31,7 +31,7 @@ uv run train Mjlab-Crawl-Flat-Tripod --gpu-ids None --env.scene.num-envs 32 \
 
 Runs land in `logs/rsl_rl/tripod_crawl/<date>_<name>/` (checkpoints `model_N.pt`).
 
-Kaggle (free T4): see [kaggle/README.md](kaggle/README.md).
+Kaggle (free T4): see [kaggle/README.md](kaggle/README.md). Rented GPU server: see [REMOTE.md](REMOTE.md).
 
 ## Watch training
 

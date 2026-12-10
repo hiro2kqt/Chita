@@ -1,0 +1,64 @@
+# Training on a rented GPU server
+
+Tested on Vast.ai (RTX 5090: ~134k env-steps/s at 8192 envs; laptop RTX 3050: ~21k).
+
+## 1. Laptop: package the code
+
+```bash
+cd ~/octo && git pull
+git bundle create /mnt/c/Users/<you>/octo.bundle --all
+```
+
+Upload `octo.bundle` to the server's home folder (MobaXterm SFTP panel, or
+`scp -P <PORT> octo.bundle root@<IP>:~/`). The server gets a copy of the code,
+not access to GitHub.
+
+## 2. Server: check the GPU, install
+
+```bash
+nvidia-smi --query-gpu=name,power.limit,memory.total --format=csv
+conda deactivate 2>/dev/null; deactivate 2>/dev/null
+curl -LsSf https://astral.sh/uv/install.sh | sh && source $HOME/.local/bin/env
+git clone ~/octo.bundle ~/octo && cd ~/octo/train && uv sync
+```
+
+A wrong power limit (RTX 5090 should be ~575-600 W) means a throttled card: destroy and rent another.
+
+## 3. Benchmark (~2 min)
+
+```bash
+uv run train Mjlab-Crawl-Flat-Tripod --env.scene.num-envs 8192 \
+  --agent.max-iterations 15 --agent.run-name bench 2>&1 | grep -E "Steps per second|Error"
+```
+
+## 4. Train
+
+```bash
+tmux new -s train
+cd ~/octo/train
+uv run train Mjlab-Crawl-Flat-Tripod --env.scene.num-envs 8192 \
+  --agent.max-iterations 2000 --agent.run-name vast_v1 2>&1 | tee train.log
+```
+
+Detach: `Ctrl+B` then `D`. Reattach: `tmux attach -t train`.
+One iteration = num_envs x 24 steps; the velocity curriculum steps up at iteration 1500.
+
+## 5. Monitor
+
+```bash
+watch -n 1 nvidia-smi
+tail -f ~/octo/train/train.log | grep --line-buffered -E "Learning iteration|Mean reward|track_linear|fell_over|ETA"
+cd ~/octo/train && uv run tensorboard --logdir logs --port 6006
+```
+
+TensorBoard on the laptop: `ssh -N -L 6006:localhost:6006 -p <PORT> root@<IP>`, then
+open http://localhost:6006.
+
+## 6. Collect and shut down
+
+```bash
+cd ~/octo/train && tar czf ~/tripod_logs.tgz logs train.log
+```
+
+Download `~/tripod_logs.tgz`, extract it into `train/` on the laptop, then **destroy**
+the instance (a stopped instance still bills for disk).

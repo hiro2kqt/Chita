@@ -27,6 +27,7 @@ def tripod_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
       max_grad_norm=1.0,
     ),
     experiment_name="tripod_crawl",
+    logger="tensorboard",  # mjlab defaults to wandb (needs an account)
     save_interval=100,
     num_steps_per_env=24,
     max_iterations=3_000,

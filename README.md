@@ -49,6 +49,8 @@ moved out of this repo.
 - `train/kaggle/`: three paste-in cells to train on a free Kaggle T4 (setup,
   train with a compact progress line, export logs zip). Laptop GPU run checked
   (RTX 3050: ~21k env-steps/s at 2048 envs).
+- `train/REMOTE.md`: setup on a rented GPU server (RTX 5090 on Vast.ai: ~134k
+  env-steps/s at 8192 envs). TensorBoard is now the default logger.
 
 ### 0.1.0 (2026-12-10)
 
