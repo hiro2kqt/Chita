@@ -59,6 +59,11 @@ moved out of this repo.
   for per-step air-time pay. New `rewards.py`: xy-only and yaw-only tracking
   (no bounce/roll terms), a linear progress-along-command term, air time paid
   once per landing; light roll/pitch-rate penalty.
+- Crawl task v4: v3 (vast_v3, 500 iterations) tracked ~70% of the command by
+  vibrating its legs at 10-25 Hz. Gait clock (1.25 Hz crawl, one leg up at a
+  time, phase in the observations) with a contact-schedule reward; anti-hop
+  terms (two or more feet up, body vertical speed); action rate -0.1, joint
+  acceleration penalty, entropy back to 0.01.
 
 ### 0.1.0 (2026-12-10)
 

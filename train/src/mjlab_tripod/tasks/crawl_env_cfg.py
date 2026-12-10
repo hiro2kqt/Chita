@@ -9,9 +9,11 @@ the policy is asked to crawl on all three legs, not to stand up on two.
 import math
 
 from mjlab.envs import ManagerBasedRlEnvCfg
+from mjlab.envs import mdp as envs_mdp
 from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.managers.curriculum_manager import CurriculumTermCfg
 from mjlab.managers.event_manager import EventTermCfg
+from mjlab.managers.observation_manager import ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.managers.termination_manager import TerminationTermCfg
@@ -92,6 +94,7 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   # -- observations: no terrain scan on flat ground
   for group in ("actor", "critic"):
     cfg.observations[group].terms.pop("height_scan", None)
+    cfg.observations[group].terms["gait_clock"] = ObservationTermCfg(func=crawl_rewards.gait_clock)
 
   # -- actions: joint targets around the SPIDER pose
   action = cfg.actions["joint_pos"]
@@ -132,13 +135,22 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = (TRUNK,)
   cfg.rewards["body_ang_vel"].weight = -0.05  # roll/pitch wobble, now outside tracking
   cfg.rewards["angular_momentum"].weight = 0.0
+  feet = {"sensor_name": "feet_ground_contact"}
   cfg.rewards["air_time"] = RewardTermCfg(
     func=crawl_rewards.landing_air_time, weight=1.0,
-    params={"sensor_name": "feet_ground_contact", **cmd})
-  # Terms that are zero for a robot that never moves its feet: keep them light.
+    params={**feet, **cmd, "threshold": 0.12})
+  # v4 (2026-12-10): v3 moved by vibrating its legs at 10-25 Hz. A gait clock
+  # sets the rhythm (crawl, one leg up at a time); smoothness terms are back up.
+  cfg.rewards["gait_contact"] = RewardTermCfg(
+    func=crawl_rewards.gait_contact, weight=1.0, params={**feet, **cmd})
   cfg.rewards["pose"].weight = 0.5
   cfg.rewards["foot_clearance"].weight = -0.5
-  cfg.rewards["action_rate_l2"].weight = -0.05
+  cfg.rewards["action_rate_l2"].weight = -0.1
+  cfg.rewards["joint_acc"] = RewardTermCfg(func=envs_mdp.joint_acc_l2, weight=-1.0e-6)
+  # No jumping: penalise two or three feet up at once and body bounce.
+  cfg.rewards["feet_airborne"] = RewardTermCfg(
+    func=crawl_rewards.feet_airborne, weight=-1.0, params=feet)
+  cfg.rewards["base_vertical_vel"] = RewardTermCfg(func=crawl_rewards.base_vertical_vel, weight=-5.0)
   # Posture: stay near the SPIDER stance; looser while moving.
   hips = r".*_hip_(yaw|roll)"
   legs = r".*_(hip_pitch|knee|ankle_pitch)"
