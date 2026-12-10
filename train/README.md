@@ -4,6 +4,8 @@
 |---|---|
 | `Mjlab-Crawl-Flat-Tripod` | crawl on 3 legs (SPIDER stance) following velocity commands, flat ground |
 
+Algorithm and alternatives: see [METHODS.md](METHODS.md).
+
 The robot model is the frozen release `robots/tripod/releases/0.1.0/`
 (override with `TRIPOD_MODEL=/path/to/robot.xml`).
 
