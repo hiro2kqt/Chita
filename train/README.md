@@ -22,7 +22,7 @@ uv run python scripts/check_env.py            # builds the task on CPU, steps it
 
 ```bash
 # GPU (laptop RTX 3050: 1024-2048 envs; desktop: 4096)
-uv run train Mjlab-Crawl-Flat-Tripod --gpu-ids 0 --env.scene.num-envs 2048 \
+uv run train Mjlab-Crawl-Flat-Tripod --env.scene.num-envs 2048 \
   --agent.logger tensorboard
 # CPU smoke test (~5-10 min, checks the pipeline only, learns nothing useful)
 uv run train Mjlab-Crawl-Flat-Tripod --gpu-ids None --env.scene.num-envs 32 \
@@ -30,6 +30,8 @@ uv run train Mjlab-Crawl-Flat-Tripod --gpu-ids None --env.scene.num-envs 32 \
 ```
 
 Runs land in `logs/rsl_rl/tripod_crawl/<date>_<name>/` (checkpoints `model_N.pt`).
+
+Kaggle (free T4): see [kaggle/README.md](kaggle/README.md).
 
 ## Watch training
 

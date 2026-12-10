@@ -46,6 +46,9 @@ moved out of this repo.
   video recorder. CPU smoke run (32 envs, 20 iterations) completes; real training
   needs a GPU.
 - Microduck-derived scripts, models and renders moved out of the repo.
+- `train/kaggle/`: three paste-in cells to train on a free Kaggle T4 (setup,
+  train with a compact progress line, export logs zip). Laptop GPU run checked
+  (RTX 3050: ~21k env-steps/s at 2048 envs).
 
 ### 0.1.0 (2026-12-10)
 
