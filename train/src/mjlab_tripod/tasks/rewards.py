@@ -140,3 +140,53 @@ def yaw_progress(env: ManagerBasedRlEnv, command_name: str, min_command: float =
   safe = torch.where(cmd.abs() > 1e-6, cmd, torch.ones_like(cmd))
   frac = (wz / safe).clamp(-1.0, 1.0)
   return frac * (cmd.abs() > min_command).float()
+
+
+# -- freer posture, smooth body (v6) -----------------------------------------
+def swing_slots(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
+                command_threshold: float = 0.03) -> torch.Tensor:
+  """Rhythm without a fixed leg order, in {0, 1}.
+
+  The clock has three swing windows per cycle (same timing as gait_contact).
+  Moving: inside a window exactly one foot (any foot) should be up, outside
+  all feet down. Standing command: all feet down. The policy picks the order.
+  """
+  sensor: ContactSensor = env.scene[sensor_name]
+  n_air = (sensor.data.found == 0).sum(dim=1)
+  slot_phase = torch.remainder(_phase(env) * len(LEG_OFFSETS), 1.0)  # [B], 3 slots per cycle
+  in_window = slot_phase < SWING_FRAC * len(LEG_OFFSETS)
+  moving = _moving(env, command_name, command_threshold)
+  want = (in_window & moving).long()
+  return (n_air == want).float()
+
+
+def upright_deadband(env: ManagerBasedRlEnv, limit_deg: float = 17.0, std: float = 0.15,
+                     asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """1 while the trunk tilts less than limit_deg, falling off beyond it.
+
+  Lets the policy lean (e.g. forward, or into a turn) without cost.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  g = asset.data.projected_gravity_b
+  sin_tilt = torch.norm(g[:, :2], dim=1)
+  excess = (sin_tilt - torch.sin(torch.deg2rad(torch.tensor(limit_deg)))).clamp(min=0.0)
+  return torch.exp(-torch.square(excess) / std**2)
+
+
+class body_ang_acc:
+  """Squared roll/pitch angular acceleration of the trunk (rad/s^2)^2: jerky tilting."""
+
+  def __init__(self, cfg, env: ManagerBasedRlEnv):
+    self.prev = torch.zeros((env.num_envs, 2), device=env.device)
+    self.dt = env.step_dt
+
+  def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+    self.prev[env_ids if env_ids is not None else slice(None)] = 0.0
+
+  def __call__(self, env: ManagerBasedRlEnv, asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+    asset: Entity = env.scene[asset_cfg.name]
+    w = asset.data.root_link_ang_vel_b[:, :2]
+    fresh = env.episode_length_buf <= 1  # no previous sample right after a reset
+    acc = torch.where(fresh[:, None], torch.zeros_like(w), (w - self.prev) / self.dt)
+    self.prev = w.clone()
+    return torch.sum(torch.square(acc), dim=1)

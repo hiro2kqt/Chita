@@ -75,6 +75,11 @@ moved out of this repo.
   sideways 75%, arc 0.10 m/s + 0.4 rad/s at 104%, turn in place left 43% /
   right 18%, no falls. Feet still ~4 mm high. Checkpoint
   `train/policies/crawl_v5_model_2398.pt`. `scripts/progress.sh` log table.
+- Crawl task v6 (fine-tune from v5): any leg order within the same 3-slot clock
+  (`swing_slots`), trunk may lean up to 17 deg at no cost (`upright_deadband`),
+  roll/pitch rate -0.2 and new roll/pitch angular-acceleration penalty, looser
+  posture (pose 0.2, walking std 0.5/0.8). `eval_policy.py` reports tilt and
+  body jerk.
 
 ### 0.1.0 (2026-12-10)
 

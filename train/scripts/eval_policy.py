@@ -86,6 +86,10 @@ def main():
     settle = int(SETTLE / dt)
     vel_sum = torch.zeros(args.envs, 3, device=args.device)
     n = 0
+    tilt_sum = torch.zeros(args.envs, device=args.device)    # deg
+    rate_sq = torch.zeros(args.envs, device=args.device)     # (rad/s)^2, roll/pitch
+    acc_sq = torch.zeros(args.envs, device=args.device)      # (rad/s^2)^2, roll/pitch
+    prev_w = robot.data.root_link_ang_vel_b[:, :2].clone()
     falls = torch.zeros(args.envs, dtype=torch.bool, device=args.device)
     start = robot.data.root_link_pos_w[:, :2].clone()
     yaw0 = yaw_of(robot.data.root_link_quat_w)
@@ -104,11 +108,18 @@ def main():
       if k >= settle:
         v = robot.data.root_link_lin_vel_b
         vel_sum += torch.stack((v[:, 0], v[:, 1], robot.data.root_link_ang_vel_b[:, 2]), dim=1)
+        g = robot.data.projected_gravity_b
+        tilt_sum += torch.rad2deg(torch.asin(torch.norm(g[:, :2], dim=1).clamp(max=1.0)))
+        w = robot.data.root_link_ang_vel_b[:, :2]
+        rate_sq += torch.sum(w * w, dim=1)
+        acc_sq += torch.sum(((w - prev_w) / dt) ** 2, dim=1)
         n += 1
+      prev_w = robot.data.root_link_ang_vel_b[:, :2].clone()
     mean = (vel_sum / n).cpu()
     dyaw = torch.rad2deg(torch.remainder(yaw_of(robot.data.root_link_quat_w) - yaw0 + math.pi,
                                          2 * math.pi) - math.pi).cpu()
-    rows.append((name, (vx, vy, wz), mean.mean(0), mean.std(0), dyaw.mean().item(), int(falls.sum())))
+    body = ((tilt_sum / n).mean().item(), (rate_sq / n).sqrt().mean().item(), (acc_sq / n).sqrt().mean().item())
+    rows.append((name, (vx, vy, wz), mean.mean(0), mean.std(0), dyaw.mean().item(), int(falls.sum()), body))
     paths[name] = torch.stack(xy)  # [T, envs, 2]
     if args.video:
       slug = name.replace(" ", "_").replace("+", "and")
@@ -119,13 +130,15 @@ def main():
   stem = args.checkpoint.stem
   lines = [f"# Eval {args.checkpoint.parent.name}/{stem}", "",
            f"{args.envs} robots per scenario, averages after the first {SETTLE} s.", "",
-           "| scenario | cmd vx, vy, wz | measured vx | vy | wz | achieved | heading change (deg) | falls |",
-           "|---|---|---|---|---|---|---|---|"]
-  for name, c, m, s, dyaw, f in rows:
+           "Body: mean tilt, RMS roll/pitch rate, RMS roll/pitch angular acceleration (jerkiness).", "",
+           "| scenario | cmd vx, vy, wz | measured vx | vy | wz | achieved | heading change (deg) | tilt (deg) | rate (rad/s) | ang acc (rad/s^2) | falls |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
+  for name, c, m, s, dyaw, f, body in rows:
     main_axis = 2 if c[2] != 0 and c[0] == 0 else (0 if c[0] != 0 else 1)
     ach = f"{100 * m[main_axis] / c[main_axis]:.0f}%" if c[main_axis] != 0 else "-"
     lines.append(f"| {name} | {c[0]:.2f}, {c[1]:.2f}, {c[2]:.2f} | {m[0]:.3f} ± {s[0]:.3f} | "
-                 f"{m[1]:.3f} | {m[2]:.2f} ± {s[2]:.2f} | {ach} | {dyaw:.0f} | {f}/{args.envs} |")
+                 f"{m[1]:.3f} | {m[2]:.2f} ± {s[2]:.2f} | {ach} | {dyaw:.0f} | {body[0]:.1f} | {body[1]:.2f} | "
+                 f"{body[2]:.1f} | {f}/{args.envs} |")
   report = out_dir / f"{stem}.md"
   report.write_text("\n".join(lines) + "\n")
   print("\n".join(lines))

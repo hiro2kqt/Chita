@@ -133,9 +133,14 @@ def tripod_crawl_flat_env_cfg(play: bool = False, finetune: bool = False) -> Man
     func=crawl_rewards.track_yaw, weight=2.0, params={"std": 0.3, **cmd})
   cfg.rewards["yaw_progress"] = RewardTermCfg(func=crawl_rewards.yaw_progress, weight=1.0, params=cmd)
   cfg.rewards["progress"] = RewardTermCfg(func=crawl_rewards.progress, weight=1.5, params=cmd)
-  cfg.rewards["upright"].params["asset_cfg"].body_names = (TRUNK,)
+  # v6 (2026-12-10): free the posture, keep the body smooth. The trunk may lean
+  # up to ~17 deg at no cost (was: pulled level all the time); roll/pitch rate
+  # and angular acceleration cost more, so any lean is reached smoothly.
+  cfg.rewards["upright"] = RewardTermCfg(
+    func=crawl_rewards.upright_deadband, weight=1.0, params={"limit_deg": 17.0})
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = (TRUNK,)
-  cfg.rewards["body_ang_vel"].weight = -0.05  # roll/pitch wobble, now outside tracking
+  cfg.rewards["body_ang_vel"].weight = -0.2
+  cfg.rewards["body_ang_acc"] = RewardTermCfg(func=crawl_rewards.body_ang_acc, weight=-2.0e-4)
   cfg.rewards["angular_momentum"].weight = 0.0
   feet = {"sensor_name": "feet_ground_contact"}
   cfg.rewards["air_time"] = RewardTermCfg(
@@ -143,9 +148,11 @@ def tripod_crawl_flat_env_cfg(play: bool = False, finetune: bool = False) -> Man
     params={**feet, **cmd, "threshold": 0.12})
   # v4 (2026-12-10): v3 moved by vibrating its legs at 10-25 Hz. A gait clock
   # sets the rhythm (crawl, one leg up at a time); smoothness terms are back up.
+  # v6: same clock and timing, any leg order (v5 turned right at 12-18% vs left
+  # 43-54%, likely from the fixed left -> rear -> right order).
   cfg.rewards["gait_contact"] = RewardTermCfg(
-    func=crawl_rewards.gait_contact, weight=1.0, params={**feet, **cmd})
-  cfg.rewards["pose"].weight = 0.5
+    func=crawl_rewards.swing_slots, weight=1.0, params={**feet, **cmd})
+  cfg.rewards["pose"].weight = 0.2
   cfg.rewards["foot_clearance"].weight = -0.5
   cfg.rewards["action_rate_l2"].weight = -0.1
   cfg.rewards["joint_acc"] = RewardTermCfg(func=envs_mdp.joint_acc_l2, weight=-1.0e-6)
@@ -157,8 +164,8 @@ def tripod_crawl_flat_env_cfg(play: bool = False, finetune: bool = False) -> Man
   hips = r".*_hip_(yaw|roll)"
   legs = r".*_(hip_pitch|knee|ankle_pitch)"
   cfg.rewards["pose"].params["std_standing"] = {hips: 0.1, legs: 0.15}
-  cfg.rewards["pose"].params["std_walking"] = {hips: 0.3, legs: 0.5}
-  cfg.rewards["pose"].params["std_running"] = {hips: 0.3, legs: 0.5}
+  cfg.rewards["pose"].params["std_walking"] = {hips: 0.5, legs: 0.8}  # v6: was 0.3 / 0.5
+  cfg.rewards["pose"].params["std_running"] = {hips: 0.5, legs: 0.8}
   cfg.rewards["pose"].params["walking_threshold"] = 0.02
   cfg.rewards["pose"].params["running_threshold"] = 0.5
   for name in ("foot_clearance", "foot_swing_height"):

@@ -62,7 +62,16 @@ cd ~/octo/train && uv run tensorboard --logdir logs --port 6006
 TensorBoard on the laptop: `ssh -N -L 6006:localhost:6006 -p <PORT> root@<IP>`, then
 open http://localhost:6006.
 
-## 6. Collect and shut down
+## 6. Evaluate (numbers + one video per scenario)
+
+```bash
+uv run python scripts/eval_policy.py --checkpoint logs/rsl_rl/tripod_crawl/<run>/model_N.pt --envs 64
+MUJOCO_GL=egl uv run python scripts/eval_policy.py --checkpoint <same> --envs 4 --video
+```
+Results in `<run>/eval/` (table, top-view paths, videos). The second command
+overwrites the table with its 4-robot numbers: run it first, or keep a copy.
+
+## 7. Collect and shut down
 
 ```bash
 cd ~/octo/train && tar czf ~/tripod_logs.tgz logs train.log
@@ -78,11 +87,11 @@ Rewards may change between versions; observations must not, or loading fails.
 
 ```bash
 cd ~/octo/train
-mkdir -p logs/rsl_rl/tripod_crawl/v4_base
-cp policies/crawl_v4_model_1999.pt logs/rsl_rl/tripod_crawl/v4_base/model_1999.pt
+mkdir -p logs/rsl_rl/tripod_crawl/v5_base
+cp policies/crawl_v5_model_2398.pt logs/rsl_rl/tripod_crawl/v5_base/model_2398.pt
 uv run train Mjlab-Crawl-Flat-Tripod-Finetune --env.scene.num-envs 8192 \
-  --agent.resume True --agent.load-run v4_base --agent.load-checkpoint model_1999.pt \
-  --agent.max-iterations 800 --agent.run-name vast_v5 2>&1 | tee train_v5.log
+  --agent.resume True --agent.load-run v5_base --agent.load-checkpoint model_2398.pt \
+  --agent.max-iterations 800 --agent.run-name vast_v6 2>&1 | tee train_v6.log
 ```
 
 The `-Finetune` task starts with the full command ranges (the curriculum
