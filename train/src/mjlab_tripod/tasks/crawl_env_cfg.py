@@ -21,6 +21,7 @@ from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 
 from mjlab_tripod.robot import FOOT_GEOMS, SOLE_SITES, TRUNK, get_tripod_robot_cfg
+from mjlab_tripod.tasks import rewards as crawl_rewards
 
 # Speeds for a robot this size (m/s, rad/s). The hip-swing bound on foot speed
 # is ~1.25 m/s; a static-ish crawl is far slower.
@@ -116,18 +117,24 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.events["base_com"].params["ranges"] = {0: (-0.01, 0.01), 1: (-0.01, 0.01), 2: (-0.01, 0.01)}
 
   # -- rewards
-  # Tracking std must be small next to the commands (<= 0.15 m/s, 0.5 rad/s):
-  # with std 0.1 standing still scored ~57% of the linear term and the
-  # vast_v1 run (2026-12-10) converged to standing.
-  cfg.rewards["track_linear_velocity"].params["std"] = 0.05
-  cfg.rewards["track_angular_velocity"].params["std"] = 0.25
+  # Tracking (v3). History, both on 2026-12-10:
+  #  vast_v1: mjlab terms, std 0.1 -> standing still scored ~57%, robot stood.
+  #  vast_v2: std 0.05 + per-step air-time pay -> robot stepped in place and
+  #  spun; tracking ~0 because mjlab folds bounce and roll/pitch rates into it.
+  # v3: xy/yaw-only tracking, a linear progress term, air time paid at landing.
+  cmd = {"command_name": "twist"}
+  cfg.rewards["track_linear_velocity"] = RewardTermCfg(
+    func=crawl_rewards.track_lin_xy, weight=2.0, params={"std": 0.075, **cmd})
+  cfg.rewards["track_angular_velocity"] = RewardTermCfg(
+    func=crawl_rewards.track_yaw, weight=1.0, params={"std": 0.3, **cmd})
+  cfg.rewards["progress"] = RewardTermCfg(func=crawl_rewards.progress, weight=1.5, params=cmd)
   cfg.rewards["upright"].params["asset_cfg"].body_names = (TRUNK,)
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = (TRUNK,)
-  cfg.rewards["body_ang_vel"].weight = 0.0
+  cfg.rewards["body_ang_vel"].weight = -0.05  # roll/pitch wobble, now outside tracking
   cfg.rewards["angular_momentum"].weight = 0.0
-  # Reward stepping (feet in the air 0.05-0.4 s) whenever a command is given.
-  cfg.rewards["air_time"].weight = 0.5
-  cfg.rewards["air_time"].params.update(threshold_max=0.4, command_threshold=0.05)
+  cfg.rewards["air_time"] = RewardTermCfg(
+    func=crawl_rewards.landing_air_time, weight=1.0,
+    params={"sensor_name": "feet_ground_contact", **cmd})
   # Terms that are zero for a robot that never moves its feet: keep them light.
   cfg.rewards["pose"].weight = 0.5
   cfg.rewards["foot_clearance"].weight = -0.5

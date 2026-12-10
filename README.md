@@ -55,6 +55,10 @@ moved out of this repo.
   stand still (standing scored ~57% of linear tracking). Tracking std
   0.1/0.5 -> 0.05/0.25, air-time reward on, lighter pose/clearance/action-rate
   terms, entropy 0.02.
+- Crawl task v3 rewards: v2 (vast_v2, 350 iterations) stepped in place and spun
+  for per-step air-time pay. New `rewards.py`: xy-only and yaw-only tracking
+  (no bounce/roll terms), a linear progress-along-command term, air time paid
+  once per landing; light roll/pitch-rate penalty.
 
 ### 0.1.0 (2026-12-10)
 
