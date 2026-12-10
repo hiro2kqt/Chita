@@ -41,6 +41,12 @@ uv run train Mjlab-Crawl-Flat-Tripod --env.scene.num-envs 8192 \
 ```
 
 Detach: `Ctrl+B` then `D`. Reattach: `tmux attach -t train`.
+Vast images start tmux on login: skip `tmux new` there (nesting is refused).
+Inside tmux, a new window is `Ctrl+B` then `C`; a new session is `Ctrl+B`, `:`, `new`;
+switch with `Ctrl+B` then `S`.
+
+Env count: 8192 is enough on an RTX 5090 (GPU-Util ~83%, 18 GB VRAM at 16384).
+16384 envs ran ~115k steps/s vs ~134k at 8192 (different machines).
 One iteration = num_envs x 24 steps; the velocity curriculum steps up at iteration 1500.
 
 ## 5. Monitor
