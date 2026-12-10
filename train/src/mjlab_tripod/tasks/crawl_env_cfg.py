@@ -37,7 +37,7 @@ ACTION_SCALE = 0.3  # rad per unit action, around the SPIDER pose
 FOOT_CLEARANCE = 0.025  # m, swing foot height target
 
 
-def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_crawl_flat_env_cfg(play: bool = False, finetune: bool = False) -> ManagerBasedRlEnvCfg:
   cfg = make_velocity_env_cfg()
 
   # -- simulation (contact settings as mjlab's Go1 flat task)
@@ -128,8 +128,10 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cmd = {"command_name": "twist"}
   cfg.rewards["track_linear_velocity"] = RewardTermCfg(
     func=crawl_rewards.track_lin_xy, weight=2.0, params={"std": 0.075, **cmd})
+  # v5: v4 tracked yaw poorly (0.48 of 1): double the weight, add yaw progress.
   cfg.rewards["track_angular_velocity"] = RewardTermCfg(
-    func=crawl_rewards.track_yaw, weight=1.0, params={"std": 0.3, **cmd})
+    func=crawl_rewards.track_yaw, weight=2.0, params={"std": 0.3, **cmd})
+  cfg.rewards["yaw_progress"] = RewardTermCfg(func=crawl_rewards.yaw_progress, weight=1.0, params=cmd)
   cfg.rewards["progress"] = RewardTermCfg(func=crawl_rewards.progress, weight=1.5, params=cmd)
   cfg.rewards["upright"].params["asset_cfg"].body_names = (TRUNK,)
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = (TRUNK,)
@@ -161,6 +163,9 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["pose"].params["running_threshold"] = 0.5
   for name in ("foot_clearance", "foot_swing_height"):
     cfg.rewards[name].params["target_height"] = FOOT_CLEARANCE
+  # v5: v4 swung its feet only ~3 mm high (target 25 mm); landing peak-height
+  # error now costs as much as a missed step.
+  cfg.rewards["foot_swing_height"].weight = -1.5
   for name in ("foot_clearance", "foot_slip"):
     cfg.rewards[name].params["asset_cfg"].site_names = SOLE_SITES
   cfg.rewards["self_collisions"] = RewardTermCfg(
@@ -190,6 +195,15 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.viewer.body_name = TRUNK
   cfg.viewer.distance = 0.6
   cfg.viewer.elevation = -20.0
+
+  if finetune:
+    # Continue from a trained checkpoint: full command ranges from the start
+    # (the curriculum counter restarts at 0 on resume) and no forward-only envs,
+    # so every resampled command can include turning.
+    cfg.curriculum.pop("command_vel", None)
+    twist.ranges.lin_vel_x = LIN_X_LATE
+    twist.ranges.ang_vel_z = YAW_LATE
+    twist.rel_forward_envs = 0.0
 
   if play:
     cfg.episode_length_s = int(1e9)

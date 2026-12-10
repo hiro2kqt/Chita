@@ -124,3 +124,19 @@ def base_vertical_vel(env: ManagerBasedRlEnv, asset_cfg: SceneEntityCfg = _ROBOT
   """Squared vertical velocity of the base (bounce)."""
   asset: Entity = env.scene[asset_cfg.name]
   return torch.square(asset.data.root_link_lin_vel_b[:, 2])
+
+
+# -- turning (v5) ------------------------------------------------------------
+def yaw_progress(env: ManagerBasedRlEnv, command_name: str, min_command: float = 0.1,
+                 asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """Yaw rate as a fraction of the commanded yaw rate, in [-1, 1].
+
+  The turning counterpart of progress(): linear, so starting to turn pays
+  even when the exp tracking term is still flat. Zero below min_command.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  cmd = env.command_manager.get_command(command_name)[:, 2]
+  wz = asset.data.root_link_ang_vel_b[:, 2]
+  safe = torch.where(cmd.abs() > 1e-6, cmd, torch.ones_like(cmd))
+  frac = (wz / safe).clamp(-1.0, 1.0)
+  return frac * (cmd.abs() > min_command).float()

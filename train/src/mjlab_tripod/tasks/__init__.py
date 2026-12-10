@@ -13,3 +13,12 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# Same task, started from a checkpoint (see train/REMOTE.md, "Continue training").
+register_mjlab_task(
+  task_id="Mjlab-Crawl-Flat-Tripod-Finetune",
+  env_cfg=tripod_crawl_flat_env_cfg(finetune=True),
+  play_env_cfg=tripod_crawl_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(),
+  runner_cls=VelocityOnPolicyRunner,
+)

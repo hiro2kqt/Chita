@@ -62,3 +62,21 @@ cd ~/octo/train && tar czf ~/tripod_logs.tgz logs train.log
 
 Download `~/tripod_logs.tgz`, extract it into `train/` on the laptop, then **destroy**
 the instance (a stopped instance still bills for disk).
+
+## Continue training from a checkpoint (fine-tune)
+
+`policies/` holds committed checkpoints (CPU tensors, load on any device).
+Rewards may change between versions; observations must not, or loading fails.
+
+```bash
+cd ~/octo/train
+mkdir -p logs/rsl_rl/tripod_crawl/v4_base
+cp policies/crawl_v4_model_1999.pt logs/rsl_rl/tripod_crawl/v4_base/model_1999.pt
+uv run train Mjlab-Crawl-Flat-Tripod-Finetune --env.scene.num-envs 8192 \
+  --agent.resume True --agent.load-run v4_base --agent.load-checkpoint model_1999.pt \
+  --agent.max-iterations 800 --agent.run-name vast_v5 2>&1 | tee train_v5.log
+```
+
+The `-Finetune` task starts with the full command ranges (the curriculum
+counter restarts at 0 on resume) and gives every env turning commands.
+`--agent.max-iterations` counts the extra iterations.

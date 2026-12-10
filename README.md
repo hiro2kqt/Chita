@@ -64,6 +64,12 @@ moved out of this repo.
   time, phase in the observations) with a contact-schedule reward; anti-hop
   terms (two or more feet up, body vertical speed); action rate -0.1, joint
   acceleration penalty, entropy back to 0.01.
+- vast_v4 (2000 iterations, 8192 envs, ~53 min on an RTX 5090): crawls forward,
+  back and stops, no hops, ~0 falls; weak turning (0.48 of 1) and feet lifted
+  only ~3 mm. Checkpoint kept in `train/policies/crawl_v4_model_1999.pt`.
+- Crawl task v5 + `Mjlab-Crawl-Flat-Tripod-Finetune`: yaw tracking weight 2,
+  yaw-progress term, swing-height penalty -1.5; fine-tune task starts at full
+  command ranges with turning for every env. Resume steps in `train/REMOTE.md`.
 
 ### 0.1.0 (2026-12-10)
 
