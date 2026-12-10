@@ -16,7 +16,7 @@ def tripod_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
       value_loss_coef=1.0,
       use_clipped_value_loss=True,
       clip_param=0.2,
-      entropy_coef=0.01,
+      entropy_coef=0.02,  # keep exploring: vast_v1 action std fell 0.8 -> 0.21 by it 240
       num_learning_epochs=5,
       num_mini_batches=4,
       learning_rate=1.0e-3,

@@ -51,6 +51,10 @@ moved out of this repo.
   (RTX 3050: ~21k env-steps/s at 2048 envs).
 - `train/REMOTE.md`: setup on a rented GPU server (RTX 5090 on Vast.ai: ~134k
   env-steps/s at 8192 envs). TensorBoard is now the default logger.
+- Crawl task v2 rewards: run vast_v1 (8192 envs, 240 iterations) learned to
+  stand still (standing scored ~57% of linear tracking). Tracking std
+  0.1/0.5 -> 0.05/0.25, air-time reward on, lighter pose/clearance/action-rate
+  terms, entropy 0.02.
 
 ### 0.1.0 (2026-12-10)
 

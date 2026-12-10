@@ -116,13 +116,22 @@ def tripod_crawl_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.events["base_com"].params["ranges"] = {0: (-0.01, 0.01), 1: (-0.01, 0.01), 2: (-0.01, 0.01)}
 
   # -- rewards
-  cfg.rewards["track_linear_velocity"].params["std"] = 0.1
-  cfg.rewards["track_angular_velocity"].params["std"] = 0.5
+  # Tracking std must be small next to the commands (<= 0.15 m/s, 0.5 rad/s):
+  # with std 0.1 standing still scored ~57% of the linear term and the
+  # vast_v1 run (2026-12-10) converged to standing.
+  cfg.rewards["track_linear_velocity"].params["std"] = 0.05
+  cfg.rewards["track_angular_velocity"].params["std"] = 0.25
   cfg.rewards["upright"].params["asset_cfg"].body_names = (TRUNK,)
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = (TRUNK,)
   cfg.rewards["body_ang_vel"].weight = 0.0
   cfg.rewards["angular_momentum"].weight = 0.0
-  cfg.rewards["air_time"].weight = 0.0
+  # Reward stepping (feet in the air 0.05-0.4 s) whenever a command is given.
+  cfg.rewards["air_time"].weight = 0.5
+  cfg.rewards["air_time"].params.update(threshold_max=0.4, command_threshold=0.05)
+  # Terms that are zero for a robot that never moves its feet: keep them light.
+  cfg.rewards["pose"].weight = 0.5
+  cfg.rewards["foot_clearance"].weight = -0.5
+  cfg.rewards["action_rate_l2"].weight = -0.05
   # Posture: stay near the SPIDER stance; looser while moving.
   hips = r".*_hip_(yaw|roll)"
   legs = r".*_(hip_pitch|knee|ankle_pitch)"
