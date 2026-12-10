@@ -70,6 +70,11 @@ moved out of this repo.
 - Crawl task v5 + `Mjlab-Crawl-Flat-Tripod-Finetune`: yaw tracking weight 2,
   yaw-progress term, swing-height penalty -1.5; fine-tune task starts at full
   command ranges, no forward-only envs. Resume steps in `train/REMOTE.md`.
+- vast_v5 (+400 iterations from v4, 16384 envs): `scripts/eval_policy.py` (16 robots
+  per scenario): forward 0.12/0.20 m/s at 99-102%, backward 97% (drifts in yaw),
+  sideways 75%, arc 0.10 m/s + 0.4 rad/s at 104%, turn in place left 43% /
+  right 18%, no falls. Feet still ~4 mm high. Checkpoint
+  `train/policies/crawl_v5_model_2398.pt`. `scripts/progress.sh` log table.
 
 ### 0.1.0 (2026-12-10)
 
