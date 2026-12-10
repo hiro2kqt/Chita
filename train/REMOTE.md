@@ -47,6 +47,7 @@ One iteration = num_envs x 24 steps; the velocity curriculum steps up at iterati
 
 ```bash
 watch -n 1 nvidia-smi
+scripts/progress.sh train.log 50          # table: tracking, progress, gait, foot height, falls, std
 tail -f ~/octo/train/train.log | grep --line-buffered -E "Learning iteration|Mean reward|track_linear|fell_over|ETA"
 cd ~/octo/train && uv run tensorboard --logdir logs --port 6006
 ```
