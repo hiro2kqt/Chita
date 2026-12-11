@@ -20,8 +20,9 @@ from mjlab.rl import RslRlVecEnvWrapper
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
 
 TASK = "Mjlab-Crawl-Flat-Tripod"
-# (seconds, vx, vy, yaw rate): forward, stop, turn, backward
-SCRIPT = [(3, 0.12, 0.0, 0.0), (2, 0.0, 0.0, 0.0), (3, 0.0, 0.0, 0.5), (3, -0.08, 0.0, 0.0)]
+# (seconds, vx, vy, yaw rate): forward, stop, turn, backward, sideways, stop
+SCRIPT = [(4, 0.10, 0.0, 0.0), (2, 0.0, 0.0, 0.0), (3, 0.0, 0.0, 0.5), (3, -0.08, 0.0, 0.0),
+          (3, 0.0, 0.04, 0.0), (3, 0.0, -0.04, 0.0), (2, 0.0, 0.0, 0.0)]
 
 
 def newest_checkpoint(exp: str) -> Path:
@@ -44,6 +45,7 @@ def main():
   ckpt = args.checkpoint or newest_checkpoint(agent_cfg.experiment_name)
   env_cfg = load_env_cfg(args.task, play=True)
   env_cfg.scene.num_envs = 1
+  env_cfg.viewer.width, env_cfg.viewer.height = 640, 480  # default 320x240
   # Scripted commands only: no resampling, no heading control, no standing envs.
   tw = env_cfg.commands["twist"]
   tw.resampling_time_range = (1e9, 1e9)
