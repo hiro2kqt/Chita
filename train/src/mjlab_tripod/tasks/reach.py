@@ -94,6 +94,12 @@ class ReachCommandCfg(CommandTermCfg):
     return ReachCommand(self, env)
 
 
+def _along(com: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+  """Position of com's projection along a -> b, as a fraction (0 at a, 1 at b)."""
+  ab = b - a
+  return torch.sum((com - a) * ab, dim=1) / torch.sum(ab * ab, dim=1).clamp(min=1e-6)
+
+
 def _signed_shift(com: torch.Tensor, a: torch.Tensor, b: torch.Tensor, lifted: torch.Tensor) -> torch.Tensor:
   """Signed horizontal distance of com from line a-b; positive away from `lifted`."""
   ab = b - a
@@ -108,7 +114,9 @@ class reach_cycle:
   """All reach rewards in one place (they share per-step state).
 
   Per step, with F the commanded foot and S the two others:
-    shift  w_shift * band(s)       s = signed CoM distance from line S (m),
+    shift  w_shift * band(s)       s = signed CoM distance from line S (m), plus
+                                   how far the CoM's projection is outside the middle
+                                   (mid_lo .. 1 - mid_lo) of the segment S,
                                    band = 1 inside [0, band_hi], outside half a linear
                                    falloff (zero at `far`) and half an exp (std)
     hold   w_hold * (0.5 + 0.5 band(s))   while F is >= min_lift up, both S are down
@@ -146,7 +154,7 @@ class reach_cycle:
                band_hi: float = 0.010, std: float = 0.010, far: float = 0.08,
                hold_within: float = 0.02, hold_within_start: float = 0.02,
                hold_ramp_steps: tuple[int, int] = (0, 1),
-               min_lift: float = 0.010, min_hold: float = 1.0,
+               min_lift: float = 0.010, min_hold: float = 1.0, mid_lo: float = 0.25,
                reach_air_max: float = 0.08, land_max: float = 0.12, land_scale: float = 0.05,
                w_shift: float = 1.0, w_hold: float = 2.0, w_reach: float = 1.0, w_land: float = 5.0,
                w_early: float = 0.0, w_wrong: float = -1.0, w_slip: float = -20.0) -> torch.Tensor:
@@ -170,7 +178,13 @@ class reach_cycle:
     a, b = soles[ar, o[:, 0]], soles[ar, o[:, 1]]
     pf = soles[ar, f]
     s = _signed_shift(com, a, b, pf)
-    out = torch.clamp(-s, min=0.0) + torch.clamp(s - band_hi, min=0.0)
+    # Over the middle of the two stance feet, not near one of them: r28 stood the
+    # CoM on the rear foot, which lies on both the left-lift and the right-lift
+    # lines, and so "shifted" for either command without moving.
+    t = _along(com, a, b)
+    seg = torch.norm(b - a, dim=1)
+    off_mid = (torch.clamp(mid_lo - t, min=0.0) + torch.clamp(t - (1.0 - mid_lo), min=0.0)) * seg
+    out = torch.clamp(-s, min=0.0) + torch.clamp(s - band_hi, min=0.0) + off_mid
     # linear far part + fine part: the SPIDER stance starts 5-6 cm short of the
     # line, where an exp term is flat (r25-r26 shifted only 1-3 cm)
     band = 0.5 * (1.0 - out / far).clamp(0.0, 1.0) + 0.5 * torch.exp(-torch.square(out) / std**2)
@@ -223,5 +237,6 @@ class reach_cycle:
                  ("early", early), ("wrong", wrong), ("slip", slip)):
       log[f"Metrics/reach_{k}"] = v.mean()
     log["Metrics/reach_shift_mm"] = 1000.0 * s.mean()
+    log["Metrics/reach_off_mid_mm"] = 1000.0 * off_mid.mean()
     log["Metrics/reach_hold_within_mm"] = torch.tensor(1000.0 * within)
     return shift + hold + reach + land + early + wrong + slip

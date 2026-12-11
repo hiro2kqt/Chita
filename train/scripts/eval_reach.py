@@ -25,7 +25,7 @@ from mjlab.envs import ManagerBasedRlEnv
 from mjlab.rl import RslRlVecEnvWrapper
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
 from mjlab_tripod.robot import SOLE_SITES
-from mjlab_tripod.tasks.reach import DIRS, FEET, _signed_shift
+from mjlab_tripod.tasks.reach import DIRS, FEET, _along, _signed_shift
 
 TASK = "Mjlab-Reach-Flat-Tripod"
 COMBOS = [(f, d) for f in range(3) for d in range(3)]
@@ -61,6 +61,7 @@ class Probe:
     o = self.others[f]
     a, b, pf = soles[ar, o[:, 0]], soles[ar, o[:, 1]], soles[ar, f]
     shift = _signed_shift(com, a, b, pf)
+    along = _along(com, a, b)
     f_up = ~down[ar, f]
     high = self.heights.data.heights[ar, f] >= 0.010
     s_down = down[ar, o[:, 0]] & down[ar, o[:, 1]]
@@ -76,7 +77,7 @@ class Probe:
     air_now = self.air.clone()
     self.air = torch.where(landed, torch.zeros_like(self.air), self.air)
     self.prev_up = f_up
-    return dict(shift=shift, hold=f_up & high & s_down, landed_ok=ok, reach=p, air=air_now, f_up=f_up)
+    return dict(shift=shift, along=along, hold=f_up & high & s_down, landed_ok=ok, reach=p, air=air_now, f_up=f_up)
 
 
 def main():
@@ -192,7 +193,8 @@ def record_tour(env, venv, policy, term, dev, mp4, seconds=5.0):
       dr = ImageDraw.Draw(im)
       lr = probe.last_reach[0].item()
       text = (f"command: lift {FEET[f]} foot, reach {DIRS[d]}\n"
-              f"hip shift {1000 * m['shift'][0].item():+5.0f} mm (target 0..10)   "
+              f"hip shift {1000 * m['shift'][0].item():+5.0f} mm (target 0..10), "
+              f"along {m['along'][0].item():.2f} (target 0.25..0.75)   "
               f"foot {'UP' if m['f_up'][0] else 'down'} {m['air'][0].item():4.1f} s   "
               f"last reach {'-' if lr != lr else f'{100 * lr:.1f} cm'}\n"
               f"t {t_now:5.1f} / {total:.0f} s")

@@ -40,5 +40,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r25 | - | reach | scratch | ~450 (stopped) | Mjlab-Reach-Flat-Tripod: shift hips over two feet, lift the third, reach left / right / out. Shifted ~15 mm toward the line, never lifted; std 0.19 |
 | r26 | - | reach | scratch | ~550 (stopped) | r25 + no early-landing cost, micro_hop -0.5, hold floor, entropy 0.025: lifted the right foot 7-8 cm short of the line (tipping); shift ~-20 mm in training |
 | r27 | - | reach | scratch | ~900 (stopped) | reward review: no pose pull, lift from 1 cm, hold only within 2 cm of the line, linear far shift term, hip-relative directions: shifted 58 -> 29 mm short, same for every command, then flat; never lifted |
-| r28 | - | reach (finetune) | r27 @900 | +2000 | shift pays 3x; a lift pays from 7 cm short of the line, tightening to 2 cm over 1500 iterations |
-| r18 | - | biped | scratch | 4000 (queued: starts when r28 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r28 | - | reach (finetune) | r27 @1000 | +350 (stopped) | shift x3, hold threshold 7 -> 2 cm: shift -29 -> -3 mm, but by standing the CoM on the rear foot (on both main-foot lines at once), rear leg as a post |
+| r29 | - | reach (finetune) | r27 @1000 | +2000 | r28 + the CoM must be over the middle half of the two stance feet |
+| r18 | - | biped | scratch | 4000 (queued: starts when r29 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
