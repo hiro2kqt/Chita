@@ -147,6 +147,9 @@ def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=
     c = 3000 * np.sum((P[others] - rb.P0[others]) ** 2)
     if target_xyz is not None:
       c += 3000 * np.sum((P[foot] - target_xyz) ** 2)
+      # the moving foot flat at the target height: a free foot used to hang tilted
+      # with a corner 3 mm off the floor and stayed on it in the simulation
+      c += 3000 * np.sum((rb.corners(foot)[:, 2] - target_xyz[2]) ** 2)
     m = rb.margin(stance)
     c += 3000 * max(0.0, min_margin - m) ** 2
     c += 50 * max(0.0, np.linalg.norm(x[3:6]) - MAX_TILT) ** 2
@@ -231,7 +234,7 @@ def keyframes(rb, dirs, feet=(0, 1, 2)):
   return seq
 
 
-def play(rb, seq, mp4, seconds=1.5, hold=0.3):
+def play(rb, seq, mp4, seconds=1.5, hold=0.3, face_foot=False):
   from PIL import Image, ImageDraw
   m, d = rb.m, rb.d
   mujoco.mj_resetData(m, d)
@@ -251,6 +254,9 @@ def play(rb, seq, mp4, seconds=1.5, hold=0.3):
   fps, sub = 50, int(round(1 / (50 * m.opt.timestep)))
   prev = ctrl_of(seq[0][1][-1])
   for name, xs, foot in seq:
+    if face_foot and foot is not None:  # camera outside the named foot, looking at the robot
+      ox, oy = OUT[FEET[foot]]
+      cam.azimuth = np.degrees(np.arctan2(oy, ox)) + 180.0
     pts = np.array([prev] + [ctrl_of(x) for x in xs])
     stance = [i for i in range(3) if i != foot] if foot is not None else [0, 1, 2]
     n = int((seconds + hold) * fps)
@@ -295,11 +301,23 @@ def main():
   ap.add_argument("--model", type=Path, default=MODEL)
   ap.add_argument("--lift", type=float, default=0.03, help="lifted foot height (m)")
   ap.add_argument("--feet", default="left,right,rear", help="which feet (one job per foot runs faster)")
+  ap.add_argument("--play-json", type=Path, help="only replay this reach_keyframes.json (no optimisation)")
+  ap.add_argument("--face-foot", action="store_true", help="camera turns to the foot being moved")
   args = ap.parse_args()
   globals()["LIFT_Z"] = args.lift
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
   rb = Robot(args.model)
+  if args.play_json:
+    data = json.loads(args.play_json.read_text())
+    keep = [FEET.index(f) for f in args.feet.split(",")]
+    seq = [(r["phase"], [np.array(w) for w in r["waypoints"]], None if r["foot"] is None else FEET.index(r["foot"]))
+           for r in data["segments"]]
+    seq = [s for s in seq if s[2] is None or s[2] in keep]
+    mp4 = args.out / f"replay_{'_'.join(args.feet.split(','))}.mp4"
+    play(rb, seq, mp4, face_foot=args.face_foot)
+    print(f"video {mp4}")
+    return
   seq = keyframes(rb, args.dirs.split(","), [FEET.index(f) for f in args.feet.split(",")])
   rows = []
   for name, xs, foot in seq:
@@ -314,7 +332,7 @@ def main():
   (args.out / "reach_keyframes.json").write_text(json.dumps(
     {"model": str(args.model), "lift_z": args.lift, "x_layout": "base xyz (3), base rotation vector (3), joints",
      "joint_names": joint_names, "segments": rows}, indent=1))
-  log = play(rb, seq, args.out / "reach_scripted.mp4")
+  log = play(rb, seq, args.out / "reach_scripted.mp4", face_foot=args.face_foot)
   print("\nplayed on the servos (worst CoM margin per phase, final trunk tilt):")
   for name, worst, tilt in log:
     print(f"  {name:28s} worst margin {worst:+6.1f} mm  tilt {tilt:4.1f} deg")
