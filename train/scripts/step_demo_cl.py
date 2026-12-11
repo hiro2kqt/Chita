@@ -191,6 +191,19 @@ class Sim:
     for _ in range(self.sub):
       mujoco.mj_step(self.rb.m, self.rb.d)
 
+  def foot_load(self, f):
+    """Share of the robot's weight carried by foot f (normal contact forces with the floor)."""
+    m, d = self.rb.m, self.rb.d
+    g = self.rb.foot_geom(f)
+    tot = 0.0
+    fr = np.zeros(6)
+    for i in range(d.ncon):
+      c = d.contact[i]
+      if g in (c.geom1, c.geom2) and 0 in (m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]):
+        mujoco.mj_contactForce(m, d, i, fr)
+        tot += abs(fr[0])
+    return tot / (m.body_subtreemass[1] * 9.81)
+
   def state(self):
     m, d = self.rb.m, self.rb.d
     spec = mujoco.mjtState.mjSTATE_INTEGRATION
@@ -246,6 +259,66 @@ class Sim:
     return errs, hmax
 
 
+def play_ilc(sim, segs, tries, label):
+  saved = sim.state()
+  offsets = [np.zeros(sim.rb.m.nu) for _ in segs]
+  for _ in range(tries):
+    errs, _ = sim.play(segs, offsets, "", record=False)
+    sim.restore(saved)
+    offsets = [o + e for o, e in zip(offsets, errs)]
+  return sim.play(segs, offsets, label, record=True)
+
+
+def sim_xP(sim):
+  d = sim.rb.d
+  mujoco.mj_forward(sim.rb.m, d)
+  return x_from_sim(d), np.array([d.site_xpos[s].copy() for s in sim.rb.sites])
+
+
+def unload_and_step(pl, sim, foot, args, fwd, label):
+  """Shift the hips over the two stance feet until foot carries < UNLOAD of the weight
+  (measured in the simulation, deeper shift each try), then from that real state one
+  arc step to the target and a lean forward."""
+  f = K.FEET.index(foot)
+  stance = [i for i in range(3) if i != f]
+  margin = args.margin
+  log = []
+  for k in range(4):
+    x, P = sim_xP(sim)
+    pl.P0 = P.copy()
+    pl.set(pl.qpos(x))
+    m0 = pl.margin(stance)
+    K.MARGIN = margin
+    shift = K.path(pl, x, f, stance, 8, margin_from=m0, margin_to=margin, foot_from=P[f], foot_to=P[f])
+    play_ilc(sim, [(f"{foot}: shift weight onto the other two (margin {1000 * margin:.0f} mm)", shift, f)],
+             args.tries, label)
+    load = sim.foot_load(f)
+    log.append(f"{100 * load:.0f}%")
+    if load < UNLOAD:
+      break
+    margin += 0.006
+  x, P = sim_xP(sim)
+  if HOLD_HEADING:
+    tgt = nominal_target(pl, x, f, args.stride * fwd[:2])
+  else:
+    tgt = P[f] + args.stride * fwd
+  centre = np.array([x[0] + args.stride * fwd[0], x[1] + args.stride * fwd[1], tgt[2]])
+  tgt = tgt + INWARD * (centre - tgt)
+  pl.P0 = P.copy()
+  pl.set(pl.qpos(x))
+  K.MARGIN = max(pl.margin(stance), 0.0)
+  segs, x2, P2 = arc_step(pl, x, P, foot, tgt, args.lift, "lift up and step")
+  segs = segs[1:]  # the shift is done already
+  d = args.stride / 3 * fwd[:2]
+  lean = SD.body_path(pl, x2, P2, d, 6, hold_yaw=HOLD_HEADING)
+  segs.append((f"{foot}: lean forward", lean, None))
+  _, h = play_ilc(sim, segs, args.tries, label)
+  return log, h[0]
+
+
+UNLOAD = 0.10
+
+
 def main():
   ap = argparse.ArgumentParser()
   ap.add_argument("--model", type=Path, required=True)
@@ -258,6 +331,8 @@ def main():
   ap.add_argument("--hold-heading", action="store_true", help="targets in the travel frame, trunk pulled back to y = 0")
   ap.add_argument("--no-pull", action="store_true",
                   help="with --hold-heading: let the trunk zigzag; no pull to the line after each step")
+  ap.add_argument("--unload", action="store_true",
+                  help="arc steps: before each lift shift weight off the foot until it carries < 10% (measured)")
   ap.add_argument("--cycle-correct", type=float, default=0.0,
                   help="after each cycle shift next cycle's foot targets by -k * mean trunk y of the cycle")
   ap.add_argument("--margin", type=float, default=0.006, help="CoM margin before a lift (m)")
@@ -284,6 +359,20 @@ def main():
     ys = []
     for foot in ORDER:
       d = sim.rb.d
+      if args.unload:
+        try:
+          loads, hh = unload_and_step(pl, sim, foot, args, fwd, f"cycle {cyc + 1}")
+        except Exception as e:  # noqa: BLE001
+          print(f"plan failed: {e}")
+          break
+        tilt = np.degrees(np.arccos(np.clip(d.xmat[sim.rb.m.body("trunk_base").id][8], -1, 1)))
+        print(f"cycle {cyc + 1} {foot:5s}: load on the foot before lifting {' -> '.join(loads)}, step height {1000 * hh:.0f} mm, "
+              f"trunk x {1000 * (d.qpos[0] - x0):+.0f} mm, y {1000 * d.qpos[1]:+.0f} mm, tilt {tilt:.1f} deg", flush=True)
+        ys.append(d.qpos[1])
+        if tilt > 45:
+          print("fell")
+          break
+        continue
       mujoco.mj_forward(sim.rb.m, d)
       x = x_from_sim(d)
       P = np.array([d.site_xpos[s].copy() for s in sim.rb.sites])
