@@ -149,9 +149,12 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False,
     cfg.rewards["track_linear_velocity"].params["std"] = 0.03
     cfg.rewards["track_angular_velocity"].params["std"] = 0.15
     cfg.rewards["progress"].weight = 3.0
-    cfg.rewards["com_over_support"] = RewardTermCfg(
-      func=crawl_rewards.com_over_support, weight=2.0,
-      params={"sensor_name": feet_sensor, "command_name": "twist", "std": 0.015,
+    # Balance by shifting the hips, paid per real step (balanced_step; r21/r23
+    # farmed the per-step com_over_support by hovering the rear foot).
+    cfg.rewards["balanced_step"] = RewardTermCfg(
+      func=crawl_rewards.balanced_step, weight=3.0,
+      params={"sensor_name": feet_sensor, "height_sensor_name": "foot_height_scan",
+              "command_name": "twist", "std": 0.015,
               "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
     # r23: no bouncing. Feet that land after < 0.15 s in the air, and trunk
     # vertical speed (x2), cost more (r22 popped its main feet up for 20-30 ms).

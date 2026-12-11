@@ -415,3 +415,61 @@ def micro_hop(env: ManagerBasedRlEnv, sensor_name: str, min_air: float = 0.15) -
   landed = sensor.compute_first_contact(dt=env.step_dt)
   short = sensor.data.last_air_time < min_air
   return (landed & short).float().sum(dim=1)
+
+
+class balanced_step:
+  """Pays, at each real step's landing, how well the hips sat over the stance feet.
+
+  While a foot is up and the other two are down, accumulate
+  exp(-d^2 / std^2), d = horizontal distance of the whole-body CoM from the
+  segment joining the two stance feet (0 while two feet are up). At landing,
+  if the step was real (peak >= min_height, air time >= min_air), pay the mean
+  of that score over the swing; otherwise nothing. Replaces com_over_support,
+  which r21 and r23 farmed by hovering the rear foot (r23 also tapped it down
+  briefly so the air-time cap kept resetting).
+  """
+
+  def __init__(self, cfg, env: ManagerBasedRlEnv):
+    n = env.scene[cfg.params["sensor_name"]].data.found.shape[1]
+    self.score = torch.zeros(env.num_envs, n, device=env.device)
+    self.count = torch.zeros(env.num_envs, n, device=env.device)
+    self.peak = torch.zeros(env.num_envs, n, device=env.device)
+    others = [[j for j in range(n) if j != i] for i in range(n)]
+    self.others = torch.tensor(others, device=env.device)                # [3, 2]
+
+  def reset(self, env_ids=None):
+    if env_ids is None:
+      env_ids = slice(None)
+    self.score[env_ids] = 0.0
+    self.count[env_ids] = 0.0
+    self.peak[env_ids] = 0.0
+
+  def __call__(self, env: ManagerBasedRlEnv, sensor_name: str, height_sensor_name: str,
+               command_name: str, std: float = 0.015, min_height: float = 0.010,
+               min_air: float = 0.15, command_threshold: float = 0.03,
+               asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+    asset: Entity = env.scene[asset_cfg.name]
+    sensor: ContactSensor = env.scene[sensor_name]
+    down = sensor.data.found > 0                                         # [B, 3]
+    up = ~down
+    heights = env.scene[height_sensor_name].data.heights
+    self.peak = torch.where(up, torch.maximum(self.peak, heights), self.peak)
+
+    feet = asset.data.site_pos_w[:, asset_cfg.site_ids, :2]              # [B, 3, 2]
+    com = asset.data.data.subtree_com[:, asset.indexing.root_body_id, :2]  # [B, 2]
+    a = feet[:, self.others[:, 0]]                                       # [B, 3, 2] per lifted foot
+    b = feet[:, self.others[:, 1]]
+    ab = b - a
+    t = (torch.sum((com[:, None] - a) * ab, dim=-1) / torch.sum(ab * ab, dim=-1).clamp(min=1e-6)).clamp(0, 1)
+    d = torch.norm(com[:, None] - (a + t[..., None] * ab), dim=-1)       # [B, 3]
+    single = up & (down.sum(dim=1, keepdim=True) == 2)                   # this foot alone up
+    self.score += torch.exp(-torch.square(d) / std**2) * single.float()
+    self.count += up.float()
+
+    landed = sensor.compute_first_contact(dt=env.step_dt)
+    real = landed & (self.peak >= min_height) & (sensor.data.last_air_time >= min_air)
+    pay = torch.where(real, self.score / self.count.clamp(min=1.0), torch.zeros_like(self.score))
+    self.score = torch.where(landed, torch.zeros_like(self.score), self.score)
+    self.count = torch.where(landed, torch.zeros_like(self.count), self.count)
+    self.peak = torch.where(landed, torch.zeros_like(self.peak), self.peak)
+    return pay.sum(dim=1) * _moving(env, command_name, command_threshold).float()
