@@ -98,6 +98,7 @@ moved out of this repo.
   30 deg in every direction. Forward and backward hold 80-100% of the command while
   leaned. Sideways (level 9-48%) and turning in place (24-45%, ~5% at 30 deg) stay weak.
   The 0.03 entropy variant never learned (std 0.9) and was stopped.
+  Checkpoint kept as `train/policies/lean_v2_model_3999.pt`.
 
 ### 0.1.0 (2026-12-10)
 
