@@ -4,11 +4,11 @@ Every robot gets one fixed combination of walk command x lean target (tilt,
 direction); all combinations run in parallel. Measures, over the settled part:
 speed along the commanded axis (% of command), lean error, actual tilt, falls.
 
-    uv run python scripts/eval_lean.py --checkpoint PATH [--robots 4] [--video | --video-only]
+    uv run python scripts/eval_lean.py --checkpoint PATH [--robots 4] [--video | --video-only] [--tour full]
 
 Lean direction: 0 = nose down, 90 = left side down, 180 = nose up, 270 = right
 side down (trunk frame). Writes <run>/eval/<ckpt>_lean.md and _lean.png; with
---video a scripted tour (robot 0) to <run>/eval/<ckpt>_lean_tour.mp4.
+--video a scripted tour (robot 0) to <run>/eval/<ckpt>_lean_tour_<short/full>.mp4.
 """
 
 import argparse
@@ -49,6 +49,11 @@ TOUR = [(3, 0.0, 0.0, 0.0, 0, 0)]
 TOUR += [(3, 0.12, 0.0, 0.0, 20, d) for d in DIRS]
 TOUR += [(4, 0.0, 0.06, 0.0, 30, 90), (4, 0.0, -0.06, 0.0, 30, 270)]
 TOUR += [(4, 0.0, 0.0, 0.5, 30, 0), (4, 0.0, 0.0, -0.5, 30, 180), (3, 0.0, 0.0, 0.0, 0, 0)]
+# Full tour (--tour full, ~6 min): every walk, level then 15 and 30 deg in 8 directions.
+TOUR_FULL = []
+for _name, _vx, _vy, _wz in WALKS:
+  TOUR_FULL.append((3, _vx, _vy, _wz, 0, 0))
+  TOUR_FULL += [(2.5, _vx, _vy, _wz, t, d) for t in TILTS for d in DIRS]
 
 
 def main():
@@ -58,6 +63,8 @@ def main():
   ap.add_argument("--robots", type=int, default=4, help="robots per combination")
   ap.add_argument("--video", action="store_true", help="also record the scripted tour")
   ap.add_argument("--video-only", action="store_true", help="only the tour, one robot")
+  ap.add_argument("--tour", choices=("short", "full"), default="short",
+                  help="short: ~1 min highlights; full: every walk x 17 leans, ~6 min")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
   args = ap.parse_args()
 
@@ -74,6 +81,8 @@ def main():
   tw.rel_standing_envs = 0.0
   tw.rel_heading_envs = 0.0
   env_cfg.commands["lean"].resampling_time_range = (1e9, 1e9)
+  if args.video:
+    env_cfg.viewer.width, env_cfg.viewer.height = 960, 640  # default 320x240
   env = ManagerBasedRlEnv(cfg=env_cfg, device=args.device,
                           render_mode="rgb_array" if args.video else None)
   venv = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
@@ -90,7 +99,8 @@ def main():
   out_dir.mkdir(exist_ok=True)
   stem = args.checkpoint.stem
   if args.video_only:
-    record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour.mp4")
+    record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour_{args.tour}.mp4",
+                TOUR_FULL if args.tour == "full" else TOUR)
     return
 
   # Per-env commands.
@@ -203,20 +213,47 @@ def main():
   print(f"\nreport {report}\nplot   {png}")
 
   if args.video:
-    record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour.mp4")
+    record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour_{args.tour}.mp4",
+                TOUR_FULL if args.tour == "full" else TOUR)
 
 
-def record_tour(env, venv, policy, twist, lean, dt, dev, mp4):
+def walk_label(vx, vy, wz):
+  for name, a, b, c in WALKS:
+    if (a, b, c) == (vx, vy, wz):
+      return name
+  return f"vx {vx:.2f} vy {vy:.2f} wz {wz:.2f}"
+
+
+def record_tour(env, venv, policy, twist, lean, dt, dev, mp4, tour):
+  """Robot 0 through the tour, with the command and measured tilt written on each frame."""
+  from PIL import Image, ImageDraw
+  robot = env.scene["robot"]
   obs, _ = venv.reset()
   frames = []
-  for seconds, vx, vy, wz, t, d in TOUR:
+  total = sum(seg[0] for seg in tour)
+  t_now = 0.0
+  for seconds, vx, vy, wz, t, d in tour:
     v = torch.tensor([vx, vy, wz], device=dev)
+    want = "level" if t == 0 else f"{t:.0f} deg toward {d:.0f} ({DIR_NAMES.get(int(d), 'diagonal')})"
     for _ in range(int(seconds / dt)):
       twist.vel_command_b[:] = v
       lean.set(t, d)
       with torch.no_grad():
         obs, *_ = venv.step(policy(obs))
-      frames.append(env.render())
+      t_now += dt
+      g = robot.data.projected_gravity_b[0, :2]
+      tilt = math.degrees(math.asin(min(1.0, g.norm().item())))
+      tdir = math.degrees(math.atan2(g[1].item(), g[0].item())) % 360
+      vb = robot.data.root_link_lin_vel_b[0]
+      wzm = robot.data.root_link_ang_vel_b[0, 2].item()
+      im = Image.fromarray(env.render())
+      dr = ImageDraw.Draw(im)
+      text = (f"walk: {walk_label(vx, vy, wz)}    lean cmd: {want}\n"
+              f"measured: tilt {tilt:4.1f} deg toward {tdir:3.0f}   vx {vb[0].item():+.3f} vy {vb[1].item():+.3f} wz {wzm:+.2f}\n"
+              f"t {t_now:5.1f} / {total:.0f} s   (direction 0 nose down, 90 left down, 180 nose up, 270 right down)")
+      dr.rectangle((0, 0, im.width, 64), fill=(0, 0, 0))
+      dr.multiline_text((8, 6), text, fill=(255, 255, 255), spacing=6, font_size=15)
+      frames.append(np.asarray(im))
   imageio.mimwrite(mp4, frames, fps=round(1 / dt), macro_block_size=1)
   print(f"video  {mp4}")
 

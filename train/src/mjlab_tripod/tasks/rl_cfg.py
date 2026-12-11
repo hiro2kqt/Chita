@@ -3,7 +3,7 @@
 from mjlab.rl import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
 
 
-def tripod_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+def tripod_ppo_runner_cfg(entropy_coef: float = 0.01) -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=RslRlModelCfg(
       hidden_dims=(256, 128, 128),
@@ -16,7 +16,7 @@ def tripod_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
       value_loss_coef=1.0,
       use_clipped_value_loss=True,
       clip_param=0.2,
-      entropy_coef=0.01,  # 0.02 (v2-v3) let action std climb to 0.83: jittery legs
+      entropy_coef=entropy_coef,  # crawl 0.01: 0.02 (v2-v3) let action std climb to 0.83, jittery legs
       num_learning_epochs=5,
       num_mini_batches=4,
       learning_rate=1.0e-3,

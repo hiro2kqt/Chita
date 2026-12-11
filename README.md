@@ -90,6 +90,10 @@ moved out of this repo.
   instead of the upright term, pose reward off, wider sideways commands. Trained from
   scratch. `scripts/eval_lean.py`: every walk x lean (level, 15, 30 deg in 8 directions)
   in parallel, table + polar plots + video tour. `progress.sh` shows lean columns.
+- Lean task v2: lean_v1 (pose reward off, entropy 0.01) stood lopsided, one main leg
+  straight under the body like a post; action std 0.13 by iteration 350. Loose pose
+  reward back (0.2, std 0.5-0.8 rad), entropy 0.02 for this task (0.03 as a variant).
+  `eval_lean.py --tour full`: ~6 min tour with command and measured tilt on each frame.
 
 ### 0.1.0 (2026-12-10)
 

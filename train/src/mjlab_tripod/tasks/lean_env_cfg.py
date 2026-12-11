@@ -9,8 +9,8 @@ Built on the crawl task (v6 rewards: gait clock with any leg order, smooth
 body). Changes:
   - a "lean" command (projected-gravity target, lean.py), observed by actor
     and critic, max tilt ramping 5 -> 30 deg from iteration 300 to 1500;
-  - lean tracking replaces the upright term; the pose reward is off (it pulls
-    the joints toward the level SPIDER stance);
+  - lean tracking replaces the upright term; the pose reward is loose
+    (lean_v2; lean_v1 had it off and stood lopsided);
   - velocity commands in every direction: wider sideways range, no
     forward-only envs.
 Trained from scratch (the observation changed).
@@ -63,9 +63,16 @@ def tripod_lean_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.observations[group].terms["lean_command"] = ObservationTermCfg(
       func=mdp.generated_commands, params={"command_name": "lean"})
 
-  # -- rewards: track the lean (coarse + fine), no level-body or pose pull
+  # -- rewards: track the lean (coarse + fine), no level-body term
   cfg.rewards.pop("upright", None)
-  cfg.rewards["pose"].weight = 0.0
+  # lean_v1 had pose off: it settled on a lopsided stance (one main leg straight
+  # under the body like a post, the other folded out). A loose pull back toward
+  # the SPIDER stance; a 15 deg lean needs only 0.1-0.5 rad joint changes.
+  cfg.rewards["pose"].weight = 0.2
+  hips = r".*_hip_(yaw|roll)"
+  legs = r".*_(hip_pitch|knee|ankle_pitch)"
+  for mode in ("std_standing", "std_walking", "std_running"):
+    cfg.rewards["pose"].params[mode] = {hips: 0.5, legs: 0.6 if mode == "std_standing" else 0.8}
   cfg.rewards["track_lean"] = RewardTermCfg(
     func=lean.track_lean, weight=1.0, params={"std": 0.25, "command_name": "lean"})
   cfg.rewards["track_lean_fine"] = RewardTermCfg(

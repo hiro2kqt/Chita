@@ -102,20 +102,27 @@ resampled command can include a yaw rate.
 ## Lean task (walk in any direction with a commanded body tilt)
 
 New observation, so it trains from scratch. Max tilt ramps 5 -> 30 deg from
-iteration 300 to 1500 (the `max_tilt` column).
+iteration 300 to 1500 (the `max_tilt` column). Entropy defaults to 0.02 for this
+task; override with `--agent.algorithm.entropy-coef`.
+
+Two runs side by side on one GPU (the sim is single-thread bound, so two
+processes get more total steps/s than one); one per tmux window:
 
 ```bash
 cd ~/octo/train
-uv run train Mjlab-Lean-Flat-Tripod --env.scene.num-envs 8192 \
-  --agent.max-iterations 3000 --agent.run-name vast_lean_v1 2>&1 | tee train_lean_v1.log
-scripts/progress.sh train_lean_v1.log 50
+uv run train Mjlab-Lean-Flat-Tripod --env.scene.num-envs 4096 --agent.max-iterations 4000 \
+  --agent.run-name vast_lean_v2_e02 2>&1 | tee train_lean_v2_e02.log
+uv run train Mjlab-Lean-Flat-Tripod --env.scene.num-envs 4096 --agent.max-iterations 4000 \
+  --agent.algorithm.entropy-coef 0.03 --agent.run-name vast_lean_v2_e03 2>&1 | tee train_lean_v2_e03.log
+for f in train_lean_v2_e0*.log; do echo $f; scripts/progress.sh $f 100 | tail -3; done
 ```
 
-Evaluate (every walk x level / 15 / 30 deg in 8 directions, then a video tour):
+Evaluate (every walk x level / 15 / 30 deg in 8 directions; then a video tour,
+`--tour full` is ~6 min with every walk x lean, text overlay on each frame):
 
 ```bash
-R=$(ls -d logs/rsl_rl/tripod_crawl/*_vast_lean_v1)
-uv run python scripts/eval_lean.py --checkpoint $R/model_2999.pt --robots 8
-MUJOCO_GL=egl uv run python scripts/eval_lean.py --checkpoint $R/model_2999.pt --video-only
-tar czf ~/tripod_lean_v1.tgz $R train_lean_v1.log
+R=$(ls -d logs/rsl_rl/tripod_crawl/*_vast_lean_v2_e02)
+uv run python scripts/eval_lean.py --checkpoint $R/model_3999.pt --robots 8
+MUJOCO_GL=egl uv run python scripts/eval_lean.py --checkpoint $R/model_3999.pt --video-only --tour full
+tar czf ~/tripod_lean_v2_e02.tgz $R train_lean_v2_e02.log
 ```

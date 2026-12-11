@@ -30,6 +30,8 @@ register_mjlab_task(
   task_id="Mjlab-Lean-Flat-Tripod",
   env_cfg=tripod_lean_flat_env_cfg(),
   play_env_cfg=tripod_lean_flat_env_cfg(play=True),
-  rl_cfg=tripod_ppo_runner_cfg(),
+  # lean_v1 (0.01) settled at action std 0.13 by iteration 350 with a lopsided
+  # one-leg-as-a-post stance; more exploration (smoothness terms guard jitter).
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02),
   runner_cls=VelocityOnPolicyRunner,
 )
