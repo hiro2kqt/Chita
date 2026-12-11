@@ -1,0 +1,30 @@
+# Training runs
+
+Every training run gets the next number: `rNN` (global, in start order, whatever
+the task). Use it everywhere:
+
+- run name: `--agent.run-name rNN` (log folder `logs/rsl_rl/tripod_crawl/<date>_rNN`),
+  console log `train_rNN.log`;
+- a fine-tune names its parent run and checkpoint in the table, and loads it from
+  `logs/rsl_rl/tripod_crawl/rNN_base/`;
+- a kept checkpoint: `policies/rNN_itIIII.pt`; shared-drive folders `runs/rNN`,
+  `videos/rNN`, `eval/rNN_*`.
+
+Runs before r14 kept their old names (in brackets); their files are not renamed.
+
+| run | old name | task | start | iterations | result |
+|---|---|---|---|---|---|
+| r01 | v1 | crawl | scratch | 240 | stands still |
+| r02 | v2 | crawl | scratch | 350 | steps in place, spins |
+| r03 | v3 | crawl | scratch | 500 | moves ~70%, leg vibration |
+| r04 | v4 | crawl | scratch | 2000 | crawls fwd/back; `policies/crawl_v4_model_1999.pt` |
+| r05 | v5 | crawl | r04 @1999 | +400 | arcs; weak in-place turn; `policies/crawl_v5_model_2398.pt` |
+| r06 | v6 | crawl | r05 @2398 | +800 | smoother; turn in place L 78% R 20%; `policies/crawl_v6_model_3197.pt` |
+| r07 | v6 scratch | crawl | scratch | 950 (stopped) | plateau, falls |
+| r08 | v6 from v4 | crawl | r04 @1999 | +800 | symmetric, weak in-place turn |
+| r09 | lean_v1 | lean | scratch | ~600 (stopped) | lopsided stance, std 0.13 |
+| r10 | lean_v2 e02 | lean | scratch | 4000 | lean 1-2 deg error, 0 falls; left foot skates; `policies/lean_v2_model_3999.pt` |
+| r11 | lean_v2 e03 | lean | scratch | ~2600 (stopped) | entropy 0.03, never learned |
+| r12 | lean_v3 | lean (finetune) | r10 @3999 | +450 (stopped) | twist halved, turns better; left foot still skates |
+| r13 | lean_v3b | lean (finetune) | r12 @4400 | +1200 | stance_too_long x4: left foot still skates |
+| r14 | - | lean | scratch | 4000 | steps must rise >= 1 cm, every foot once per cycle, level pose, flat feet |

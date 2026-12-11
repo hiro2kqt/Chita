@@ -214,3 +214,95 @@ def yaw_rate_error(env: ManagerBasedRlEnv, command_name: str,
   asset: Entity = env.scene[asset_cfg.name]
   cmd = env.command_manager.get_command(command_name)[:, 2]
   return torch.square(asset.data.root_link_ang_vel_b[:, 2] - cmd)
+
+
+# -- real steps: every foot, at least 1 cm up, once per gait cycle (r14) --
+class step_cycle:
+  """Counts real steps against the gait clock.
+
+  A landing is a valid step when the foot's peak height since lift-off reached
+  min_height (contact alone counts a 1 mm shuffle as a step). Per foot and
+  gait cycle (moving commands only):
+    +1 for the first valid step of that foot in the cycle,
+    -1 for each landing below min_height (a scuff),
+    -2 at the end of the cycle for each foot without a valid step.
+  The order of the feet is free. Logs the share of feet with a valid step per
+  cycle (Metrics/step_cycle_valid) and the peak of scuffs.
+  """
+
+  def __init__(self, cfg, env: ManagerBasedRlEnv):
+    sensor: ContactSensor = env.scene[cfg.params["sensor_name"]]
+    n_feet = sensor.data.found.shape[1]
+    self.peak = torch.zeros(env.num_envs, n_feet, device=env.device)
+    self.done = torch.zeros(env.num_envs, n_feet, dtype=torch.bool, device=env.device)
+    self.prev_phase = torch.zeros(env.num_envs, device=env.device)
+    self.step_dt = env.step_dt
+
+  def reset(self, env_ids=None):
+    if env_ids is None:
+      env_ids = slice(None)
+    self.peak[env_ids] = 0.0
+    self.done[env_ids] = False
+    self.prev_phase[env_ids] = 0.0
+
+  def __call__(self, env: ManagerBasedRlEnv, sensor_name: str, height_sensor_name: str,
+               command_name: str, min_height: float = 0.010,
+               command_threshold: float = 0.03) -> torch.Tensor:
+    sensor: ContactSensor = env.scene[sensor_name]
+    heights = env.scene[height_sensor_name].data.heights                # [B, F]
+    in_air = sensor.data.found == 0
+    self.peak = torch.where(in_air, torch.maximum(self.peak, heights), self.peak)
+    landed = sensor.compute_first_contact(dt=self.step_dt)              # [B, F]
+    valid = landed & (self.peak >= min_height)
+    scuff = landed & (self.peak < min_height)
+    first_valid = valid & ~self.done
+    self.done |= valid
+    self.peak = torch.where(landed, torch.zeros_like(self.peak), self.peak)
+
+    phase = _phase(env)
+    wrapped = phase < self.prev_phase                                   # new cycle
+    self.prev_phase = phase
+    moving = _moving(env, command_name, command_threshold)
+    missing = (~self.done & wrapped[:, None]).float().sum(dim=1)
+    if wrapped.any():
+      m = wrapped & moving
+      if m.any():
+        env.extras["log"]["Metrics/step_cycle_valid"] = self.done[m].float().mean()
+    self.done = torch.where(wrapped[:, None], torch.zeros_like(self.done), self.done)
+
+    r = first_valid.float().sum(dim=1) - scuff.float().sum(dim=1) - 2.0 * missing
+    return r * moving.float()
+
+
+def level_pose(env: ManagerBasedRlEnv, std: float, command_name: str = "lean",
+               fade_deg: float = 15.0, asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """Stay near the default (SPIDER) joint pose while the lean command is small.
+
+  exp(-mean((q - q0)^2) / std^2), weighted 1 at a level command down to 0 at
+  fade_deg of commanded tilt, so a leaned body may reshape the legs freely.
+  lean_v2/v3 walked level with one main leg spread wide and the other tucked.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  err = torch.mean(torch.square(asset.data.joint_pos - asset.data.default_joint_pos), dim=1)
+  tilt = torch.norm(env.command_manager.get_command(command_name), dim=1)  # sin(tilt)
+  w = (1.0 - tilt / torch.sin(torch.deg2rad(torch.tensor(fade_deg)))).clamp(0.0, 1.0)
+  return w * torch.exp(-err / std**2)
+
+
+def flat_feet(env: ManagerBasedRlEnv, sensor_name: str, asset_cfg: SceneEntityCfg,
+              std: float = 0.2) -> torch.Tensor:
+  """Main feet (flat plates) level while on the ground, in [0, 2].
+
+  Per foot on the ground: exp(-angle^2 / std^2), angle between the foot's z
+  axis and the world vertical (small-angle form 2 (1 - cos)). The rear foot is
+  a sphere and is left out. asset_cfg: the two foot bodies (left, right), which
+  are the first two columns of the contact sensor.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  q = asset.data.body_link_quat_w[:, asset_cfg.body_ids]               # [B, 2, 4] wxyz
+  w, x, y = q[..., 0], q[..., 1], q[..., 2]
+  cos_tilt = 1.0 - 2.0 * (x * x + y * y)                               # z of the foot's z axis
+  ang2 = 2.0 * (1.0 - cos_tilt)
+  sensor: ContactSensor = env.scene[sensor_name]
+  down = (sensor.data.found[:, :2] > 0).float()
+  return torch.sum(down * torch.exp(-ang2 / std**2), dim=1)

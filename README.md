@@ -99,6 +99,16 @@ moved out of this repo.
   leaned. Sideways (level 9-48%) and turning in place (24-45%, ~5% at 30 deg) stay weak.
   The 0.03 entropy variant never learned (std 0.9) and was stopped.
   Checkpoint kept as `train/policies/lean_v2_model_3999.pt`.
+- Lean v3 fine-tunes (r12, r13): every foot must step (`stance_too_long`), foot slip
+  costs 20x more, yaw-rate error penalized. Heading twist walking straight halved
+  (7.6 -> 3.8 deg), in-place turning up (L 71%, R 36%); the left foot still skated.
+  `eval_lean.py` prints a gait table (per-foot ground time, step rate, slip, twist);
+  `--tour level` films every walk with the body level.
+- Run naming: every training run is `rNN` (global counter), see `train/RUNS.md`.
+- r14 (lean task, from scratch): a step counts only if the foot rose >= 1 cm and
+  every foot must make one per gait cycle (`step_cycle`); legs held near the SPIDER
+  pose while the lean command is near level (`level_pose`); small bonus for main
+  feet flat on the ground (`flat_feet`).
 
 ### 0.1.0 (2026-12-10)
 

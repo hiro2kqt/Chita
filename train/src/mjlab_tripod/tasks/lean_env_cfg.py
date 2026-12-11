@@ -16,8 +16,12 @@ body). Changes:
   - lean_v3: every foot must step (stance_too_long), foot slip costs 20x more,
     yaw-rate error is penalized. lean_v2 skated its left foot (99% contact,
     sliding 0.13 m/s) and twisted +-9 deg per step; with no slip, 0.12 m/s at
-    1.25 Hz needs ~96 mm strides, i.e. legs reaching forward.
-lean_v1/v2 trained from scratch (the observation changed); lean_v3 fine-tunes
+    1.25 Hz needs ~96 mm strides, i.e. legs reaching forward;
+  - r14: a step counts only if the foot rose at least 1 cm, every foot
+    must make one such step per gait cycle (step_cycle), and the legs stay near
+    the SPIDER pose while the lean command is near level (level_pose); a small
+    bonus for main feet flat on the ground (flat_feet).
+lean_v1/v2/v4 trained from scratch (the observation changed); lean_v3 fine-tunes
 lean_v2 (finetune=True: full lean and command ranges from step 0, since the
 curriculum counter restarts on resume).
 """
@@ -25,6 +29,7 @@ curriculum counter restarts on resume).
 from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.managers.observation_manager import ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
+from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.tasks.velocity import mdp
 
 from mjlab_tripod.tasks import lean
@@ -97,4 +102,18 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> Mana
   cfg.rewards["foot_slip"].weight = -2.0  # was -0.1: 0.13 m/s of sliding cost ~nothing
   cfg.rewards["yaw_rate_error"] = RewardTermCfg(
     func=crawl_rewards.yaw_rate_error, weight=-1.0, params={"command_name": "twist"})
+
+  # -- r14: a step counts only if the foot rose >= 1 cm; every foot steps
+  # once per gait cycle; legs near the SPIDER pose while the body is level.
+  cfg.rewards["step_cycle"] = RewardTermCfg(
+    func=crawl_rewards.step_cycle, weight=2.0,
+    params={"sensor_name": feet_sensor, "height_sensor_name": "foot_height_scan",
+            "command_name": "twist", "min_height": 0.010})
+  cfg.rewards["level_pose"] = RewardTermCfg(
+    func=crawl_rewards.level_pose, weight=1.0, params={"std": 0.35, "command_name": "lean"})
+  # Main feet flat on the ground (a small bonus; the rear foot is a sphere).
+  cfg.rewards["flat_feet"] = RewardTermCfg(
+    func=crawl_rewards.flat_feet, weight=0.3,
+    params={"sensor_name": feet_sensor, "std": 0.2,
+            "asset_cfg": SceneEntityCfg("robot", body_names=("left_foot", "right_foot"))})
   return cfg
