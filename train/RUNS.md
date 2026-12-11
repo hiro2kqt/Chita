@@ -30,5 +30,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r14 | - | lean | scratch | ~650 (stopped) | steps >= 1 cm, every foot per cycle, level pose, flat feet: even stance, but every foot tapped ~7 times/s, 6 mm strides |
 | r15 | - | lean | scratch | ~60 (stopped) | r14 + one step per foot per cycle; restarted as r17 with the action filter |
 | r16 | - | biped | scratch | ~60 (stopped) | two main legs, rear leg as a tail; restarted as r18 with the action filter |
-| r17 | - | lean | scratch | 4000 | r15 + low-pass filtered joint targets (alpha 0.3, ~2.8 Hz) |
-| r18 | - | biped | scratch | 4000 (queued: starts when r17 ends) | r16 + low-pass filtered joint targets (alpha 0.3) |
+| r17 | - | lean | scratch | ~550 (stopped) | r15 + action filter (alpha 0.3): stood still on all feet, no steps |
+| r19 | - | lean | scratch | 4000 | r17 with scuff / extra-step costs 0.5 (were 1) and filter alpha 0.5 |
+| r18 | - | biped | scratch | 4000 (queued: starts when r19 ends) | r16 + action filter, step costs as r19 |

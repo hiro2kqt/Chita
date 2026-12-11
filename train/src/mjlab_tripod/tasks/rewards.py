@@ -224,10 +224,12 @@ class step_cycle:
   min_height (contact alone counts a 1 mm shuffle as a step). Per foot and
   gait cycle (moving commands only):
     +1 for the first valid step of that foot in the cycle,
-    -1 for each further landing of that foot in the cycle (r14 at 600
-       iterations tapped every foot ~7 times a second, 6 mm strides),
-    -1 for each landing below min_height (a scuff),
+    -extra_cost for each further landing of that foot in the cycle (r14 at
+       600 iterations tapped every foot ~7 times a second, 6 mm strides),
+    -scuff_cost for each landing below min_height (a scuff),
     -2 at the end of the cycle for each foot without a valid step.
+  Costs 1 (r17, with the action filter) made every attempt to step cost more
+  than standing: it stood still on all feet by 500 iterations. 0.5 since r19.
   The order of the feet is free. Logs the share of feet with a valid step per
   cycle (Metrics/step_cycle_valid) and the peak of scuffs.
   """
@@ -250,7 +252,8 @@ class step_cycle:
 
   def __call__(self, env: ManagerBasedRlEnv, sensor_name: str, height_sensor_name: str,
                command_name: str, min_height: float = 0.010,
-               command_threshold: float = 0.03, feet: tuple[int, ...] | None = None) -> torch.Tensor:
+               command_threshold: float = 0.03, feet: tuple[int, ...] | None = None,
+               scuff_cost: float = 0.5, extra_cost: float = 0.5) -> torch.Tensor:
     sensor: ContactSensor = env.scene[sensor_name]
     heights = env.scene[height_sensor_name].data.heights                # [B, F]
     in_air = sensor.data.found == 0
@@ -278,8 +281,8 @@ class step_cycle:
         env.extras["log"]["Metrics/step_cycle_valid"] = self.done[m].float().mean()
     self.done = torch.where(wrapped[:, None], torch.zeros_like(self.done), self.done)
 
-    r = (first_valid.float().sum(dim=1) - scuff.float().sum(dim=1) - extra.float().sum(dim=1)
-         - 2.0 * missing)
+    r = (first_valid.float().sum(dim=1) - scuff_cost * scuff.float().sum(dim=1)
+         - extra_cost * extra.float().sum(dim=1) - 2.0 * missing)
     return r * moving.float()
 
 

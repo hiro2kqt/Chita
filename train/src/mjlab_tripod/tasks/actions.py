@@ -1,9 +1,9 @@
 """Joint position targets through a first-order low-pass filter.
 
 target_k = target_{k-1} + alpha * (policy_target_k - target_{k-1}), once per
-policy step (50 Hz). alpha 0.3 passes the 1.25 Hz gait almost unchanged
-(cutoff ~2.8 Hz) and damps 7 Hz foot tapping (r14) to about a third. Adds
-~50 ms of lag; the same filter must run on the robot.
+policy step (50 Hz). alpha 0.5 (cutoff ~5.5 Hz) passes the 1.25 Hz gait and
+damps the 7 Hz foot tapping of r14; ~20 ms of lag (alpha 0.3, ~50 ms, in r17).
+The same filter must run on the robot.
 """
 
 from __future__ import annotations

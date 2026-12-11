@@ -34,7 +34,7 @@ from mjlab_tripod.tasks.actions import filtered
 from mjlab_tripod.tasks.crawl_env_cfg import tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24
-ACTION_ALPHA = 0.3  # joint target low-pass, cutoff ~2.8 Hz at 50 Hz
+ACTION_ALPHA = 0.5  # joint target low-pass, cutoff ~5.5 Hz at 50 Hz (r17: 0.3)
 TRUNK_HEIGHT = 0.173  # m, trunk_base origin in the two-leg keyframe
 MIN_HEIGHT = 0.12     # m, below this the robot is back on three legs: reset
 

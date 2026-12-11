@@ -38,7 +38,7 @@ from mjlab_tripod.tasks.actions import filtered
 from mjlab_tripod.tasks.crawl_env_cfg import LIN_X, YAW, tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24  # rl_cfg num_steps_per_env
-ACTION_ALPHA = 0.3  # joint target low-pass, cutoff ~2.8 Hz at 50 Hz
+ACTION_ALPHA = 0.5  # joint target low-pass, cutoff ~5.5 Hz at 50 Hz (r17: 0.3)
 
 LIN_Y = (-0.06, 0.06)
 LIN_X_LATE = (-0.15, 0.20)
