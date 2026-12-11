@@ -55,7 +55,7 @@ def run(rb, seq, offsets, seconds=1.5, hold=0.3, video=None, face_foot=True):
     from PIL import Image, ImageDraw
     r = mujoco.Renderer(m, 480, 640)
     cam = mujoco.MjvCamera()
-    cam.distance, cam.elevation = 0.6, -30
+    cam.distance, cam.elevation, cam.azimuth = 0.6, -30, 150
   trunk = m.body("trunk_base").id
   for si, (name, xs, foot) in enumerate(seq):
     # waypoints plus this segment's offset, ramped in from the previous segment's
@@ -99,24 +99,30 @@ def run(rb, seq, offsets, seconds=1.5, hold=0.3, video=None, face_foot=True):
 def main():
   ap = argparse.ArgumentParser()
   ap.add_argument("--model", type=Path, required=True)
-  ap.add_argument("--json", type=Path, required=True)
+  ap.add_argument("--json", type=Path, nargs="+", required=True,
+                  help="one or more reach_keyframes.json; segments are played in the given order")
   ap.add_argument("--feet", default="left,right,rear")
   ap.add_argument("--iters", type=int, default=5)
   ap.add_argument("--gain", type=float, default=1.0)
   ap.add_argument("--out", type=Path, default=Path("logs/reach_ilc"))
+  ap.add_argument("--fixed-camera", action="store_true", help="one camera angle for the whole video")
   args = ap.parse_args()
   args.out.mkdir(parents=True, exist_ok=True)
   rb = K.Robot(args.model)
-  data = json.loads(args.json.read_text())
   keep = [K.FEET.index(f) for f in args.feet.split(",")]
-  seq = [(r["phase"], [np.array(w) for w in r["waypoints"]], None if r["foot"] is None else K.FEET.index(r["foot"]))
-         for r in data["segments"]]
+  seq = []
+  for i, path in enumerate(args.json):
+    rows = json.loads(path.read_text())["segments"]
+    if i:  # the next file's opening "stand" repeats the previous file's last pose
+      rows = [r for r in rows if r["foot"] is not None]
+    seq += [(r["phase"], [np.array(w) for w in r["waypoints"]], None if r["foot"] is None else K.FEET.index(r["foot"]))
+            for r in rows]
   seq = [s for s in seq if s[2] is None or s[2] in keep]
   offsets = [np.zeros(rb.m.nu) for _ in seq]
   for it in range(args.iters + 1):
     last = it == args.iters
     video = args.out / f"ilc_{'_'.join(args.feet.split(','))}.mp4" if last else None
-    errs, heights, tilt = run(rb, seq, offsets, video=video)
+    errs, heights, tilt = run(rb, seq, offsets, video=video, face_foot=not args.fixed_camera)
     ups = [(n, h) for n, f, h in heights if f is not None and kind(n) in UP]
     rms = np.sqrt(np.mean([np.mean(e ** 2) for e in errs]))
     print(f"run {it}: joint error rms {rms:.3f} rad, final tilt {tilt:4.1f} deg; foot height in up segments (mm): "
