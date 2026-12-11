@@ -45,3 +45,4 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r30 | - | reach (finetune) | r27 @1000 | +2000 | r29 + shift/hold scale with the lifted foot's distance from the stance line (full at 12 cm; hold needs >= 6 cm) |
 | r31 | - | reach | scratch | ~1400 (stopped) | same rewards as r30, from scratch: same as r30, shift -12 mm, no lifts. Static analysis: lifting a main foot leaves a sliver of support (plate + rear sphere tip, CoM margin <= 7 mm), less than servo sag |
 | r18 | - | biped | scratch | 4000 (on hold) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r32 | - | reach, t_foot model | scratch | 4000 | r30 rewards on robots/tripod/experiments/t_foot (rear T bar on a yaw servo): static two-foot margin 14-25 mm instead of 0-16 |

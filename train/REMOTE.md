@@ -156,3 +156,13 @@ uv run python scripts/eval_lean.py --task Mjlab-Lean-Slow-Flat-Tripod --speed-sc
 uv run train Mjlab-Reach-Flat-Tripod --env.scene.num-envs 4096 --agent.max-iterations 4000 \
   --agent.run-name r25 2>&1 | tee train_r25.log
 ```
+
+## Experiment models
+
+`TRIPOD_MODEL` picks the robot model (default: the 0.1.0 release). Rear T-bar foot:
+
+```bash
+TRIPOD_MODEL=$HOME/octo/robots/tripod/experiments/t_foot/robot.xml \
+  uv run train Mjlab-Reach-Flat-Tripod --env.scene.num-envs 4096 --agent.max-iterations 4000 --agent.run-name r32
+```
+Evaluate with the same variable set.
