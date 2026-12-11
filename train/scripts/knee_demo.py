@@ -75,6 +75,8 @@ def main():
   ap.add_argument("--max-tilt", type=float, default=15.0)
   ap.add_argument("--iters", type=int, default=2)
   ap.add_argument("--out", type=Path, default=Path("logs/knee_demo"))
+  ap.add_argument("--camera", choices=("default", "stance"), default="default",
+                  help="stance: fixed camera on the side of the two stance feet")
   ap.add_argument("--hold-height", action="store_true", help="trunk keeps its standing height (stance legs free)")
   ap.add_argument("--lock-stance", action="store_true",
                   help="stance legs keep their fold (hip pitch, knee, ankle); trunk keeps its standing height")
@@ -132,7 +134,11 @@ def main():
   for it in range(args.iters + 1):
     last = it == args.iters
     video = args.out / f"knee_{args.foot}.mp4" if last else None
-    errs, heights, tilt = R.run(rb, seq, offsets, video=video, face_foot=False)
+    az = 150.0
+    if args.camera == "stance":  # outside the two stance feet, looking at the robot
+      v = np.sum([np.array(K.OUT[K.FEET[i]]) for i in stance], axis=0)
+      az = float(np.degrees(np.arctan2(v[1], v[0]))) + 180.0
+    errs, heights, tilt = R.run(rb, seq, offsets, video=video, face_foot=False, azimuth=az)
     print(f"run {it}: " + ", ".join(f"{n.split(': ')[1]} {1000 * h:.0f} mm" for n, ft, h in heights if ft is not None),
           f"| final tilt {tilt:.1f} deg", flush=True)
     if last:

@@ -35,7 +35,7 @@ def kind(name):
   return part
 
 
-def run(rb, seq, offsets, seconds=1.5, hold=0.3, video=None, face_foot=True):
+def run(rb, seq, offsets, seconds=1.5, hold=0.3, video=None, face_foot=True, azimuth=150.0):
   m, d = rb.m, rb.d
   jidx = {m.joint(j).name: j - 1 for j in range(1, m.njnt)}
   act_j = [jidx[m.actuator(a).name] for a in range(m.nu)]
@@ -55,7 +55,7 @@ def run(rb, seq, offsets, seconds=1.5, hold=0.3, video=None, face_foot=True):
     from PIL import Image, ImageDraw
     r = mujoco.Renderer(m, 480, 640)
     cam = mujoco.MjvCamera()
-    cam.distance, cam.elevation, cam.azimuth = 0.6, -30, 150
+    cam.distance, cam.elevation, cam.azimuth = 0.6, -30, azimuth
   trunk = m.body("trunk_base").id
   for si, (name, xs, foot) in enumerate(seq):
     # waypoints plus this segment's offset, ramped in from the previous segment's
