@@ -2,7 +2,9 @@
 
 Every robot gets one fixed combination of walk command x lean target (tilt,
 direction); all combinations run in parallel. Measures, over the settled part:
-speed along the commanded axis (% of command), lean error, actual tilt, falls.
+speed along the commanded axis (% of command), lean error, actual tilt, falls;
+and, with a level body, the gait: per-foot ground time, step rate, stance slip,
+heading twist.
 
     uv run python scripts/eval_lean.py --checkpoint PATH [--robots 4] [--video | --video-only] [--tour full]
 
@@ -44,6 +46,7 @@ DIRS = tuple(range(0, 360, 45))
 LEANS = [(0.0, 0.0)] + [(t, float(d)) for t in TILTS for d in DIRS]
 DIR_NAMES = {0: "nose down", 90: "left down", 180: "nose up", 270: "right down"}
 SECONDS, SETTLE = 8.0, 2.0
+FEET = ("left", "right", "rear")  # order of the foot contact sensor
 # Video tour: seconds, vx, vy, wz, tilt, direction
 TOUR = [(3, 0.0, 0.0, 0.0, 0, 0)]
 TOUR += [(3, 0.12, 0.0, 0.0, 20, d) for d in DIRS]
@@ -116,6 +119,15 @@ def main():
   err_sum = torch.zeros(n, device=dev)
   tilt_sum = torch.zeros(n, device=dev)
   fell = torch.zeros(n, dtype=torch.bool, device=dev)
+  # Gait: per-foot contact share and stance slip, heading twist (deviation of
+  # the heading from its running mean, accumulated as a sum of squares).
+  sensor = env.scene["feet_ground_contact"]
+  sole_ids = [robot.site_names.index(f"{f}_sole") for f in FEET]
+  csum = torch.zeros(n, len(FEET), device=dev)
+  slip_sum = torch.zeros(n, len(FEET), device=dev)
+  steps_td = torch.zeros(n, len(FEET), device=dev)
+  prev_c = None
+  head = []
   cnt = 0
   for k in range(steps):
     twist.vel_command_b[:] = vel
@@ -129,8 +141,21 @@ def main():
       g = robot.data.projected_gravity_b[:, :2]
       err_sum += torch.rad2deg(torch.asin(torch.norm(g - tgt, dim=1).clamp(max=1.0)))
       tilt_sum += torch.rad2deg(torch.asin(torch.norm(g, dim=1).clamp(max=1.0)))
+      c = (sensor.data.found > 0).float()
+      csum += c
+      slip_sum += robot.data.site_lin_vel_w[:, sole_ids, :2].norm(dim=-1) * c
+      if prev_c is not None:
+        steps_td += (c > prev_c).float()
+      prev_c = c
+      head.append(robot.data.heading_w.clone())
       cnt += 1
   vmean = (vsum / cnt).cpu()
+  contact = (csum / cnt).cpu()
+  slip = (slip_sum / csum.clamp(min=1)).cpu()
+  step_rate = (steps_td / (cnt * dt)).cpu()
+  hd = torch.stack(head)
+  hd = torch.remainder(hd - hd.mean(0) + math.pi, 2 * math.pi) - math.pi
+  twist_deg = torch.rad2deg(hd.std(0)).cpu()
   err = (err_sum / cnt).cpu()
   tilt = (tilt_sum / cnt).cpu()
   fell = fell.cpu()
@@ -179,6 +204,18 @@ def main():
     ls = [i for i, (tt, _) in enumerate(LEANS) if tt == t]
     a = np.nanmean(ach[1:, ls]); e = np.nanmean(lerr[:, ls]); tl = np.nanmean(ltilt[:, ls])
     lines.append(f"| {t:.0f} | {a:.0f}% | {e:.1f} | {tl:.1f} | {falls[:, ls].sum()}/{len(ls) * len(WALKS) * R} |")
+  lines += ["", "Gait with a level body (fallen robots excluded): per foot (left / right / rear) "
+            "share of time on the ground, steps per second, slip speed while on the ground; "
+            "heading twist = std of the heading around its mean.", "",
+            "| walk | ground % | steps/s | stance slip (mm/s) | heading twist (deg) |", "|---|---|---|---|---|"]
+  for w in range(len(WALKS)):
+    sel = (idx == combos.index((w, 0))) & ~fell
+    if sel.sum() == 0:
+      continue
+    gp = " / ".join(f"{100 * contact[sel, f].mean():.0f}" for f in range(len(FEET)))
+    sr = " / ".join(f"{step_rate[sel, f].mean():.1f}" for f in range(len(FEET)))
+    sl = " / ".join(f"{1000 * slip[sel, f].mean():.0f}" for f in range(len(FEET)))
+    lines.append(f"| {WALKS[w][0]} | {gp} | {sr} | {sl} | {twist_deg[sel].mean():.1f} |")
   report = out_dir / f"{stem}_lean.md"
   report.write_text("\n".join(lines) + "\n")
   print("\n".join(lines))

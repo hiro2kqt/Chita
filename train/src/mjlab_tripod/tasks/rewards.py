@@ -190,3 +190,26 @@ class body_ang_acc:
     acc = torch.where(fresh[:, None], torch.zeros_like(w), (w - self.prev) / self.dt)
     self.prev = w.clone()
     return torch.sum(torch.square(acc), dim=1)
+
+
+# -- every leg steps, no skating (lean_v3) -----------------------------------
+def stance_too_long(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
+                    max_time: float = 1.2, command_threshold: float = 0.03) -> torch.Tensor:
+  """Sum over feet of the time (s, capped at 1) a foot has stayed down past max_time.
+
+  swing_slots only asks for "one foot up" in each window, so lean_v2 always
+  lifted the right or rear foot and skated the left one (99% contact, sliding
+  ~0.13 m/s). Moving commands only.
+  """
+  sensor: ContactSensor = env.scene[sensor_name]
+  t = sensor.data.current_contact_time                               # [B, 3]
+  over = (t - max_time).clamp(min=0.0, max=1.0).sum(dim=1)
+  return over * _moving(env, command_name, command_threshold).float()
+
+
+def yaw_rate_error(env: ManagerBasedRlEnv, command_name: str,
+                   asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """Squared yaw-rate error (rad/s)^2: the body twisting side to side each step."""
+  asset: Entity = env.scene[asset_cfg.name]
+  cmd = env.command_manager.get_command(command_name)[:, 2]
+  return torch.square(asset.data.root_link_ang_vel_b[:, 2] - cmd)

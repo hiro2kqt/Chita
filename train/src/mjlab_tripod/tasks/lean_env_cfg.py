@@ -12,8 +12,14 @@ body). Changes:
   - lean tracking replaces the upright term; the pose reward is loose
     (lean_v2; lean_v1 had it off and stood lopsided);
   - velocity commands in every direction: wider sideways range, no
-    forward-only envs.
-Trained from scratch (the observation changed).
+    forward-only envs;
+  - lean_v3: every foot must step (stance_too_long), foot slip costs 20x more,
+    yaw-rate error is penalized. lean_v2 skated its left foot (99% contact,
+    sliding 0.13 m/s) and twisted +-9 deg per step; with no slip, 0.12 m/s at
+    1.25 Hz needs ~96 mm strides, i.e. legs reaching forward.
+lean_v1/v2 trained from scratch (the observation changed); lean_v3 fine-tunes
+lean_v2 (finetune=True: full lean and command ranges from step 0, since the
+curriculum counter restarts on resume).
 """
 
 from mjlab.envs import ManagerBasedRlEnvCfg
@@ -22,6 +28,7 @@ from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.tasks.velocity import mdp
 
 from mjlab_tripod.tasks import lean
+from mjlab_tripod.tasks import rewards as crawl_rewards
 from mjlab_tripod.tasks.crawl_env_cfg import LIN_X, YAW, tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24  # rl_cfg num_steps_per_env
@@ -35,26 +42,28 @@ MAX_TILT_DEG = 30.0
 LEAN_RAMP_ITERS = (300, 1500)
 
 
-def tripod_lean_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> ManagerBasedRlEnvCfg:
   cfg = tripod_crawl_flat_env_cfg(play=play)
 
   # -- commands
   cfg.commands["lean"] = lean.LeanCommandCfg(
     resampling_time_range=(3.0, 6.0),
     max_tilt_deg=MAX_TILT_DEG,
-    start_tilt_deg=MAX_TILT_DEG if play else 5.0,
-    ramp_steps=(0, 1) if play else tuple(i * STEPS_PER_ITER for i in LEAN_RAMP_ITERS),
+    start_tilt_deg=MAX_TILT_DEG if play or finetune else 5.0,
+    ramp_steps=(0, 1) if play or finetune else tuple(i * STEPS_PER_ITER for i in LEAN_RAMP_ITERS),
   )
   twist = cfg.commands["twist"]
   twist.rel_forward_envs = 0.0
-  twist.ranges.lin_vel_y = LIN_Y_LATE if play else LIN_Y
-  if not play:
+  twist.ranges.lin_vel_y = LIN_Y_LATE if play or finetune else LIN_Y
+  if finetune:
+    cfg.curriculum.pop("command_vel", None)
+  if not play and not finetune:
     cfg.curriculum["command_vel"].params["velocity_stages"] = [
       {"step": 0, "lin_vel_x": LIN_X, "lin_vel_y": LIN_Y, "ang_vel_z": YAW},
       {"step": 1500 * STEPS_PER_ITER, "lin_vel_x": LIN_X_LATE, "lin_vel_y": LIN_Y_LATE,
        "ang_vel_z": YAW_LATE},
     ]
-  else:
+  if play or finetune:
     twist.ranges.lin_vel_x = LIN_X_LATE
     twist.ranges.ang_vel_z = YAW_LATE
 
@@ -77,4 +86,13 @@ def tripod_lean_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     func=lean.track_lean, weight=1.0, params={"std": 0.25, "command_name": "lean"})
   cfg.rewards["track_lean_fine"] = RewardTermCfg(
     func=lean.track_lean, weight=1.5, params={"std": 0.08, "command_name": "lean"})
+
+  # -- lean_v3: step with every foot, no skating, no side-to-side twist
+  feet_sensor = cfg.rewards["foot_slip"].params["sensor_name"]
+  cfg.rewards["stance_too_long"] = RewardTermCfg(
+    func=crawl_rewards.stance_too_long, weight=-1.0,
+    params={"sensor_name": feet_sensor, "command_name": "twist", "max_time": 1.2})
+  cfg.rewards["foot_slip"].weight = -2.0  # was -0.1: 0.13 m/s of sliding cost ~nothing
+  cfg.rewards["yaw_rate_error"] = RewardTermCfg(
+    func=crawl_rewards.yaw_rate_error, weight=-1.0, params={"command_name": "twist"})
   return cfg

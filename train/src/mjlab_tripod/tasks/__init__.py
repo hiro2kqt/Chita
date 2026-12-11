@@ -35,3 +35,12 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# lean_v3: fine-tune a lean checkpoint (full ranges from step 0, less exploration).
+register_mjlab_task(
+  task_id="Mjlab-Lean-Flat-Tripod-Finetune",
+  env_cfg=tripod_lean_flat_env_cfg(finetune=True),
+  play_env_cfg=tripod_lean_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01),
+  runner_cls=VelocityOnPolicyRunner,
+)
