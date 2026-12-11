@@ -38,6 +38,8 @@ def yaw_of(x):
 
 
 HOLD_HEADING = False  # targets in the fixed travel frame instead of the trunk's current heading
+PULL = True           # with HOLD_HEADING: pull the trunk back to the travel line after every step
+LATERAL = 0.0         # sideways offset (m) added to foot targets, set per cycle by --cycle-correct
 
 
 def nominal_target(pl, x, f, ahead):
@@ -45,7 +47,7 @@ def nominal_target(pl, x, f, ahead):
   yaw = 0.0 if HOLD_HEADING else yaw_of(x)
   c, s = np.cos(yaw), np.sin(yaw)
   off = NOMINAL[f]
-  t = x[:2] + np.array([c * off[0] - s * off[1], s * off[0] + c * off[1]]) + ahead
+  t = x[:2] + np.array([c * off[0] - s * off[1], s * off[0] + c * off[1]]) + ahead + np.array([0.0, LATERAL])
   return np.array([t[0], t[1], NOMINAL_Z[f]])
 
 
@@ -131,9 +133,9 @@ def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd, mode="forward"):
   if lean_d > 0:
     pl.P0 = P2.copy()
     d = lean_d * fwd[:2]
-    if HOLD_HEADING:  # also pull the trunk back onto the travel line (y = 0)
+    if HOLD_HEADING and PULL:  # also pull the trunk back onto the travel line (y = 0)
       d = d + np.array([0.0, -0.5 * x2[1]])
-    lean = SD.body_path(pl, x2, P2, d, 6, hold_yaw=HOLD_HEADING)
+    lean = SD.body_path(pl, x2, P2, d, 6, hold_yaw=HOLD_HEADING and PULL)
     segs.append((f"{foot}: lean forward", lean, None))
   return segs
 
@@ -254,6 +256,10 @@ def main():
   ap.add_argument("--mode", choices=("forward", "nominal", "tuck", "arc"), default="forward")
   ap.add_argument("--inward", type=float, default=0.0, help="arc mode: pull the target this share toward the trunk")
   ap.add_argument("--hold-heading", action="store_true", help="targets in the travel frame, trunk pulled back to y = 0")
+  ap.add_argument("--no-pull", action="store_true",
+                  help="with --hold-heading: let the trunk zigzag; no pull to the line after each step")
+  ap.add_argument("--cycle-correct", type=float, default=0.0,
+                  help="after each cycle shift next cycle's foot targets by -k * mean trunk y of the cycle")
   ap.add_argument("--margin", type=float, default=0.006, help="CoM margin before a lift (m)")
   ap.add_argument("--max-tilt", type=float, default=15.0)
   ap.add_argument("--tries", type=int, default=2, help="ILC tries per step before the recorded play")
@@ -267,12 +273,15 @@ def main():
   global NOMINAL, NOMINAL_Z, INWARD, HOLD_HEADING
   INWARD = args.inward
   HOLD_HEADING = args.hold_heading
+  global PULL, LATERAL
+  PULL = not args.no_pull
   NOMINAL = pl.P0[:, :2] - np.array([pl.q0[0], pl.q0[1]])  # SPIDER soles relative to the trunk
   NOMINAL_Z = pl.P0[:, 2].copy()
   sim = Sim(args.model, record=True)
   fwd = np.array([1.0, 0.0, 0.0])
   x0 = sim.rb.d.qpos[0]
   for cyc in range(args.cycles):
+    ys = []
     for foot in ORDER:
       d = sim.rb.d
       mujoco.mj_forward(sim.rb.m, d)
@@ -294,9 +303,13 @@ def main():
       ups = [f"{n.split(': ')[1]} {1000 * hh:.0f}" for (n, _, ft), hh in zip(segs, h) if ft is not None and "shift" not in n and "put down" not in n]
       print(f"cycle {cyc + 1} {foot:5s}: foot up (mm) " + ", ".join(ups) + ", "
             f"trunk x {1000 * (d.qpos[0] - x0):+.0f} mm, y {1000 * d.qpos[1]:+.0f} mm, tilt {tilt:.1f} deg", flush=True)
+      ys.append(d.qpos[1])
       if tilt > 45:
         print("fell")
         break
+    if args.cycle_correct > 0 and ys:  # the zigzag is free; only its mean is steered back to the line
+      LATERAL = -args.cycle_correct * float(np.mean(ys))
+      print(f"cycle {cyc + 1}: mean trunk y {1000 * np.mean(ys):+.0f} mm -> foot targets offset {1000 * LATERAL:+.0f} mm", flush=True)
   mp4 = args.out / "step_cl.mp4"
   imageio.mimwrite(mp4, sim.frames, fps=50, macro_block_size=1)
   print(f"video {mp4}")
