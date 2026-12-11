@@ -364,7 +364,7 @@ def base_height(env: ManagerBasedRlEnv, target: float, std: float,
 
 # -- slow, balanced crawl: shift the hips over the stance feet (r20) ----------
 def com_over_support(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
-                     std: float = 0.015, command_threshold: float = 0.03,
+                     std: float = 0.015, command_threshold: float = 0.03, max_air: float = 0.5,
                      asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
   """While exactly one foot is up: exp(-d^2 / std^2), d = horizontal distance
   of the whole-body CoM from the segment joining the two feet on the ground.
@@ -377,7 +377,10 @@ def com_over_support(env: ManagerBasedRlEnv, sensor_name: str, command_name: str
   asset: Entity = env.scene[asset_cfg.name]
   sensor: ContactSensor = env.scene[sensor_name]
   down = sensor.data.found > 0                                          # [B, 3]
-  one_up = down.sum(dim=1) == 2
+  # only during a step: the lifted foot has been up less than max_air (r21 held
+  # the rear foot up for good and stood on the two plates to collect this term)
+  in_step = ((~down) & (sensor.data.current_air_time < max_air)).any(dim=1)
+  one_up = (down.sum(dim=1) == 2) & in_step
   feet = asset.data.site_pos_w[:, asset_cfg.site_ids, :2]               # [B, 3, 2]
   # the two feet on the ground, in order
   idx = torch.argsort((~down).float(), dim=1, stable=True)[:, :2]        # down first
