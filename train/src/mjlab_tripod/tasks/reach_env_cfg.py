@@ -61,8 +61,9 @@ def tripod_reach_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.rewards["pose"].params[mode] = {hips: 0.5, legs: 0.8}
   cfg.rewards["pose"].weight = 0.1
   cfg.rewards["base_vertical_vel"].weight = -10.0
+  # -2 in r25 with an early-landing cost: every try to lift cost more than standing.
   cfg.rewards["micro_hop"] = RewardTermCfg(
-    func=crawl_rewards.micro_hop, weight=-2.0, params={"sensor_name": feet, "min_air": 0.15})
+    func=crawl_rewards.micro_hop, weight=-0.5, params={"sensor_name": feet, "min_air": 0.15})
   cfg.rewards["joint_speed_excess"] = RewardTermCfg(
     func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
   cfg.rewards["yaw_rate_error"] = RewardTermCfg(

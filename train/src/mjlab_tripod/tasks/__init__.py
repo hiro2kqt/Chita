@@ -76,6 +76,7 @@ register_mjlab_task(
   task_id="Mjlab-Reach-Flat-Tripod",
   env_cfg=tripod_reach_flat_env_cfg(),
   play_env_cfg=tripod_reach_flat_env_cfg(play=True),
-  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02),
+  # r25 (0.02): action std fell to 0.19 by iteration 400 without a single lift.
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.025),
   runner_cls=VelocityOnPolicyRunner,
 )

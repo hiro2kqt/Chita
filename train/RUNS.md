@@ -37,5 +37,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r22 | - | lean slow | scratch | ~1250 (stopped) | r21 + com_over_support only during a step: walks 83-87%, no falls, slow joints; main feet only pop up for 20-30 ms (bouncing) |
 | r23 | - | lean slow | scratch | ~600 (stopped) | r22 + micro_hop, trunk vertical speed cost x2: hovered the rear foot again (tapping it down to reset the air-time cap) |
 | r24 | - | lean slow | scratch | ~700 (stopped) | r23 with balanced_step: walks, but the main feet still slide and pop up for ~30 ms; balanced steps never happened. Walking approach dropped for now |
-| r25 | - | reach | scratch | 4000 | Mjlab-Reach-Flat-Tripod: SPIDER stance, shift the hips until the CoM is on (or 1 cm past) the line of two feet, lift the third, reach it left / right / out; farther landing pays more |
-| r18 | - | biped | scratch | 4000 (queued: starts when r25 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r25 | - | reach | scratch | ~450 (stopped) | Mjlab-Reach-Flat-Tripod: shift hips over two feet, lift the third, reach left / right / out. Shifted ~15 mm toward the line, never lifted; std 0.19 |
+| r26 | - | reach | scratch | 4000 | r25 + no early-landing cost, micro_hop -0.5 (was -2), half the hold pay for any supported lift, entropy 0.025 |
+| r18 | - | biped | scratch | 4000 (queued: starts when r26 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |

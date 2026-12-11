@@ -104,11 +104,11 @@ class reach_cycle:
     shift  w_shift * band(s)       s = signed CoM distance from line S (m),
                                    band = 1 inside [0, band_hi], outside half a coarse
                                    (std_coarse) and half a fine (std) exp falloff
-    hold   w_hold * band(s)        while F is up and both S are down
+    hold   w_hold * (0.5 + 0.5 band(s))   while F is up and both S are down
     reach  w_reach * clip(p/reach_air_max)   while F is up, p = progress of F along the
                                    commanded direction since lift-off
     land   w_land * clip(p, 0, land_max) / land_scale   when F lands after >= min_hold s up,
-                                   then a new command is drawn; landing sooner costs w_early
+                                   then a new command is drawn; landing sooner pays w_early (0 since r26)
     wrong  w_wrong per foot in S that is up
     slip   w_slip * sum of squared sole speeds of S feet on the ground
   Logs each part as Metrics/reach_*.
@@ -133,7 +133,7 @@ class reach_cycle:
                min_hold: float = 1.0,
                reach_air_max: float = 0.08, land_max: float = 0.12, land_scale: float = 0.05,
                w_shift: float = 1.0, w_hold: float = 2.0, w_reach: float = 1.0, w_land: float = 5.0,
-               w_early: float = -1.0, w_wrong: float = -1.0, w_slip: float = -20.0) -> torch.Tensor:
+               w_early: float = 0.0, w_wrong: float = -1.0, w_slip: float = -20.0) -> torch.Tensor:
     asset: Entity = env.scene[asset_cfg.name]
     sensor: ContactSensor = env.scene[sensor_name]
     term: ReachCommand = env.command_manager.get_term(command_name)
@@ -174,7 +174,9 @@ class reach_cycle:
     p = torch.sum((pf - self.start) * d, dim=1)
 
     shift = w_shift * band * s_down.float()
-    hold = w_hold * band * (f_up & s_down).float()
+    # half of the hold pay for any lift on two stance feet, so a first clumsy try
+    # still pays (r25: every try cost more than standing, std fell to 0.19)
+    hold = w_hold * (0.5 + 0.5 * band) * (f_up & s_down).float()
     reach = w_reach * (p / reach_air_max).clamp(0.0, 1.0) * f_up.float()
     landed = ~f_up & self.prev_up
     ok = landed & (self.air >= min_hold)
