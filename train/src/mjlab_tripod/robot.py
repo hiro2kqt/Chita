@@ -55,7 +55,8 @@ def _keyframe(name: str) -> tuple[tuple[float, float, float], dict[str, float]]:
 SERVO_KD = 0.1
 
 ACTUATOR = DcMotorActuatorCfg(
-  target_names_expr=(".*",),
+  # every joint except passive ones (experiment t_foot: rear_foot_roll lets the T bar lie flat)
+  target_names_expr=(r"^(?!rear_foot_roll$).*",),
   stiffness=MOTOR["stiffness_kp"],
   damping=SERVO_KD,
   effort_limit=MOTOR["saturation_effort"],

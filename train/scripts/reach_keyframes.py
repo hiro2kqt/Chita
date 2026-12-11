@@ -288,10 +288,11 @@ def main():
   ap = argparse.ArgumentParser()
   ap.add_argument("--out", type=Path, default=Path("logs/reach_scripted"))
   ap.add_argument("--dirs", default="out,ccw,cw")
+  ap.add_argument("--model", type=Path, default=MODEL)
   args = ap.parse_args()
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
-  rb = Robot()
+  rb = Robot(args.model)
   seq = keyframes(rb, args.dirs.split(","))
   rows = []
   for name, xs, foot in seq:

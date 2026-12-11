@@ -1,0 +1,32 @@
+{
+ "motor": "HD-1910-C001",
+ "joints": [
+  "left_hip_yaw",
+  "left_hip_roll",
+  "left_hip_pitch",
+  "left_knee",
+  "left_ankle_pitch",
+  "right_hip_yaw",
+  "right_hip_roll",
+  "right_hip_pitch",
+  "right_knee",
+  "right_ankle_pitch",
+  "rear_hip_yaw",
+  "rear_hip_roll",
+  "rear_hip_pitch",
+  "rear_knee"
+ ],
+ "stiffness_kp": 3.0,
+ "damping_kd": 0.05,
+ "saturation_effort": 0.98,
+ "effort_limit": 0.98,
+ "continuous_effort": 0.35,
+ "velocity_limit": 11.9,
+ "armature": 0.002,
+ "frictionloss": 0.03,
+ "latency_s": [
+  0.01,
+  0.03
+ ],
+ "note": "see robots/tripod/spec.py for sources"
+}
