@@ -30,7 +30,9 @@ import mujoco
 import numpy as np
 from scipy.optimize import minimize
 
-MODEL = Path(__file__).resolve().parents[2] / "models/tripod/scene.xml"
+from mjlab_tripod.robot import MODEL_DIR  # noqa: E402  (the released model the training uses)
+
+MODEL = MODEL_DIR / "scene.xml"
 FEET = ("left", "right", "rear")
 OUT = {"left": (0.45, 0.89), "right": (0.45, -0.89), "rear": (-1.0, 0.0)}
 LIFT_Z = 0.03          # m, lifted foot height
