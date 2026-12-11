@@ -94,6 +94,10 @@ moved out of this repo.
   straight under the body like a post; action std 0.13 by iteration 350. Loose pose
   reward back (0.2, std 0.5-0.8 rad), entropy 0.02 for this task (0.03 as a variant).
   `eval_lean.py --tour full`: ~6 min tour with command and measured tilt on each frame.
+- Lean v2 result (e02, model_3999): 0 falls; lean error 1.1 deg at 15 deg, 2.0 deg at
+  30 deg in every direction. Forward and backward hold 80-100% of the command while
+  leaned. Sideways (level 9-48%) and turning in place (24-45%, ~5% at 30 deg) stay weak.
+  The 0.03 entropy variant never learned (std 0.9) and was stopped.
 
 ### 0.1.0 (2026-12-10)
 
