@@ -88,3 +88,14 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.025),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# Reach by imitating precomputed key poses (imitate.py); for the t_foot model.
+from .imitate_env_cfg import tripod_imitate_flat_env_cfg  # noqa: E402
+
+register_mjlab_task(
+  task_id="Mjlab-Imitate-Reach-Flat-Tripod",
+  env_cfg=tripod_imitate_flat_env_cfg(),
+  play_env_cfg=tripod_imitate_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.3),
+  runner_cls=VelocityOnPolicyRunner,
+)

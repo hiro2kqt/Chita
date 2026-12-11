@@ -289,10 +289,9 @@ def main():
   ap.add_argument("--out", type=Path, default=Path("logs/reach_scripted"))
   ap.add_argument("--dirs", default="out,ccw,cw")
   ap.add_argument("--model", type=Path, default=MODEL)
-  ap.add_argument("--lift", type=float, default=LIFT_Z, help="lifted foot height (m)")
+  ap.add_argument("--lift", type=float, default=0.03, help="lifted foot height (m)")
   args = ap.parse_args()
-  global LIFT_Z
-  LIFT_Z = args.lift
+  globals()["LIFT_Z"] = args.lift
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
   rb = Robot(args.model)
@@ -308,7 +307,7 @@ def main():
           f"tilt {rows[-1]['tilt_deg']:4.1f}  z {rows[-1]['trunk_z']:.3f}")
   joint_names = [rb.m.joint(j).name for j in range(1, rb.m.njnt)]
   (args.out / "reach_keyframes.json").write_text(json.dumps(
-    {"model": str(args.model), "lift_z": LIFT_Z, "x_layout": "base xyz (3), base rotation vector (3), joints",
+    {"model": str(args.model), "lift_z": args.lift, "x_layout": "base xyz (3), base rotation vector (3), joints",
      "joint_names": joint_names, "segments": rows}, indent=1))
   log = play(rb, seq, args.out / "reach_scripted.mp4")
   print("\nplayed on the servos (worst CoM margin per phase, final trunk tilt):")
