@@ -31,4 +31,4 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r15 | - | lean | scratch | ~60 (stopped) | r14 + one step per foot per cycle; restarted as r17 with the action filter |
 | r16 | - | biped | scratch | ~60 (stopped) | two main legs, rear leg as a tail; restarted as r18 with the action filter |
 | r17 | - | lean | scratch | 4000 | r15 + low-pass filtered joint targets (alpha 0.3, ~2.8 Hz) |
-| r18 | - | biped | scratch | 4000 | r16 + low-pass filtered joint targets (alpha 0.3) |
+| r18 | - | biped | scratch | 4000 (queued: starts when r17 ends) | r16 + low-pass filtered joint targets (alpha 0.3) |
