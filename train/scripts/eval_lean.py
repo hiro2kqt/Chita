@@ -215,7 +215,8 @@ def main():
     gp = " / ".join(f"{100 * contact[sel, f].mean():.0f}" for f in range(len(FEET)))
     sr = " / ".join(f"{step_rate[sel, f].mean():.1f}" for f in range(len(FEET)))
     sl = " / ".join(f"{1000 * slip[sel, f].mean():.0f}" for f in range(len(FEET)))
-    lines.append(f"| {WALKS[w][0]} | {gp} | {sr} | {sl} | {twist_deg[sel].mean():.1f} |")
+    tw_s = "-" if WALKS[w][3] != 0 else f"{twist_deg[sel].mean():.1f}"  # turning: heading changes on purpose
+    lines.append(f"| {WALKS[w][0]} | {gp} | {sr} | {sl} | {tw_s} |")
   report = out_dir / f"{stem}_lean.md"
   report.write_text("\n".join(lines) + "\n")
   print("\n".join(lines))

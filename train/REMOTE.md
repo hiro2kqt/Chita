@@ -126,3 +126,17 @@ uv run python scripts/eval_lean.py --checkpoint $R/model_3999.pt --robots 8
 MUJOCO_GL=egl uv run python scripts/eval_lean.py --checkpoint $R/model_3999.pt --video-only --tour full
 tar czf ~/tripod_lean_v2_e02.tgz $R train_lean_v2_e02.log
 ```
+
+## Lean v3 (fine-tune lean_v2 for a cleaner gait)
+
+```bash
+cd ~/octo/train
+mkdir -p logs/rsl_rl/tripod_crawl/lean_v2_base
+cp policies/lean_v2_model_3999.pt logs/rsl_rl/tripod_crawl/lean_v2_base/model_3999.pt
+uv run train Mjlab-Lean-Flat-Tripod-Finetune --env.scene.num-envs 4096 \
+  --agent.resume True --agent.load-run lean_v2_base --agent.load-checkpoint model_3999.pt \
+  --agent.max-iterations 1500 --agent.run-name vast_lean_v3 2>&1 | tee train_lean_v3.log
+```
+
+`eval_lean.py` also prints a gait table (level body): per-foot ground time,
+step rate, stance slip and heading twist.
