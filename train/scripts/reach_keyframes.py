@@ -47,8 +47,8 @@ def direction(foot, name):
 
 
 class Robot:
-  def __init__(self):
-    self.m = mujoco.MjModel.from_xml_path(str(MODEL))
+  def __init__(self, model=MODEL):
+    self.m = mujoco.MjModel.from_xml_path(str(model))
     for g in range(self.m.ngeom):  # self-collision on, as in training
       if self.m.geom(g).name.endswith("_collision"):
         self.m.geom_contype[g] = 1
@@ -60,6 +60,7 @@ class Robot:
     self.rear_geom = self.m.geom("rear_foot_collision").id
     self.lo = self.m.jnt_range[1:, 0] * 0.95
     self.hi = self.m.jnt_range[1:, 1] * 0.95
+    self.nj = self.m.nq - 7
     self.set(self.q0)
     self.P0 = self.soles()
 
@@ -74,10 +75,24 @@ class Robot:
   def com(self):
     return self.d.subtree_com[1].copy()
 
+  def foot_geom(self, foot):
+    return self.plates[foot] if foot < 2 else self.rear_geom
+
+  def corners(self, foot):
+    """Bottom corners (xyz) of a box foot, or the bottom point of a sphere foot."""
+    g = self.foot_geom(foot)
+    if self.m.geom_type[g] == mujoco.mjtGeom.mjGEOM_SPHERE:
+      return (self.d.geom_xpos[g] - np.array([0, 0, self.m.geom_size[g][0]]))[None]
+    size = self.m.geom_size[g]
+    R = self.d.geom_xmat[g].reshape(3, 3)
+    c = self.d.geom_xpos[g]
+    return np.array([c + R @ np.array([sx * size[0], sy * size[1], -size[2]]) for sx in (-1, 1) for sy in (-1, 1)])
+
   def contact_points(self, foot):
-    """Ground contact outline (xy) of one foot: plate corners or the rear tip."""
-    if foot == 2:
-      return self.d.geom_xpos[self.rear_geom][None, :2].copy()
+    """Ground contact outline (xy) of one foot: box corners or the sphere's bottom."""
+    return self.corners(foot)[:, :2].copy()
+
+  def _unused(self, foot):
     g = self.plates[foot]
     size = self.m.geom_size[g]
     R = self.d.geom_xmat[g].reshape(3, 3)
@@ -136,6 +151,8 @@ def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=
     c += 3000 * max(0.0, min_margin - m) ** 2
     c += 50 * max(0.0, np.linalg.norm(x[3:6]) - MAX_TILT) ** 2
     c += 3000 * max(0.0, MIN_Z - x[2]) ** 2
+    for i in others:  # stance feet flat on the ground (plates, T bar)
+      c += 3000 * np.sum(rb.corners(i)[:, 2] ** 2)
     c += w_change * 1e-3 * np.sum((x[6:] - x_ref[6:]) ** 2)  # stay close: smooth motion
     return c - (0.2 * m if maximize else 0.0)
 
@@ -144,7 +161,7 @@ def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=
   for k in range(restarts):
     x0 = x_init.copy()
     if k:
-      x0[6:] = np.clip(x0[6:] + np.random.randn(14) * 0.15, rb.lo, rb.hi)
+      x0[6:] = np.clip(x0[6:] + np.random.randn(rb.nj) * 0.15, rb.lo, rb.hi)
     r = minimize(cost, x0, method="L-BFGS-B", bounds=bounds, options={"maxiter": 4000})
     if best is None or r.fun < best.fun:
       best = r
