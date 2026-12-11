@@ -36,6 +36,7 @@ MODEL = MODEL_DIR / "scene.xml"
 FEET = ("left", "right", "rear")
 OUT = {"left": (0.45, 0.89), "right": (0.45, -0.89), "rear": (-1.0, 0.0)}
 LIFT_Z = 0.03          # m, lifted foot height
+CLEAR_SLACK = 0.01     # m, a lifted foot's lowest corner may sit this much below LIFT_Z
 MARGIN = 0.006         # m, CoM inside the support polygon
 MAX_TILT = np.radians(10.0)
 MIN_Z = 0.085
@@ -147,9 +148,14 @@ def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=
     c = 3000 * np.sum((P[others] - rb.P0[others]) ** 2)
     if target_xyz is not None:
       c += 3000 * np.sum((P[foot] - target_xyz) ** 2)
-      # the moving foot flat at the target height: a free foot used to hang tilted
-      # with a corner 3 mm off the floor and stayed on it in the simulation
-      c += 3000 * np.sum((rb.corners(foot)[:, 2] - target_xyz[2]) ** 2)
+      # Every corner of the moving foot clear of the floor: lifted, no corner below
+      # target height - CLEAR_SLACK (a free foot used to hang tilted with a corner
+      # 3 mm off the floor and stayed on it); placed (target ~0), flat on it.
+      z = rb.corners(foot)[:, 2]
+      if target_xyz[2] > 0.005:
+        c += 3000 * np.sum(np.clip(target_xyz[2] - CLEAR_SLACK - z, 0.0, None) ** 2)
+      else:
+        c += 3000 * np.sum((z - target_xyz[2]) ** 2)
     m = rb.margin(stance)
     c += 3000 * max(0.0, min_margin - m) ** 2
     c += 50 * max(0.0, np.linalg.norm(x[3:6]) - MAX_TILT) ** 2
@@ -301,10 +307,12 @@ def main():
   ap.add_argument("--model", type=Path, default=MODEL)
   ap.add_argument("--lift", type=float, default=0.03, help="lifted foot height (m)")
   ap.add_argument("--feet", default="left,right,rear", help="which feet (one job per foot runs faster)")
+  ap.add_argument("--max-tilt", type=float, default=10.0, help="trunk tilt limit (deg)")
   ap.add_argument("--play-json", type=Path, help="only replay this reach_keyframes.json (no optimisation)")
   ap.add_argument("--face-foot", action="store_true", help="camera turns to the foot being moved")
   args = ap.parse_args()
   globals()["LIFT_Z"] = args.lift
+  globals()["MAX_TILT"] = np.radians(args.max_tilt)
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
   rb = Robot(args.model)

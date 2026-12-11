@@ -132,6 +132,14 @@ moved out of this repo.
 - `Mjlab-Imitate-Reach-Flat-Tripod` (r33, t_foot): follow those key poses. Rear foot
   lifts on cue 93-94%; left / right feet ~20% in their outward direction, ~0% inward;
   0 falls. Checkpoint `train/policies/r33_it3999.pt`.
+- Key-pose replay fixed: the lifted foot must clear the floor (a free foot hung tilted
+  with a corner 3 mm up and never left it). With the lift real, the t_foot passive
+  roll hinge lets the robot tip onto the lifted main foot (0 mm lift): the bar acts
+  as a point. A servo on that hinge (`experiments/t_foot_ankle`, 30 g) lifts the main
+  feet 21-30 mm with a 7 cm reach; the extra tail-end mass stops the rear lift (CoM
+  margin ~0-6 mm). `experiments/t_foot_ankle_light` tries a 12 g micro servo.
+  `scripts/reach_ilc.py` replays key poses with servo-sag compensation and reports
+  real foot heights.
 
 ### 0.1.0 (2026-12-10)
 
