@@ -33,7 +33,21 @@ def x_from_sim(d):
   return np.concatenate([q[0:3], rv, q[7:]])
 
 
-def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd):
+def yaw_of(x):
+  return Rotation.from_rotvec(x[3:6]).as_euler("zyx")[0]
+
+
+def nominal_target(pl, x, f, ahead):
+  """Where SPIDER would put foot f relative to the trunk, moved `ahead` (world xy)."""
+  yaw = yaw_of(x)
+  c, s = np.cos(yaw), np.sin(yaw)
+  off = NOMINAL[f]
+  t = x[:2] + np.array([c * off[0] - s * off[1], s * off[0] + c * off[1]]) + ahead
+  return np.array([t[0], t[1], NOMINAL_Z[f]])
+
+
+def move_foot(pl, x, P, foot, target, lift_h, curl_h, tag):
+  """Shift over the other two feet, lift, curl up, carry the foot to target, put it down."""
   f = K.FEET.index(foot)
   stance = [i for i in range(3) if i != f]
   pl.P0 = P.copy()
@@ -42,25 +56,56 @@ def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd):
   shift = K.path(pl, x, f, stance, 10, margin_from=m0, margin_to=K.MARGIN, foot_from=P[f], foot_to=P[f])
   up = P[f] + np.array([0, 0, lift_h])
   lift = K.path(pl, shift[-1], f, stance, 5, foot_from=P[f], foot_to=up)
-  shank = pl.m.body(f"{foot}_shank").id
-  pl.set(pl.qpos(lift[-1]))
-  kz0 = pl.d.xpos[shank][2]
-  curl, xc = [], lift[-1]
-  for i in range(1, 6):
-    xc = KD.knee_solve(pl, xc, f, stance, kz0 + i / 5 * curl_h, foot_min=lift_h - 0.005, x_ref=xc)
-    curl.append(xc)
-  pl.set(pl.qpos(curl[-1]))
+  segs = [(f"{foot}: shift", shift, f), (f"{foot}: lift", lift, f)]
+  last = lift[-1]
+  if curl_h > 0:
+    shank = pl.m.body(f"{foot}_shank").id
+    pl.set(pl.qpos(last))
+    kz0 = pl.d.xpos[shank][2]
+    curl, xc = [], last
+    for i in range(1, 6):
+      xc = KD.knee_solve(pl, xc, f, stance, kz0 + i / 5 * curl_h, foot_min=lift_h - 0.005, x_ref=xc)
+      curl.append(xc)
+    segs.append((f"{foot}: curl", curl, f))
+    last = curl[-1]
+  pl.set(pl.qpos(last))
   pc = pl.soles()[f]
-  new = P[f] + stride * fwd
-  new[2] = P[f][2]
-  ext = K.path(pl, curl[-1], f, stance, 8, foot_from=pc, foot_to=new + np.array([0, 0, lift_h]))
-  place = K.path(pl, ext[-1], f, stance, 5, foot_from=new + np.array([0, 0, lift_h]), foot_to=new)
+  tgt = target.copy()
+  tgt[2] = P[f][2]
+  carry = K.path(pl, last, f, stance, 8, foot_from=pc, foot_to=tgt + np.array([0, 0, lift_h]))
+  place = K.path(pl, carry[-1], f, stance, 5, foot_from=tgt + np.array([0, 0, lift_h]), foot_to=tgt)
+  segs += [(f"{foot}: {tag}", carry, f), (f"{foot}: put down", place, f)]
   pl.set(pl.qpos(place[-1]))
   P2 = P.copy()
   P2[f] = pl.soles()[f]
-  lean = SD.body_path(pl, place[-1], P2, stride / 3 * fwd[:2], 6)
-  return [(f"{foot}: shift", shift, f), (f"{foot}: lift", lift, f), (f"{foot}: curl", curl, f),
-          (f"{foot}: extend", ext, f), (f"{foot}: step down", place, f), (f"{foot}: lean forward", lean, None)]
+  return segs, place[-1], P2
+
+
+def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd, mode="forward"):
+  f = K.FEET.index(foot)
+  segs = []
+  if mode == "forward":     # step the foot a stride ahead, lean a third of it
+    segs, x2, P2 = move_foot(pl, x, P, foot, P[f] + stride * fwd, lift_h, curl_h, "extend forward")
+    lean_d = stride / 3
+  elif mode == "nominal":   # step the foot back to its SPIDER place relative to a trunk a stride ahead
+    segs, x2, P2 = move_foot(pl, x, P, foot, nominal_target(pl, x, f, stride * fwd[:2]), lift_h, curl_h, "to nominal")
+    lean_d = stride / 3
+  else:                     # tuck: foot tucked in under the trunk, push the trunk, then the foot out again
+    inward = P[f] + 0.5 * (np.array([x[0], x[1], P[f][2]]) - P[f])
+    s1, x1, P1 = move_foot(pl, x, P, foot, inward, lift_h, curl_h, "tuck in")
+    push = SD.body_path(pl, x1, P1, stride * fwd[:2], 8)
+    s2, x2, P2 = move_foot(pl, push[-1], P1, foot, nominal_target(pl, push[-1], f, np.zeros(2)), lift_h, 0.0, "out to nominal")
+    segs = s1 + [(f"{foot}: push trunk", push, None)] + s2
+    lean_d = 0.0
+  if lean_d > 0:
+    pl.P0 = P2.copy()
+    lean = SD.body_path(pl, x2, P2, lean_d * fwd[:2], 6)
+    segs.append((f"{foot}: lean forward", lean, None))
+  return segs
+
+
+NOMINAL = None
+NOMINAL_Z = None
 
 
 class Sim:
@@ -145,14 +190,20 @@ def main():
   ap.add_argument("--cycles", type=int, default=3)
   ap.add_argument("--lift", type=float, default=0.03)
   ap.add_argument("--curl", type=float, default=0.03)
+  ap.add_argument("--mode", choices=("forward", "nominal", "tuck"), default="forward")
+  ap.add_argument("--margin", type=float, default=0.006, help="CoM margin before a lift (m)")
   ap.add_argument("--max-tilt", type=float, default=15.0)
   ap.add_argument("--tries", type=int, default=2, help="ILC tries per step before the recorded play")
   ap.add_argument("--out", type=Path, default=Path("logs/step_demo_cl"))
   args = ap.parse_args()
   args.out.mkdir(parents=True, exist_ok=True)
   K.MAX_TILT = np.radians(args.max_tilt)
+  K.MARGIN = args.margin
   np.random.seed(0)
   pl = K.Robot(args.model)        # planner (kinematics only)
+  global NOMINAL, NOMINAL_Z
+  NOMINAL = pl.P0[:, :2] - np.array([pl.q0[0], pl.q0[1]])  # SPIDER soles relative to the trunk
+  NOMINAL_Z = pl.P0[:, 2].copy()
   sim = Sim(args.model, record=True)
   fwd = np.array([1.0, 0.0, 0.0])
   x0 = sim.rb.d.qpos[0]
@@ -163,7 +214,7 @@ def main():
       x = x_from_sim(d)
       P = np.array([d.site_xpos[s].copy() for s in sim.rb.sites])
       try:
-        segs = plan_step(pl, x, P, foot, args.stride, args.lift, args.curl, fwd)
+        segs = plan_step(pl, x, P, foot, args.stride, args.lift, args.curl, fwd, args.mode)
       except Exception as e:  # noqa: BLE001
         print(f"plan failed: {e}")
         break
@@ -175,7 +226,8 @@ def main():
         offsets = [o + e for o, e in zip(offsets, errs)]
       _, h = sim.play(segs, offsets, f"cycle {cyc + 1}", record=True)
       tilt = np.degrees(np.arccos(np.clip(d.xmat[sim.rb.m.body("trunk_base").id][8], -1, 1)))
-      print(f"cycle {cyc + 1} {foot:5s}: foot up (lift/curl/extend) {1000 * h[1]:.0f}/{1000 * h[2]:.0f}/{1000 * h[3]:.0f} mm, "
+      ups = [f"{n.split(': ')[1]} {1000 * hh:.0f}" for (n, _, ft), hh in zip(segs, h) if ft is not None and "shift" not in n and "put down" not in n]
+      print(f"cycle {cyc + 1} {foot:5s}: foot up (mm) " + ", ".join(ups) + ", "
             f"trunk x {1000 * (d.qpos[0] - x0):+.0f} mm, y {1000 * d.qpos[1]:+.0f} mm, tilt {tilt:.1f} deg", flush=True)
       if tilt > 45:
         print("fell")
