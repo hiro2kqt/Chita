@@ -44,3 +44,18 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# Walk upright on the two main legs, rear leg as a tail (biped_env_cfg.py).
+from .biped_env_cfg import tripod_biped_flat_env_cfg  # noqa: E402
+
+register_mjlab_task(
+  task_id="Mjlab-Biped-Flat-Tripod",
+  env_cfg=tripod_biped_flat_env_cfg(),
+  play_env_cfg=tripod_biped_flat_env_cfg(play=True),
+  # Two legs tip over under the crawl's initial action noise (std 0.8 x 0.3 rad):
+  # episodes lasted ~14 steps. Falling early is fine (user); 0.5 keeps some
+  # episodes long enough to learn from. Random actions: std 0.3 reset 0.18
+  # times per 2 s, std 1.0 2.7 times.
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)

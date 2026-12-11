@@ -3,13 +3,13 @@
 from mjlab.rl import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
 
 
-def tripod_ppo_runner_cfg(entropy_coef: float = 0.01) -> RslRlOnPolicyRunnerCfg:
+def tripod_ppo_runner_cfg(entropy_coef: float = 0.01, init_std: float = 0.8) -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=RslRlModelCfg(
       hidden_dims=(256, 128, 128),
       activation="elu",
       obs_normalization=True,
-      distribution_cfg={"class_name": "GaussianDistribution", "init_std": 0.8, "std_type": "scalar"},
+      distribution_cfg={"class_name": "GaussianDistribution", "init_std": init_std, "std_type": "scalar"},
     ),
     critic=RslRlModelCfg(hidden_dims=(256, 128, 128), activation="elu", obs_normalization=True),
     algorithm=RslRlPpoAlgorithmCfg(

@@ -27,4 +27,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r11 | lean_v2 e03 | lean | scratch | ~2600 (stopped) | entropy 0.03, never learned |
 | r12 | lean_v3 | lean (finetune) | r10 @3999 | +450 (stopped) | twist halved, turns better; left foot still skates |
 | r13 | lean_v3b | lean (finetune) | r12 @4400 | +1200 | stance_too_long x4: left foot still skates |
-| r14 | - | lean | scratch | 4000 | steps must rise >= 1 cm, every foot once per cycle, level pose, flat feet |
+| r14 | - | lean | scratch | ~650 (stopped) | steps >= 1 cm, every foot per cycle, level pose, flat feet: even stance, but every foot tapped ~7 times/s, 6 mm strides |
+| r15 | - | lean | scratch | 4000 | r14 + extra landings of a foot within a cycle cost (one step per foot per cycle) |
+| r16 | - | biped | scratch | 4000 | two main legs, rear leg as a tail; two-leg keyframe start |

@@ -224,6 +224,8 @@ class step_cycle:
   min_height (contact alone counts a 1 mm shuffle as a step). Per foot and
   gait cycle (moving commands only):
     +1 for the first valid step of that foot in the cycle,
+    -1 for each further landing of that foot in the cycle (r14 at 600
+       iterations tapped every foot ~7 times a second, 6 mm strides),
     -1 for each landing below min_height (a scuff),
     -2 at the end of the cycle for each foot without a valid step.
   The order of the feet is free. Logs the share of feet with a valid step per
@@ -232,7 +234,8 @@ class step_cycle:
 
   def __init__(self, cfg, env: ManagerBasedRlEnv):
     sensor: ContactSensor = env.scene[cfg.params["sensor_name"]]
-    n_feet = sensor.data.found.shape[1]
+    feet = cfg.params.get("feet")
+    n_feet = sensor.data.found.shape[1] if feet is None else len(feet)
     self.peak = torch.zeros(env.num_envs, n_feet, device=env.device)
     self.done = torch.zeros(env.num_envs, n_feet, dtype=torch.bool, device=env.device)
     self.prev_phase = torch.zeros(env.num_envs, device=env.device)
@@ -247,15 +250,20 @@ class step_cycle:
 
   def __call__(self, env: ManagerBasedRlEnv, sensor_name: str, height_sensor_name: str,
                command_name: str, min_height: float = 0.010,
-               command_threshold: float = 0.03) -> torch.Tensor:
+               command_threshold: float = 0.03, feet: tuple[int, ...] | None = None) -> torch.Tensor:
     sensor: ContactSensor = env.scene[sensor_name]
     heights = env.scene[height_sensor_name].data.heights                # [B, F]
     in_air = sensor.data.found == 0
+    if feet is not None:  # only these feet count (biped: the two main feet)
+      heights, in_air = heights[:, list(feet)], in_air[:, list(feet)]
     self.peak = torch.where(in_air, torch.maximum(self.peak, heights), self.peak)
     landed = sensor.compute_first_contact(dt=self.step_dt)              # [B, F]
+    if feet is not None:
+      landed = landed[:, list(feet)]
     valid = landed & (self.peak >= min_height)
     scuff = landed & (self.peak < min_height)
     first_valid = valid & ~self.done
+    extra = valid & self.done  # a second (third, ...) step of the same foot this cycle
     self.done |= valid
     self.peak = torch.where(landed, torch.zeros_like(self.peak), self.peak)
 
@@ -270,7 +278,8 @@ class step_cycle:
         env.extras["log"]["Metrics/step_cycle_valid"] = self.done[m].float().mean()
     self.done = torch.where(wrapped[:, None], torch.zeros_like(self.done), self.done)
 
-    r = first_valid.float().sum(dim=1) - scuff.float().sum(dim=1) - 2.0 * missing
+    r = (first_valid.float().sum(dim=1) - scuff.float().sum(dim=1) - extra.float().sum(dim=1)
+         - 2.0 * missing)
     return r * moving.float()
 
 
@@ -306,3 +315,43 @@ def flat_feet(env: ManagerBasedRlEnv, sensor_name: str, asset_cfg: SceneEntityCf
   sensor: ContactSensor = env.scene[sensor_name]
   down = (sensor.data.found[:, :2] > 0).float()
   return torch.sum(down * torch.exp(-ang2 / std**2), dim=1)
+
+
+
+# -- two legs and a tail (biped task, r15) ------------------------------------
+BIPED_SWING = 0.35  # each main foot swings 35% of the cycle; double support between
+
+
+def biped_gait(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
+               command_threshold: float = 0.03) -> torch.Tensor:
+  """Main feet (sensor columns 0, 1) match an alternating clock, in [0, 1].
+
+  Same clock as gait_clock: left swings in phase [0, 0.35), right in
+  [0.5, 0.85), both down otherwise. Standing command: both down.
+  """
+  sensor: ContactSensor = env.scene[sensor_name]
+  contact = sensor.data.found[:, :2] > 0
+  phase = _phase(env)
+  swing = torch.stack((phase < BIPED_SWING, (phase >= 0.5) & (phase < 0.5 + BIPED_SWING)), dim=1)
+  swing = swing & _moving(env, command_name, command_threshold)[:, None]
+  return (contact != swing).float().mean(dim=1)
+
+
+def main_feet_airborne(env: ManagerBasedRlEnv, sensor_name: str) -> torch.Tensor:
+  """1 when both main feet are off the ground (a hop)."""
+  sensor: ContactSensor = env.scene[sensor_name]
+  return (sensor.data.found[:, :2] == 0).all(dim=1).float()
+
+
+def tail_contact(env: ManagerBasedRlEnv, sensor_name: str) -> torch.Tensor:
+  """1 while the tail (rear foot, sensor column 2) touches the ground."""
+  sensor: ContactSensor = env.scene[sensor_name]
+  return (sensor.data.found[:, 2] > 0).float()
+
+
+def base_height(env: ManagerBasedRlEnv, target: float, std: float,
+                asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """exp(-(z - target)^2 / std^2) of the trunk height (flat ground)."""
+  asset: Entity = env.scene[asset_cfg.name]
+  z = asset.data.root_link_pos_w[:, 2]
+  return torch.exp(-torch.square(z - target) / std**2)
