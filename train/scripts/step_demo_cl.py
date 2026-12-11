@@ -108,6 +108,25 @@ NOMINAL = None
 NOMINAL_Z = None
 
 
+LEG_LABEL = {0: "1", 1: "2", 2: "3"}  # left, right, rear (tail)
+
+
+def project(cam, m, p, w, h):
+  """Pixel position of world point p for a free MjvCamera (lookat/distance/azimuth/elevation)."""
+  az, el = np.radians(cam.azimuth), np.radians(cam.elevation)
+  fwd = np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])
+  pos = np.array(cam.lookat) - cam.distance * fwd
+  right = np.cross(fwd, [0, 0, 1.0])
+  right /= np.linalg.norm(right)
+  up = np.cross(right, fwd)
+  v = np.asarray(p) - pos
+  zc = np.dot(v, fwd)
+  if zc <= 1e-6:
+    return None
+  f = 0.5 * h / np.tan(np.radians(m.vis.global_.fovy) / 2)
+  return (w / 2 + f * np.dot(v, right) / zc, h / 2 - f * np.dot(v, up) / zc)
+
+
 class Sim:
   def __init__(self, model, record):
     self.rb = K.Robot(model)
@@ -176,6 +195,13 @@ class Sim:
           dr.rectangle((0, 0, im.width, 30), fill=(0, 0, 0))
           dr.text((8, 7), f"{label}  {name}   foot {1000 * z:4.0f} mm   trunk x {1000 * d.qpos[0]:+.0f} mm",
                   fill=(255, 255, 255), font_size=15)
+          for li, txt in LEG_LABEL.items():  # leg numbers at the feet: 1 left, 2 right, 3 tail
+            pt = project(self.cam, rb.m, d.site_xpos[rb.sites[li]] + np.array([0, 0, 0.012]), im.width, im.height)
+            if pt is not None:
+              x0, y0 = pt
+              dr.ellipse((x0 - 11, y0 - 11, x0 + 11, y0 + 11), fill=(255, 230, 0), outline=(0, 0, 0), width=2)
+              dr.text((x0 - 5, y0 - 10), txt, fill=(0, 0, 0), font_size=18)
+          dr.text((8, im.height - 24), "1 = left leg   2 = right leg   3 = tail (rear)", fill=(255, 255, 255), font_size=15)
           self.frames.append(np.asarray(im))
       errs.append(self.ctrl_of(xs[-1]) - np.array([d.qpos[7 + j] for j in self.act_j]))
       hmax.append(h)
