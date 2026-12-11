@@ -53,6 +53,8 @@ TOUR += [(3, 0.12, 0.0, 0.0, 20, d) for d in DIRS]
 TOUR += [(4, 0.0, 0.06, 0.0, 30, 90), (4, 0.0, -0.06, 0.0, 30, 270)]
 TOUR += [(4, 0.0, 0.0, 0.5, 30, 0), (4, 0.0, 0.0, -0.5, 30, 180), (3, 0.0, 0.0, 0.0, 0, 0)]
 # Full tour (--tour full, ~6 min): every walk, level then 15 and 30 deg in 8 directions.
+# Level tour (--tour level, ~45 s): every walk with the body level, 6 s each.
+TOUR_LEVEL = [(6, vx, vy, wz, 0, 0) for _n, vx, vy, wz in WALKS] + [(3, 0.0, 0.0, 0.0, 0, 0)]
 TOUR_FULL = []
 for _name, _vx, _vy, _wz in WALKS:
   TOUR_FULL.append((3, _vx, _vy, _wz, 0, 0))
@@ -66,8 +68,8 @@ def main():
   ap.add_argument("--robots", type=int, default=4, help="robots per combination")
   ap.add_argument("--video", action="store_true", help="also record the scripted tour")
   ap.add_argument("--video-only", action="store_true", help="only the tour, one robot")
-  ap.add_argument("--tour", choices=("short", "full"), default="short",
-                  help="short: ~1 min highlights; full: every walk x 17 leans, ~6 min")
+  ap.add_argument("--tour", choices=("short", "full", "level"), default="short",
+                  help="short: ~1 min highlights; full: every walk x 17 leans, ~6 min; level: every walk, body level")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
   args = ap.parse_args()
 
@@ -103,7 +105,7 @@ def main():
   stem = args.checkpoint.stem
   if args.video_only:
     record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour_{args.tour}.mp4",
-                TOUR_FULL if args.tour == "full" else TOUR)
+                {"full": TOUR_FULL, "level": TOUR_LEVEL}.get(args.tour, TOUR))
     return
 
   # Per-env commands.
@@ -252,7 +254,7 @@ def main():
 
   if args.video:
     record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour_{args.tour}.mp4",
-                TOUR_FULL if args.tour == "full" else TOUR)
+                {"full": TOUR_FULL, "level": TOUR_LEVEL}.get(args.tour, TOUR))
 
 
 def walk_label(vx, vy, wz):
