@@ -120,7 +120,8 @@ def seg_dist(p, a, b):
   return np.linalg.norm(p - (a + t * ab))
 
 
-def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=None):
+def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=None,
+          maximize=True, restarts=2):
   """Joint pose with stance feet fixed, `foot` at target_xyz (or fixed if None)."""
   others = [i for i in range(3) if i != foot]
   x_ref = x_init if x_ref is None else x_ref
@@ -136,11 +137,11 @@ def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=
     c += 50 * max(0.0, np.linalg.norm(x[3:6]) - MAX_TILT) ** 2
     c += 3000 * max(0.0, MIN_Z - x[2]) ** 2
     c += w_change * 1e-3 * np.sum((x[6:] - x_ref[6:]) ** 2)  # stay close: smooth motion
-    return c - 0.2 * m
+    return c - (0.2 * m if maximize else 0.0)
 
   bounds = [(None, None)] * 3 + [(-0.6, 0.6)] * 3 + list(zip(rb.lo, rb.hi))
   best = None
-  for k in range(2):
+  for k in range(restarts):
     x0 = x_init.copy()
     if k:
       x0[6:] = np.clip(x0[6:] + np.random.randn(14) * 0.15, rb.lo, rb.hi)
@@ -160,37 +161,56 @@ def report(rb, x, foot, stance):
               trunk_z=float(x[2]))
 
 
+def path(rb, x_from, foot, stance, steps, margin_from=None, margin_to=None,
+         foot_from=None, foot_to=None):
+  """Waypoints from x_from: the CoM margin and/or the moving foot's target are ramped
+  linearly, each pose solved from the previous one with a strong stay-close term,
+  so the stance feet stay planted between key poses (joint-space blending of two
+  far-apart key poses swept the feet and tipped the robot over)."""
+  xs, x = [], x_from
+  for i in range(1, steps + 1):
+    k = i / steps
+    mm = MARGIN if margin_from is None else margin_from + k * (margin_to - margin_from)
+    tgt = None if foot_from is None else foot_from + k * (foot_to - foot_from)
+    x = solve(rb, x, foot, tgt, stance, mm, w_change=200.0, x_ref=x, maximize=False, restarts=1)
+    xs.append(x)
+  return xs
+
+
 def keyframes(rb, dirs):
+  """Segments (name, waypoints, foot), each played over a fixed time."""
   x_spider = np.concatenate([rb.q0[0:3], [1e-6, 0, 0], rb.q0[7:]])
-  seq = [("stand", x_spider, None)]
+  seq = [("stand", [x_spider], None)]
   for f, foot in enumerate(FEET):
     stance = [i for i in range(3) if i != f]
-    xs = solve(rb, x_spider, f, rb.P0[f], stance, MARGIN)                    # shift, all down
-    lift = rb.P0[f] + np.array([0, 0, LIFT_Z])
-    xl = solve(rb, xs, f, lift, stance, MARGIN, x_ref=xs)                    # lift
-    seq += [(f"{foot}: shift", xs, f), (f"{foot}: lift", xl, f)]
+    rb.set(rb.qpos(x_spider))
+    m0 = rb.margin(stance)
+    shift = path(rb, x_spider, f, stance, 12, margin_from=m0, margin_to=MARGIN,
+                 foot_from=rb.P0[f], foot_to=rb.P0[f])
+    lift_pt = rb.P0[f] + np.array([0, 0, LIFT_Z])
+    lift = path(rb, shift[-1], f, stance, 6, foot_from=rb.P0[f], foot_to=lift_pt)
+    seq += [(f"{foot}: shift", shift, f), (f"{foot}: lift", lift, f)]
     for dname in dirs:
       dv = np.array([*direction(foot, dname), 0.0])
       best = None
       for dist in (0.10, 0.08, 0.06, 0.04, 0.02):                          # farthest that keeps the margin
-        xr = solve(rb, xl, f, lift + dist * dv, stance, MARGIN, x_ref=xl)
+        xr = solve(rb, lift[-1], f, lift_pt + dist * dv, stance, MARGIN, x_ref=lift[-1])
         r = report(rb, xr, f, stance)
         reached = float(np.dot(np.array(r["foot_xyz"][:2]) - rb.P0[f][:2], dv[:2]))
-        if r["margin_mm"] >= 0.8 * 1000 * MARGIN and r["stance_err_mm"] < 2.0 and abs(r["foot_xyz"][2] - lift[2]) < 0.005:
-          best = (xr, reached)
+        if r["margin_mm"] >= 0.8 * 1000 * MARGIN and r["stance_err_mm"] < 2.0 and abs(r["foot_xyz"][2] - lift_pt[2]) < 0.005:
+          best = reached
           break
       if best is None:
         continue
-      xr, reached = best
-      down = rb.P0[f] + reached * dv
-      xp = solve(rb, xr, f, down, stance, MARGIN, x_ref=xr)                  # place
-      seq += [(f"{foot}: reach {dname} {100 * reached:.1f} cm", xr, f), (f"{foot}: place {dname}", xp, f),
-              (f"{foot}: lift back", xr, f), (f"{foot}: return", xl, f)]
-    seq += [(f"{foot}: down", xs, f), ("stand", x_spider, None)]
+      reach = path(rb, lift[-1], f, stance, 10, foot_from=lift_pt, foot_to=lift_pt + best * dv)
+      place = path(rb, reach[-1], f, stance, 6, foot_from=lift_pt + best * dv, foot_to=rb.P0[f] + best * dv)
+      seq += [(f"{foot}: reach {dname} {100 * best:.1f} cm", reach, f), (f"{foot}: place {dname}", place, f),
+              (f"{foot}: lift back", place[::-1][1:] + [reach[-1]], f), (f"{foot}: return", reach[::-1][1:] + [lift[-1]], f)]
+    seq += [(f"{foot}: down", lift[::-1][1:] + [shift[-1]], f), (f"{foot}: unshift", shift[::-1][1:] + [x_spider], f)]
   return seq
 
 
-def play(rb, seq, mp4, seconds=1.0, hold=0.3):
+def play(rb, seq, mp4, seconds=1.5, hold=0.3):
   from PIL import Image, ImageDraw
   m, d = rb.m, rb.d
   mujoco.mj_resetData(m, d)
@@ -200,7 +220,7 @@ def play(rb, seq, mp4, seconds=1.0, hold=0.3):
   jadr = [m.jnt_qposadr[m.actuator(a).trnid[0]] for a in range(m.nu)]
   jidx = {m.joint(j).name: j - 1 for j in range(1, m.njnt)}
   ctrl_of = lambda x: np.array([x[6 + jidx[m.actuator(a).name]] for a in range(m.nu)])
-  d.ctrl[:] = ctrl_of(seq[0][1])
+  d.ctrl[:] = ctrl_of(seq[0][1][-1])
   mujoco.mj_forward(m, d)
   r = mujoco.Renderer(m, 480, 640)
   cam = mujoco.MjvCamera()
@@ -208,16 +228,18 @@ def play(rb, seq, mp4, seconds=1.0, hold=0.3):
   trunk = m.body("trunk_base").id
   frames, log = [], []
   fps, sub = 50, int(round(1 / (50 * m.opt.timestep)))
-  prev = ctrl_of(seq[0][1])
-  for name, x, foot in seq:
-    tgt = ctrl_of(x)
+  prev = ctrl_of(seq[0][1][-1])
+  for name, xs, foot in seq:
+    pts = np.array([prev] + [ctrl_of(x) for x in xs])
     stance = [i for i in range(3) if i != foot] if foot is not None else [0, 1, 2]
     n = int((seconds + hold) * fps)
     worst = 1e9
     for k in range(n):
       s = min(1.0, k / (seconds * fps))
       s = s * s * (3 - 2 * s)
-      d.ctrl[:] = prev + s * (tgt - prev)
+      u = s * (len(pts) - 1)
+      i0 = min(int(u), len(pts) - 2)
+      d.ctrl[:] = pts[i0] + (u - i0) * (pts[i0 + 1] - pts[i0])
       for _ in range(sub):
         mujoco.mj_step(m, d)
       mujoco.mj_comPos(m, d)
@@ -239,7 +261,7 @@ def play(rb, seq, mp4, seconds=1.0, hold=0.3):
       dr.multiline_text((8, 5), f"{name}\nCoM margin {1000 * mar:+5.1f} mm   on ground: {', '.join(touching) or '-'}   "
                         f"trunk tilt {tilt:4.1f} deg", fill=(255, 255, 255), spacing=5, font_size=14)
       frames.append(np.asarray(im))
-    prev = tgt
+    prev = pts[-1]
     log.append((name, 1000 * worst, tilt))
   imageio.mimwrite(mp4, frames, fps=fps, macro_block_size=1)
   return log
@@ -255,9 +277,11 @@ def main():
   rb = Robot()
   seq = keyframes(rb, args.dirs.split(","))
   rows = []
-  for name, x, foot in seq:
+  for name, xs, foot in seq:
+    x = xs[-1]
     stance = [i for i in range(3) if i != foot] if foot is not None else [0, 1, 2]
-    rows.append({"phase": name, "foot": None if foot is None else FEET[foot], "x": x.tolist(),
+    rows.append({"phase": name, "foot": None if foot is None else FEET[foot],
+                 "waypoints": [w.tolist() for w in xs],
                  **report(rb, x, foot if foot is not None else 0, stance)})
     print(f"{name:28s} margin {rows[-1]['margin_mm']:+5.1f} mm  stance err {rows[-1]['stance_err_mm']:4.1f} mm  "
           f"tilt {rows[-1]['tilt_deg']:4.1f}  z {rows[-1]['trunk_z']:.3f}")
