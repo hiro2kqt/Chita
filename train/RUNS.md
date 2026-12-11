@@ -43,4 +43,5 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r28 | - | reach (finetune) | r27 @1000 | +350 (stopped) | shift x3, hold threshold 7 -> 2 cm: shift -29 -> -3 mm, but by standing the CoM on the rear foot (on both main-foot lines at once), rear leg as a post |
 | r29 | - | reach (finetune) | r27 @1000 | +400 (stopped) | r28 + CoM over the middle half of the stance feet: drew the main feet together so both main-foot lines coincided; no lifts |
 | r30 | - | reach (finetune) | r27 @1000 | +2000 | r29 + shift/hold scale with the lifted foot's distance from the stance line (full at 12 cm; hold needs >= 6 cm) |
-| r18 | - | biped | scratch | 4000 (queued: starts when r30 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r31 | - | reach | scratch | 4000 | same rewards as r30, from scratch (hold threshold 7 -> 2 cm over iterations 0-1500); run beside r30 to compare |
+| r18 | - | biped | scratch | 4000 (queued: starts when r30 and r31 end) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
