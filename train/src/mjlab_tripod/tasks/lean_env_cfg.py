@@ -90,8 +90,10 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> Mana
   # -- lean_v3: step with every foot, no skating, no side-to-side twist
   feet_sensor = cfg.rewards["foot_slip"].params["sensor_name"]
   cfg.rewards["stance_too_long"] = RewardTermCfg(
-    func=crawl_rewards.stance_too_long, weight=-1.0,
-    params={"sensor_name": feet_sensor, "command_name": "twist", "max_time": 1.2})
+    func=crawl_rewards.stance_too_long, weight=-4.0,
+    params={"sensor_name": feet_sensor, "command_name": "twist", "max_time": 1.0, "max_over": 2.0})
+  # lean_v3 first try (-1, 1.2 s, cap 1 s): at 400 iterations the left foot still
+  # stayed down 6 s at a time walking forward; the cost summed to ~0.01 per episode.
   cfg.rewards["foot_slip"].weight = -2.0  # was -0.1: 0.13 m/s of sliding cost ~nothing
   cfg.rewards["yaw_rate_error"] = RewardTermCfg(
     func=crawl_rewards.yaw_rate_error, weight=-1.0, params={"command_name": "twist"})

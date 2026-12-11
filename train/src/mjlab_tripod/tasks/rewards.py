@@ -194,8 +194,9 @@ class body_ang_acc:
 
 # -- every leg steps, no skating (lean_v3) -----------------------------------
 def stance_too_long(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
-                    max_time: float = 1.2, command_threshold: float = 0.03) -> torch.Tensor:
-  """Sum over feet of the time (s, capped at 1) a foot has stayed down past max_time.
+                    max_time: float = 1.2, max_over: float = 1.0,
+                    command_threshold: float = 0.03) -> torch.Tensor:
+  """Sum over feet of the time (s, capped at max_over) a foot has stayed down past max_time.
 
   swing_slots only asks for "one foot up" in each window, so lean_v2 always
   lifted the right or rear foot and skated the left one (99% contact, sliding
@@ -203,7 +204,7 @@ def stance_too_long(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
   """
   sensor: ContactSensor = env.scene[sensor_name]
   t = sensor.data.current_contact_time                               # [B, 3]
-  over = (t - max_time).clamp(min=0.0, max=1.0).sum(dim=1)
+  over = (t - max_time).clamp(min=0.0, max=max_over).sum(dim=1)
   return over * _moving(env, command_name, command_threshold).float()
 
 
