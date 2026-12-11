@@ -37,9 +37,12 @@ def yaw_of(x):
   return Rotation.from_rotvec(x[3:6]).as_euler("zyx")[0]
 
 
+HOLD_HEADING = False  # targets in the fixed travel frame instead of the trunk's current heading
+
+
 def nominal_target(pl, x, f, ahead):
   """Where SPIDER would put foot f relative to the trunk, moved `ahead` (world xy)."""
-  yaw = yaw_of(x)
+  yaw = 0.0 if HOLD_HEADING else yaw_of(x)
   c, s = np.cos(yaw), np.sin(yaw)
   off = NOMINAL[f]
   t = x[:2] + np.array([c * off[0] - s * off[1], s * off[0] + c * off[1]]) + ahead
@@ -81,6 +84,27 @@ def move_foot(pl, x, P, foot, target, lift_h, curl_h, tag):
   return segs, place[-1], P2
 
 
+def arc_step(pl, x, P, foot, target, lift_h, tag):
+  """Shift over the other two feet, then one continuous arc: up, across, down onto target."""
+  f = K.FEET.index(foot)
+  stance = [i for i in range(3) if i != f]
+  pl.P0 = P.copy()
+  pl.set(pl.qpos(x))
+  m0 = pl.margin(stance)
+  shift = K.path(pl, x, f, stance, 8, margin_from=m0, margin_to=K.MARGIN, foot_from=P[f], foot_to=P[f])
+  tgt = target.copy()
+  tgt[2] = P[f][2]
+  a = K.path(pl, shift[-1], f, stance, 3, foot_from=P[f], foot_to=P[f] + [0, 0, lift_h])
+  mid = 0.5 * (P[f] + tgt) + np.array([0, 0, lift_h * 1.2])
+  b = K.path(pl, a[-1], f, stance, 3, foot_from=P[f] + [0, 0, lift_h], foot_to=mid)
+  c = K.path(pl, b[-1], f, stance, 3, foot_from=mid, foot_to=tgt + [0, 0, lift_h])
+  e = K.path(pl, c[-1], f, stance, 3, foot_from=tgt + [0, 0, lift_h], foot_to=tgt)
+  pl.set(pl.qpos(e[-1]))
+  P2 = P.copy()
+  P2[f] = pl.soles()[f]
+  return [(f"{foot}: shift", shift, f), (f"{foot}: {tag}", a + b + c + e, f)], e[-1], P2
+
+
 def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd, mode="forward"):
   f = K.FEET.index(foot)
   segs = []
@@ -89,6 +113,13 @@ def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd, mode="forward"):
     lean_d = stride / 3
   elif mode == "nominal":   # step the foot back to its SPIDER place relative to a trunk a stride ahead
     segs, x2, P2 = move_foot(pl, x, P, foot, nominal_target(pl, x, f, stride * fwd[:2]), lift_h, curl_h, "to nominal")
+    lean_d = stride / 3
+  elif mode == "arc":       # one arc to the place SPIDER wants relative to a trunk a stride ahead,
+    # pulled in toward the trunk by INWARD (the tuck idea without a second lift)
+    tgt = nominal_target(pl, x, f, stride * fwd[:2])
+    centre = np.array([x[0] + stride * fwd[0], x[1] + stride * fwd[1], tgt[2]])
+    tgt = tgt + INWARD * (centre - tgt)
+    segs, x2, P2 = arc_step(pl, x, P, foot, tgt, lift_h, "step")
     lean_d = stride / 3
   else:                     # tuck: foot tucked in under the trunk, push the trunk, then the foot out again
     inward = P[f] + 0.5 * (np.array([x[0], x[1], P[f][2]]) - P[f])
@@ -99,13 +130,17 @@ def plan_step(pl, x, P, foot, stride, lift_h, curl_h, fwd, mode="forward"):
     lean_d = 0.0
   if lean_d > 0:
     pl.P0 = P2.copy()
-    lean = SD.body_path(pl, x2, P2, lean_d * fwd[:2], 6)
+    d = lean_d * fwd[:2]
+    if HOLD_HEADING:  # also pull the trunk back onto the travel line (y = 0)
+      d = d + np.array([0.0, -0.5 * x2[1]])
+    lean = SD.body_path(pl, x2, P2, d, 6, hold_yaw=HOLD_HEADING)
     segs.append((f"{foot}: lean forward", lean, None))
   return segs
 
 
 NOMINAL = None
 NOMINAL_Z = None
+INWARD = 0.0
 
 
 LEG_LABEL = {0: "1", 1: "2", 2: "3"}  # left, right, rear (tail)
@@ -216,7 +251,9 @@ def main():
   ap.add_argument("--cycles", type=int, default=3)
   ap.add_argument("--lift", type=float, default=0.03)
   ap.add_argument("--curl", type=float, default=0.03)
-  ap.add_argument("--mode", choices=("forward", "nominal", "tuck"), default="forward")
+  ap.add_argument("--mode", choices=("forward", "nominal", "tuck", "arc"), default="forward")
+  ap.add_argument("--inward", type=float, default=0.0, help="arc mode: pull the target this share toward the trunk")
+  ap.add_argument("--hold-heading", action="store_true", help="targets in the travel frame, trunk pulled back to y = 0")
   ap.add_argument("--margin", type=float, default=0.006, help="CoM margin before a lift (m)")
   ap.add_argument("--max-tilt", type=float, default=15.0)
   ap.add_argument("--tries", type=int, default=2, help="ILC tries per step before the recorded play")
@@ -227,7 +264,9 @@ def main():
   K.MARGIN = args.margin
   np.random.seed(0)
   pl = K.Robot(args.model)        # planner (kinematics only)
-  global NOMINAL, NOMINAL_Z
+  global NOMINAL, NOMINAL_Z, INWARD, HOLD_HEADING
+  INWARD = args.inward
+  HOLD_HEADING = args.hold_heading
   NOMINAL = pl.P0[:, :2] - np.array([pl.q0[0], pl.q0[1]])  # SPIDER soles relative to the trunk
   NOMINAL_Z = pl.P0[:, 2].copy()
   sim = Sim(args.model, record=True)

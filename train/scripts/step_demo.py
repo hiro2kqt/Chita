@@ -26,7 +26,7 @@ import reach_keyframes as K  # noqa: E402
 ORDER = ("rear", "left", "right")
 
 
-def body_path(rb, x_from, feet_xyz, delta_xy, steps):
+def body_path(rb, x_from, feet_xyz, delta_xy, steps, hold_yaw=False):
   """All feet planted at feet_xyz (and flat); trunk xy moved by delta_xy, height held."""
   xs, x = [], x_from
   start = x_from[:2].copy()
@@ -45,6 +45,8 @@ def body_path(rb, x_from, feet_xyz, delta_xy, steps):
       c += 3000 * np.sum((v[:2] - tgt) ** 2) + 3000 * (v[2] - z0) ** 2
       c += 50 * max(0.0, np.linalg.norm(v[3:6]) - K.MAX_TILT) ** 2
       c += 200e-3 * np.sum((v[6:] - ref[6:]) ** 2)
+      if hold_yaw:  # turn the trunk back toward the travel heading (yaw 0)
+        c += 20.0 * v[5] ** 2
       return c
 
     x = minimize(cost, x, method="L-BFGS-B", bounds=bounds, options={"maxiter": 4000}).x
