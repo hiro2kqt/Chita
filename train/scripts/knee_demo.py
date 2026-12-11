@@ -20,6 +20,10 @@ import reach_ilc as R  # noqa: E402
 import reach_keyframes as K  # noqa: E402
 
 
+LOCK = None  # (joint columns in x, values) held fixed: the stance legs' fold joints
+HOLD_Z = None  # trunk height held (m), or None
+
+
 def knee_solve(rb, x_init, f, stance, knee_z, foot_min=0.03, x_ref=None, maximize=False):
   """Stance feet planted and flat, CoM inside their support, knee at knee_z (or as high
   as possible), shank vertical, lifted foot level and at least foot_min up."""
@@ -45,6 +49,10 @@ def knee_solve(rb, x_init, f, stance, knee_z, foot_min=0.03, x_ref=None, maximiz
     kz = rb.d.xpos[shank][2]
     c += (-2.0 * kz) if maximize else 3000 * (kz - knee_z) ** 2
     c += 200e-3 * np.sum((x[6:] - x_ref[6:]) ** 2) if not maximize else 0.0
+    if LOCK is not None:
+      c += 3000 * np.sum((x[LOCK[0]] - LOCK[1]) ** 2)
+    if HOLD_Z is not None:
+      c += 3000 * (x[2] - HOLD_Z) ** 2
     return c
 
   bounds = [(None, None)] * 3 + [(-0.6, 0.6)] * 3 + list(zip(rb.lo, rb.hi))
@@ -67,6 +75,9 @@ def main():
   ap.add_argument("--max-tilt", type=float, default=15.0)
   ap.add_argument("--iters", type=int, default=2)
   ap.add_argument("--out", type=Path, default=Path("logs/knee_demo"))
+  ap.add_argument("--hold-height", action="store_true", help="trunk keeps its standing height (stance legs free)")
+  ap.add_argument("--lock-stance", action="store_true",
+                  help="stance legs keep their fold (hip pitch, knee, ankle); trunk keeps its standing height")
   args = ap.parse_args()
   args.out.mkdir(parents=True, exist_ok=True)
   K.LIFT_Z = args.lift
@@ -83,6 +94,16 @@ def main():
   lift_pt = p0 + np.array([0, 0, args.lift])
   shift = K.path(rb, x_spider, f, stance, 12, margin_from=m0, margin_to=K.MARGIN, foot_from=p0, foot_to=p0)
   lift = K.path(rb, shift[-1], f, stance, 6, foot_from=p0, foot_to=lift_pt)
+  if args.lock_stance:
+    global LOCK, HOLD_Z
+    names = [rb.m.joint(j).name for j in range(1, rb.m.njnt)]
+    cols = [6 + i for i, n in enumerate(names)
+            if n.split("_")[0] in [K.FEET[s] for s in stance] and n.split("_", 1)[1] in ("hip_pitch", "knee", "ankle_pitch")]
+    LOCK = (np.array(cols), x_spider[cols].copy())
+    HOLD_Z = float(x_spider[2])
+    print("locked:", [names[c - 6] for c in cols], f"trunk height {1000 * HOLD_Z:.0f} mm", flush=True)
+  if args.hold_height and not args.lock_stance:
+    globals()["HOLD_Z"] = float(x_spider[2])
   rb.set(rb.qpos(lift[-1]))
   kz0 = rb.d.xpos[shank][2]
   xk = knee_solve(rb, lift[-1], f, stance, None, maximize=True)
@@ -90,6 +111,8 @@ def main():
   kz1 = rb.d.xpos[shank][2]
   r = K.report(rb, xk, f, stance)
   zax = rb.d.xmat[shank].reshape(3, 3)[:, 2]
+  locked_err = 0.0 if LOCK is None else float(np.degrees(np.abs(xk[LOCK[0]] - LOCK[1]).max()))
+  print(f"locked joints max change {locked_err:.1f} deg, trunk height {1000 * xk[2]:.0f} mm", flush=True)
   print(f"knee pose: knee {1000 * kz0:.0f} -> {1000 * kz1:.0f} mm up, shank {np.degrees(np.arccos(np.clip(zax[2], -1, 1))):.0f} deg "
         f"from vertical, foot lowest {1000 * rb.corners(f)[:, 2].min():.0f} mm, CoM margin {r['margin_mm']:+.1f} mm, "
         f"tilt {r['tilt_deg']:.0f} deg", flush=True)
