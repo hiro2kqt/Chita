@@ -57,7 +57,8 @@ def tripod_reach_flat_env_cfg(play: bool = False, finetune: bool = False) -> Man
             # r28: shift pays 3x, and a lift pays from 7 cm short of the line,
             # tightening to 2 cm over 1500 iterations
             "w_shift": 3.0, "hold_within_start": 0.07, "hold_within": 0.02,
-            "hold_ramp_steps": (0, 1500 * 24) if not play else (0, 1)})
+            # env steps; a resumed run keeps its step counter (r28 resumed at 1000)
+            "hold_ramp_steps": (0, 1) if play else ((1000 * 24, 2500 * 24) if finetune else (0, 1500 * 24))})
   # r27: no pose pull. Shifting the hips 5-6 cm over two planted feet and reaching
   # the third far out is exactly a large departure from the SPIDER pose.
   cfg.rewards.pop("pose", None)
