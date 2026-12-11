@@ -22,3 +22,14 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# Walk in any direction while holding a commanded trunk tilt (lean_env_cfg.py).
+from .lean_env_cfg import tripod_lean_flat_env_cfg  # noqa: E402
+
+register_mjlab_task(
+  task_id="Mjlab-Lean-Flat-Tripod",
+  env_cfg=tripod_lean_flat_env_cfg(),
+  play_env_cfg=tripod_lean_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(),
+  runner_cls=VelocityOnPolicyRunner,
+)

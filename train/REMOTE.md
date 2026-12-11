@@ -98,3 +98,24 @@ The `-Finetune` task starts with the full command ranges (the curriculum
 counter restarts at 0 on resume) and drops the forward-only envs, so every
 resampled command can include a yaw rate.
 `--agent.max-iterations` counts the extra iterations.
+
+## Lean task (walk in any direction with a commanded body tilt)
+
+New observation, so it trains from scratch. Max tilt ramps 5 -> 30 deg from
+iteration 300 to 1500 (the `max_tilt` column).
+
+```bash
+cd ~/octo/train
+uv run train Mjlab-Lean-Flat-Tripod --env.scene.num-envs 8192 \
+  --agent.max-iterations 3000 --agent.run-name vast_lean_v1 2>&1 | tee train_lean_v1.log
+scripts/progress.sh train_lean_v1.log 50
+```
+
+Evaluate (every walk x level / 15 / 30 deg in 8 directions, then a video tour):
+
+```bash
+R=$(ls -d logs/rsl_rl/tripod_crawl/*_vast_lean_v1)
+uv run python scripts/eval_lean.py --checkpoint $R/model_2999.pt --robots 8
+MUJOCO_GL=egl uv run python scripts/eval_lean.py --checkpoint $R/model_2999.pt --video-only
+tar czf ~/tripod_lean_v1.tgz $R train_lean_v1.log
+```

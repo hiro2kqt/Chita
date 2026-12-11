@@ -1,0 +1,73 @@
+"""Tripod lean task: crawl in any direction while holding a commanded trunk tilt.
+
+Question it answers: how does the tripod walk when its body is leaned, in any
+direction, up to 30 deg? The static reach is far larger (63-89 deg in every
+direction with all three feet down, see docs/training_log.md), so the limit
+here is walking, not posture.
+
+Built on the crawl task (v6 rewards: gait clock with any leg order, smooth
+body). Changes:
+  - a "lean" command (projected-gravity target, lean.py), observed by actor
+    and critic, max tilt ramping 5 -> 30 deg from iteration 300 to 1500;
+  - lean tracking replaces the upright term; the pose reward is off (it pulls
+    the joints toward the level SPIDER stance);
+  - velocity commands in every direction: wider sideways range, no
+    forward-only envs.
+Trained from scratch (the observation changed).
+"""
+
+from mjlab.envs import ManagerBasedRlEnvCfg
+from mjlab.managers.observation_manager import ObservationTermCfg
+from mjlab.managers.reward_manager import RewardTermCfg
+from mjlab.tasks.velocity import mdp
+
+from mjlab_tripod.tasks import lean
+from mjlab_tripod.tasks.crawl_env_cfg import LIN_X, YAW, tripod_crawl_flat_env_cfg
+
+STEPS_PER_ITER = 24  # rl_cfg num_steps_per_env
+
+LIN_Y = (-0.06, 0.06)
+LIN_X_LATE = (-0.15, 0.20)
+LIN_Y_LATE = (-0.10, 0.10)
+YAW_LATE = (-0.8, 0.8)
+
+MAX_TILT_DEG = 30.0
+LEAN_RAMP_ITERS = (300, 1500)
+
+
+def tripod_lean_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+  cfg = tripod_crawl_flat_env_cfg(play=play)
+
+  # -- commands
+  cfg.commands["lean"] = lean.LeanCommandCfg(
+    resampling_time_range=(3.0, 6.0),
+    max_tilt_deg=MAX_TILT_DEG,
+    start_tilt_deg=MAX_TILT_DEG if play else 5.0,
+    ramp_steps=(0, 1) if play else tuple(i * STEPS_PER_ITER for i in LEAN_RAMP_ITERS),
+  )
+  twist = cfg.commands["twist"]
+  twist.rel_forward_envs = 0.0
+  twist.ranges.lin_vel_y = LIN_Y_LATE if play else LIN_Y
+  if not play:
+    cfg.curriculum["command_vel"].params["velocity_stages"] = [
+      {"step": 0, "lin_vel_x": LIN_X, "lin_vel_y": LIN_Y, "ang_vel_z": YAW},
+      {"step": 1500 * STEPS_PER_ITER, "lin_vel_x": LIN_X_LATE, "lin_vel_y": LIN_Y_LATE,
+       "ang_vel_z": YAW_LATE},
+    ]
+  else:
+    twist.ranges.lin_vel_x = LIN_X_LATE
+    twist.ranges.ang_vel_z = YAW_LATE
+
+  # -- observations: the lean target
+  for group in ("actor", "critic"):
+    cfg.observations[group].terms["lean_command"] = ObservationTermCfg(
+      func=mdp.generated_commands, params={"command_name": "lean"})
+
+  # -- rewards: track the lean (coarse + fine), no level-body or pose pull
+  cfg.rewards.pop("upright", None)
+  cfg.rewards["pose"].weight = 0.0
+  cfg.rewards["track_lean"] = RewardTermCfg(
+    func=lean.track_lean, weight=1.0, params={"std": 0.25, "command_name": "lean"})
+  cfg.rewards["track_lean_fine"] = RewardTermCfg(
+    func=lean.track_lean, weight=1.5, params={"std": 0.08, "command_name": "lean"})
+  return cfg

@@ -1,0 +1,225 @@
+"""How well does a lean checkpoint walk while holding each body lean?
+
+Every robot gets one fixed combination of walk command x lean target (tilt,
+direction); all combinations run in parallel. Measures, over the settled part:
+speed along the commanded axis (% of command), lean error, actual tilt, falls.
+
+    uv run python scripts/eval_lean.py --checkpoint PATH [--robots 4] [--video | --video-only]
+
+Lean direction: 0 = nose down, 90 = left side down, 180 = nose up, 270 = right
+side down (trunk frame). Writes <run>/eval/<ckpt>_lean.md and _lean.png; with
+--video a scripted tour (robot 0) to <run>/eval/<ckpt>_lean_tour.mp4.
+"""
+
+import argparse
+import math
+from dataclasses import asdict
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import imageio
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+
+import mjlab_tripod.tasks  # noqa: F401  (registers tasks)
+from mjlab.envs import ManagerBasedRlEnv
+from mjlab.rl import RslRlVecEnvWrapper
+from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
+
+TASK = "Mjlab-Lean-Flat-Tripod"
+WALKS = [  # name, vx, vy, wz
+  ("stand", 0.0, 0.0, 0.0),
+  ("forward 0.12", 0.12, 0.0, 0.0),
+  ("backward 0.08", -0.08, 0.0, 0.0),
+  ("left 0.06", 0.0, 0.06, 0.0),
+  ("right 0.06", 0.0, -0.06, 0.0),
+  ("turn left 0.5", 0.0, 0.0, 0.5),
+  ("turn right 0.5", 0.0, 0.0, -0.5),
+]
+TILTS = (15.0, 30.0)
+DIRS = tuple(range(0, 360, 45))
+LEANS = [(0.0, 0.0)] + [(t, float(d)) for t in TILTS for d in DIRS]
+DIR_NAMES = {0: "nose down", 90: "left down", 180: "nose up", 270: "right down"}
+SECONDS, SETTLE = 8.0, 2.0
+# Video tour: seconds, vx, vy, wz, tilt, direction
+TOUR = [(3, 0.0, 0.0, 0.0, 0, 0)]
+TOUR += [(3, 0.12, 0.0, 0.0, 20, d) for d in DIRS]
+TOUR += [(4, 0.0, 0.06, 0.0, 30, 90), (4, 0.0, -0.06, 0.0, 30, 270)]
+TOUR += [(4, 0.0, 0.0, 0.5, 30, 0), (4, 0.0, 0.0, -0.5, 30, 180), (3, 0.0, 0.0, 0.0, 0, 0)]
+
+
+def main():
+  ap = argparse.ArgumentParser()
+  ap.add_argument("--task", default=TASK)
+  ap.add_argument("--checkpoint", type=Path, required=True)
+  ap.add_argument("--robots", type=int, default=4, help="robots per combination")
+  ap.add_argument("--video", action="store_true", help="also record the scripted tour")
+  ap.add_argument("--video-only", action="store_true", help="only the tour, one robot")
+  ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
+  args = ap.parse_args()
+
+  combos = [(w, l) for w in range(len(WALKS)) for l in range(len(LEANS))]
+  args.video |= args.video_only
+  n = 1 if args.video_only else len(combos) * args.robots
+  agent_cfg = load_rl_cfg(args.task)
+  env_cfg = load_env_cfg(args.task, play=True)
+  env_cfg.scene.num_envs = n
+  tw = env_cfg.commands["twist"]
+  tw.resampling_time_range = (1e9, 1e9)
+  tw.heading_command = False
+  tw.ranges.heading = None
+  tw.rel_standing_envs = 0.0
+  tw.rel_heading_envs = 0.0
+  env_cfg.commands["lean"].resampling_time_range = (1e9, 1e9)
+  env = ManagerBasedRlEnv(cfg=env_cfg, device=args.device,
+                          render_mode="rgb_array" if args.video else None)
+  venv = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+  runner = load_runner_cls(args.task)(venv, asdict(agent_cfg), device=args.device)
+  runner.load(str(args.checkpoint), load_cfg={"actor": True}, strict=True, map_location=args.device)
+  policy = runner.get_inference_policy(device=args.device)
+  robot = env.scene["robot"]
+  twist = env.command_manager.get_term("twist")
+  lean = env.command_manager.get_term("lean")
+  dt = env.step_dt
+  dev = args.device
+
+  out_dir = args.checkpoint.parent / "eval"
+  out_dir.mkdir(exist_ok=True)
+  stem = args.checkpoint.stem
+  if args.video_only:
+    record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour.mp4")
+    return
+
+  # Per-env commands.
+  idx = torch.arange(n) // args.robots
+  vel = torch.tensor([WALKS[combos[i][0]][1:] for i in idx.tolist()], device=dev)
+  tgt = torch.tensor([[math.sin(math.radians(LEANS[combos[i][1]][0])) * math.cos(math.radians(LEANS[combos[i][1]][1])),
+                       math.sin(math.radians(LEANS[combos[i][1]][0])) * math.sin(math.radians(LEANS[combos[i][1]][1]))]
+                      for i in idx.tolist()], device=dev)
+
+  obs, _ = venv.reset()
+  steps, settle = int(SECONDS / dt), int(SETTLE / dt)
+  vsum = torch.zeros(n, 3, device=dev)
+  err_sum = torch.zeros(n, device=dev)
+  tilt_sum = torch.zeros(n, device=dev)
+  fell = torch.zeros(n, dtype=torch.bool, device=dev)
+  cnt = 0
+  for k in range(steps):
+    twist.vel_command_b[:] = vel
+    lean.target[:] = tgt
+    with torch.no_grad():
+      obs, _, dones, *_ = venv.step(policy(obs))
+    fell |= dones.bool()
+    if k >= settle:
+      v = robot.data.root_link_lin_vel_b
+      vsum += torch.stack((v[:, 0], v[:, 1], robot.data.root_link_ang_vel_b[:, 2]), dim=1)
+      g = robot.data.projected_gravity_b[:, :2]
+      err_sum += torch.rad2deg(torch.asin(torch.norm(g - tgt, dim=1).clamp(max=1.0)))
+      tilt_sum += torch.rad2deg(torch.asin(torch.norm(g, dim=1).clamp(max=1.0)))
+      cnt += 1
+  vmean = (vsum / cnt).cpu()
+  err = (err_sum / cnt).cpu()
+  tilt = (tilt_sum / cnt).cpu()
+  fell = fell.cpu()
+
+  # Aggregate per combination (fallen robots excluded from the averages).
+  ach = np.full((len(WALKS), len(LEANS)), np.nan)
+  lerr = np.full_like(ach, np.nan)
+  ltilt = np.full_like(ach, np.nan)
+  falls = np.zeros(ach.shape, dtype=int)
+  for c, (w, l) in enumerate(combos):
+    sel = (idx == c)
+    ok = sel & ~fell
+    falls[w, l] = int((sel & fell).sum())
+    if ok.sum() == 0:
+      continue
+    _, vx, vy, wz = WALKS[w]
+    axis, cmdv = (2, wz) if wz != 0 else ((0, vx) if vx != 0 else (1, vy))
+    if cmdv != 0:
+      ach[w, l] = 100 * vmean[ok, axis].mean().item() / cmdv
+    lerr[w, l] = err[ok].mean().item()
+    ltilt[w, l] = tilt[ok].mean().item()
+
+  R = args.robots
+
+  def lean_label(l):
+    t, d = LEANS[l]
+    return "level" if t == 0 else f"{t:.0f} deg @ {d:.0f} ({DIR_NAMES.get(int(d), '')})".replace(" ()", "")
+
+  lines = [f"# Lean eval {args.checkpoint.parent.name}/{stem}", "",
+           f"{R} robots per cell, {SECONDS:.0f} s each, averages after {SETTLE:.0f} s; fallen robots excluded.",
+           "Cell: speed along the commanded axis (% of command; stand: -) / lean error (deg) / falls.",
+           "Lean direction: 0 nose down, 90 left side down, 180 nose up, 270 right side down.", "",
+           "| lean | " + " | ".join(w[0] for w in WALKS) + " |",
+           "|---|" + "---|" * len(WALKS)]
+  for l in range(len(LEANS)):
+    cells = []
+    for w in range(len(WALKS)):
+      a = "-" if np.isnan(ach[w, l]) else f"{ach[w, l]:.0f}%"
+      e = "x" if np.isnan(lerr[w, l]) else f"{lerr[w, l]:.1f}"
+      f = f" / {falls[w, l]}F" if falls[w, l] else ""
+      cells.append(f"{a} / {e}{f}")
+    lines.append(f"| {lean_label(l)} | " + " | ".join(cells) + " |")
+  lines += ["", "Summary by tilt (mean over directions and walks):", "",
+            "| tilt | speed % (moving walks) | lean error (deg) | actual tilt (deg) | falls |", "|---|---|---|---|---|"]
+  for t in (0.0,) + TILTS:
+    ls = [i for i, (tt, _) in enumerate(LEANS) if tt == t]
+    a = np.nanmean(ach[1:, ls]); e = np.nanmean(lerr[:, ls]); tl = np.nanmean(ltilt[:, ls])
+    lines.append(f"| {t:.0f} | {a:.0f}% | {e:.1f} | {tl:.1f} | {falls[:, ls].sum()}/{len(ls) * len(WALKS) * R} |")
+  report = out_dir / f"{stem}_lean.md"
+  report.write_text("\n".join(lines) + "\n")
+  print("\n".join(lines))
+
+  # Polar plots: speed % and lean error vs lean direction, per walk.
+  fig, axes = plt.subplots(2, len(WALKS), figsize=(3.2 * len(WALKS), 6.8), subplot_kw={"projection": "polar"})
+  th = np.radians(list(DIRS) + [DIRS[0]])
+  for w, (wname, *_r) in enumerate(WALKS):
+    for row, (data, label) in enumerate(((ach, "speed %"), (lerr, "lean error deg"))):
+      ax = axes[row, w]
+      if row == 0 and w == 0:
+        ax.set_axis_off(); continue
+      for t, col in zip(TILTS, ("tab:blue", "tab:red")):
+        ls = [i for i, (tt, _) in enumerate(LEANS) if tt == t]
+        vals = list(data[w, ls]) + [data[w, ls[0]]]
+        if row == 0:
+          vals = [max(0.0, v) for v in vals]  # backwards / wrong way shown as 0
+        ax.plot(th, vals, "o-", color=col, ms=3, label=f"{t:.0f} deg")
+      lvl = data[w, 0]
+      if not np.isnan(lvl):
+        ax.plot(np.linspace(0, 2 * np.pi, 60), [max(0.0, lvl) if row == 0 else lvl] * 60, "k--", lw=0.8, label="level")
+      ax.set_theta_zero_location("N")
+      if row == 0:
+        ax.set_ylim(0, 130)
+      ax.set_title(f"{wname}\n{label}", fontsize=9)
+      ax.tick_params(labelsize=7)
+  axes[1, 0].legend(loc="lower left", bbox_to_anchor=(-0.4, -0.35), fontsize=8)
+  fig.suptitle(f"{args.checkpoint.parent.name}/{stem}: walking while leaned (0 = nose down, 90 = left down)")
+  fig.tight_layout()
+  png = out_dir / f"{stem}_lean.png"
+  fig.savefig(png, dpi=90)
+  print(f"\nreport {report}\nplot   {png}")
+
+  if args.video:
+    record_tour(env, venv, policy, twist, lean, dt, dev, out_dir / f"{stem}_lean_tour.mp4")
+
+
+def record_tour(env, venv, policy, twist, lean, dt, dev, mp4):
+  obs, _ = venv.reset()
+  frames = []
+  for seconds, vx, vy, wz, t, d in TOUR:
+    v = torch.tensor([vx, vy, wz], device=dev)
+    for _ in range(int(seconds / dt)):
+      twist.vel_command_b[:] = v
+      lean.set(t, d)
+      with torch.no_grad():
+        obs, *_ = venv.step(policy(obs))
+      frames.append(env.render())
+  imageio.mimwrite(mp4, frames, fps=round(1 / dt), macro_block_size=1)
+  print(f"video  {mp4}")
+
+
+if __name__ == "__main__":
+  main()

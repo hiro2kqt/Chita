@@ -9,5 +9,9 @@ awk -v every="$every" '
   /Episode_Reward\/progress:/ {pg = $2}  /yaw_progress:/ {yp = $2}
   /gait_contact:/ {gc = $2}  /peak_height_mean:/ {ph = $2}
   /fell_over:/ {fo = $2}  /Mean action std:/ {sd = $4}  /Steps per second:/ {sps = $4}
-  /ETA:/ {if (it % every == 0) printf "it %5d  lin %s  ang %s  prog %s  yawp %s  gait %s  peak %s  fell %s  std %s  sps %s\n", it, tl, ta, pg, yp, gc, ph, fo, sd, sps}
+  /track_lean_fine:/ {lf = $2}  /error_tilt_deg:/ {le = $2}  /max_tilt_deg:/ {lm = $2}
+  /ETA:/ {if (it % every == 0) {
+    printf "it %5d  lin %s  ang %s  prog %s  yawp %s  gait %s  peak %s  fell %s  std %s  sps %s", it, tl, ta, pg, yp, gc, ph, fo, sd, sps
+    if (lm != "") printf "  lean %s  tilt_err %s  max_tilt %s", lf, le, lm
+    printf "\n"}}
 ' "$log"

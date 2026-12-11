@@ -84,6 +84,12 @@ moved out of this repo.
   20%, smoother body than v5; fine-tune from v4 is symmetric but weak (~20% both
   ways); training v6 from scratch plateaued with frequent falls. Arcs ~105% in
   all. Checkpoint `train/policies/crawl_v6_model_3197.pt`.
+- Lean task `Mjlab-Lean-Flat-Tripod` (`train/src/mjlab_tripod/tasks/lean*.py`): crawl in
+  any direction while holding a commanded trunk tilt (projected-gravity target, up to
+  30 deg in any direction, ramped 5 -> 30 deg over iterations 300-1500), lean tracking
+  instead of the upright term, pose reward off, wider sideways commands. Trained from
+  scratch. `scripts/eval_lean.py`: every walk x lean (level, 15, 30 deg in 8 directions)
+  in parallel, table + polar plots + video tour. `progress.sh` shows lean columns.
 
 ### 0.1.0 (2026-12-10)
 
