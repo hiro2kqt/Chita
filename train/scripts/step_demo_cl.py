@@ -283,8 +283,12 @@ def unload_and_step(pl, sim, foot, args, fwd, label):
   stance = [i for i in range(3) if i != f]
   margin = args.margin
   log = []
+  tilt0 = K.MAX_TILT
+  if foot == "rear":  # the tail is hard to unload: let the trunk lean further forward
+    K.MAX_TILT = np.radians(20.0)
   for k in range(4):
     x, P = sim_xP(sim)
+    K.X_MIN, K.FORWARD_PULL = float(x[0]), args.forward_pull
     pl.P0 = P.copy()
     pl.set(pl.qpos(x))
     m0 = pl.margin(stance)
@@ -297,6 +301,8 @@ def unload_and_step(pl, sim, foot, args, fwd, label):
     if load < UNLOAD:
       break
     margin += 0.006
+  K.X_MIN, K.FORWARD_PULL = None, 0.0
+  K.MAX_TILT = tilt0
   x, P = sim_xP(sim)
   if HOLD_HEADING:
     tgt = nominal_target(pl, x, f, args.stride * fwd[:2])
@@ -331,6 +337,8 @@ def main():
   ap.add_argument("--hold-heading", action="store_true", help="targets in the travel frame, trunk pulled back to y = 0")
   ap.add_argument("--no-pull", action="store_true",
                   help="with --hold-heading: let the trunk zigzag; no pull to the line after each step")
+  ap.add_argument("--forward-pull", type=float, default=0.05,
+                  help="unload shifts: reward for moving the trunk forward (they never move it back)")
   ap.add_argument("--unload", action="store_true",
                   help="arc steps: before each lift shift weight off the foot until it carries < 10% (measured)")
   ap.add_argument("--cycle-correct", type=float, default=0.0,
@@ -355,7 +363,10 @@ def main():
   sim = Sim(args.model, record=True)
   fwd = np.array([1.0, 0.0, 0.0])
   x0 = sim.rb.d.qpos[0]
+  fallen = False
   for cyc in range(args.cycles):
+    if fallen:
+      break
     ys = []
     for foot in ORDER:
       d = sim.rb.d
@@ -371,6 +382,7 @@ def main():
         ys.append(d.qpos[1])
         if tilt > 45:
           print("fell")
+          fallen = True
           break
         continue
       mujoco.mj_forward(sim.rb.m, d)
@@ -395,6 +407,7 @@ def main():
       ys.append(d.qpos[1])
       if tilt > 45:
         print("fell")
+        fallen = True
         break
     if args.cycle_correct > 0 and ys:  # the zigzag is free; only its mean is steered back to the line
       LATERAL = -args.cycle_correct * float(np.mean(ys))

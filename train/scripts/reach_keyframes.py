@@ -36,7 +36,9 @@ MODEL = MODEL_DIR / "scene.xml"
 FEET = ("left", "right", "rear")
 OUT = {"left": (0.45, 0.89), "right": (0.45, -0.89), "rear": (-1.0, 0.0)}
 LIFT_Z = 0.03          # m, lifted foot height
-CLEAR_SLACK = 0.01     # m, a lifted foot's lowest corner may sit this much below LIFT_Z
+CLEAR_SLACK = 0.01
+X_MIN = None           # lower bound on trunk x during a solve (walking), or None
+FORWARD_PULL = 0.0     # small reward for trunk x (walking: shift forward when free to)     # m, a lifted foot's lowest corner may sit this much below LIFT_Z
 MARGIN = 0.006         # m, CoM inside the support polygon
 MAX_TILT = np.radians(10.0)
 MIN_Z = 0.085
@@ -160,6 +162,9 @@ def solve(rb, x_init, foot, target_xyz, stance, min_margin, w_change=0.5, x_ref=
     c += 3000 * max(0.0, min_margin - m) ** 2
     c += 50 * max(0.0, np.linalg.norm(x[3:6]) - MAX_TILT) ** 2
     c += 3000 * max(0.0, MIN_Z - x[2]) ** 2
+    if X_MIN is not None:  # the trunk may not move back (walking: a shift must not undo progress)
+      c += 3000 * max(0.0, X_MIN - x[0]) ** 2
+    c -= FORWARD_PULL * x[0]
     for i in others:  # stance feet flat on the ground (plates, T bar)
       c += 3000 * np.sum(rb.corners(i)[:, 2] ** 2)
     c += w_change * 1e-3 * np.sum((x[6:] - x_ref[6:]) ** 2)  # stay close: smooth motion
