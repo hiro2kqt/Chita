@@ -30,9 +30,11 @@ from mjlab.managers.termination_manager import TerminationTermCfg
 from mjlab.tasks.velocity import mdp
 
 from mjlab_tripod.tasks import rewards as crawl_rewards
+from mjlab_tripod.tasks.actions import filtered
 from mjlab_tripod.tasks.crawl_env_cfg import tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24
+ACTION_ALPHA = 0.3  # joint target low-pass, cutoff ~2.8 Hz at 50 Hz
 TRUNK_HEIGHT = 0.173  # m, trunk_base origin in the two-leg keyframe
 MIN_HEIGHT = 0.12     # m, below this the robot is back on three legs: reset
 
@@ -58,6 +60,9 @@ def tripod_biped_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   assert isinstance(robot, EntityCfg)
   robot.init_state = EntityCfg.InitialStateCfg(
     pos=(0.0, 0.0, TRUNK_HEIGHT + 0.005), joint_pos=dict(BIPED_JOINTS), joint_vel={".*": 0.0})
+
+  # -- actions: low-pass filtered joint targets (actions.py; r14 tapped its feet at 7 Hz)
+  cfg.actions["joint_pos"] = filtered(cfg.actions["joint_pos"], alpha=ACTION_ALPHA)
 
   # -- commands
   twist = cfg.commands["twist"]

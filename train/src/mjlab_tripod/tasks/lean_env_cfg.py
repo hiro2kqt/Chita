@@ -34,9 +34,11 @@ from mjlab.tasks.velocity import mdp
 
 from mjlab_tripod.tasks import lean
 from mjlab_tripod.tasks import rewards as crawl_rewards
+from mjlab_tripod.tasks.actions import filtered
 from mjlab_tripod.tasks.crawl_env_cfg import LIN_X, YAW, tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24  # rl_cfg num_steps_per_env
+ACTION_ALPHA = 0.3  # joint target low-pass, cutoff ~2.8 Hz at 50 Hz
 
 LIN_Y = (-0.06, 0.06)
 LIN_X_LATE = (-0.15, 0.20)
@@ -71,6 +73,9 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> Mana
   if play or finetune:
     twist.ranges.lin_vel_x = LIN_X_LATE
     twist.ranges.ang_vel_z = YAW_LATE
+
+  # -- actions: low-pass filtered joint targets (actions.py; r14 tapped its feet at 7 Hz)
+  cfg.actions["joint_pos"] = filtered(cfg.actions["joint_pos"], alpha=ACTION_ALPHA)
 
   # -- observations: the lean target
   for group in ("actor", "critic"):

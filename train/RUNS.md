@@ -28,5 +28,7 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r12 | lean_v3 | lean (finetune) | r10 @3999 | +450 (stopped) | twist halved, turns better; left foot still skates |
 | r13 | lean_v3b | lean (finetune) | r12 @4400 | +1200 | stance_too_long x4: left foot still skates |
 | r14 | - | lean | scratch | ~650 (stopped) | steps >= 1 cm, every foot per cycle, level pose, flat feet: even stance, but every foot tapped ~7 times/s, 6 mm strides |
-| r15 | - | lean | scratch | 4000 | r14 + extra landings of a foot within a cycle cost (one step per foot per cycle) |
-| r16 | - | biped | scratch | 4000 | two main legs, rear leg as a tail; two-leg keyframe start |
+| r15 | - | lean | scratch | ~60 (stopped) | r14 + one step per foot per cycle; restarted as r17 with the action filter |
+| r16 | - | biped | scratch | ~60 (stopped) | two main legs, rear leg as a tail; restarted as r18 with the action filter |
+| r17 | - | lean | scratch | 4000 | r15 + low-pass filtered joint targets (alpha 0.3, ~2.8 Hz) |
+| r18 | - | biped | scratch | 4000 | r16 + low-pass filtered joint targets (alpha 0.3) |
