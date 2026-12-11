@@ -113,6 +113,10 @@ def tripod_biped_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["gait_contact"].params.update(freq)
   cfg.rewards["step_cycle"].params.update(freq)
   cfg.rewards["stance_too_long"].params["max_time"] = 1.6
+  # Tracking sized to these slow commands (see lean_env_cfg, r20 stood still).
+  cfg.rewards["track_linear_velocity"].params["std"] = 0.03
+  cfg.rewards["track_angular_velocity"].params["std"] = 0.15
+  cfg.rewards["progress"].weight = 3.0
   cfg.rewards["joint_speed_excess"] = RewardTermCfg(
     func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
 

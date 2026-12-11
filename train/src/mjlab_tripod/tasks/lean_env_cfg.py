@@ -144,6 +144,11 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False,
     cfg.rewards["step_cycle"].params.update(freq)
     # each foot stands ~0.94 s per 1.25 s cycle
     cfg.rewards["stance_too_long"].params["max_time"] = 1.6
+    # Tracking sized to the halved commands: with std 0.075, standing still at a
+    # 0.06 m/s command still scored exp(-0.64) = 53% (r20 stood by 600).
+    cfg.rewards["track_linear_velocity"].params["std"] = 0.03
+    cfg.rewards["track_angular_velocity"].params["std"] = 0.15
+    cfg.rewards["progress"].weight = 3.0
     cfg.rewards["com_over_support"] = RewardTermCfg(
       func=crawl_rewards.com_over_support, weight=2.0,
       params={"sensor_name": feet_sensor, "command_name": "twist", "std": 0.015,

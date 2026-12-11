@@ -32,5 +32,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r16 | - | biped | scratch | ~60 (stopped) | two main legs, rear leg as a tail; restarted as r18 with the action filter |
 | r17 | - | lean | scratch | ~550 (stopped) | r15 + action filter (alpha 0.3): stood still on all feet, no steps |
 | r19 | - | lean | scratch | ~1300 (stopped) | r17 with scuff / extra-step costs 0.5, filter alpha 0.5: walks ~0.11 m/s pushing with the rear leg, main feet slide; single-foot flicks under 0.2 s |
-| r20 | - | lean slow | scratch | 4000 | Mjlab-Lean-Slow-Flat-Tripod: 0.8 Hz clock, commands ~half, joint speed above 3 rad/s costs, CoM over the stance feet while one foot is up |
-| r18 | - | biped | scratch | 4000 (queued: starts when r20 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost |
+| r20 | - | lean slow | scratch | ~650 (stopped) | Mjlab-Lean-Slow-Flat-Tripod: 0.8 Hz clock, commands ~half, joint speed cost, CoM over the stance feet: stood still (tracking std 0.075 paid 53% for standing at 0.06 m/s) |
+| r21 | - | lean slow | scratch | 4000 | r20 + tracking std 0.03 m/s and 0.15 rad/s, progress weight 3 |
+| r18 | - | biped | scratch | 4000 (queued: starts when r21 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
