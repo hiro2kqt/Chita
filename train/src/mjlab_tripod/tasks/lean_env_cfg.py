@@ -35,6 +35,7 @@ from mjlab.tasks.velocity import mdp
 from mjlab_tripod.tasks import lean
 from mjlab_tripod.tasks import rewards as crawl_rewards
 from mjlab_tripod.tasks.actions import filtered
+from mjlab_tripod.robot import SOLE_SITES
 from mjlab_tripod.tasks.crawl_env_cfg import LIN_X, YAW, tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24  # rl_cfg num_steps_per_env
@@ -45,12 +46,22 @@ LIN_X_LATE = (-0.15, 0.20)
 LIN_Y_LATE = (-0.10, 0.10)
 YAW_LATE = (-0.8, 0.8)
 
+# Slow variant (r20, task Mjlab-Lean-Slow-Flat-Tripod): a 0.8 Hz gait clock
+# (each leg ~0.31 s to swing, was 0.2 s), commands scaled to stride ~ reach.
+SLOW_GAIT_FREQ = 0.8
+SLOW_LIN_X, SLOW_LIN_Y, SLOW_YAW = (-0.05, 0.06), (-0.03, 0.03), (-0.3, 0.3)
+SLOW_LIN_X_LATE, SLOW_LIN_Y_LATE, SLOW_YAW_LATE = (-0.06, 0.08), (-0.05, 0.05), (-0.5, 0.5)
+
 MAX_TILT_DEG = 30.0
 LEAN_RAMP_ITERS = (300, 1500)
 
 
-def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False,
+                             slow: bool = False) -> ManagerBasedRlEnvCfg:
   cfg = tripod_crawl_flat_env_cfg(play=play)
+  lin_x, lin_y, yaw = (SLOW_LIN_X, SLOW_LIN_Y, SLOW_YAW) if slow else (LIN_X, LIN_Y, YAW)
+  lin_x_late, lin_y_late, yaw_late = ((SLOW_LIN_X_LATE, SLOW_LIN_Y_LATE, SLOW_YAW_LATE) if slow
+                                      else (LIN_X_LATE, LIN_Y_LATE, YAW_LATE))
 
   # -- commands
   cfg.commands["lean"] = lean.LeanCommandCfg(
@@ -61,18 +72,20 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> Mana
   )
   twist = cfg.commands["twist"]
   twist.rel_forward_envs = 0.0
-  twist.ranges.lin_vel_y = LIN_Y_LATE if play or finetune else LIN_Y
+  twist.ranges.lin_vel_x = lin_x
+  twist.ranges.ang_vel_z = yaw
+  twist.ranges.lin_vel_y = lin_y_late if play or finetune else lin_y
   if finetune:
     cfg.curriculum.pop("command_vel", None)
   if not play and not finetune:
     cfg.curriculum["command_vel"].params["velocity_stages"] = [
-      {"step": 0, "lin_vel_x": LIN_X, "lin_vel_y": LIN_Y, "ang_vel_z": YAW},
-      {"step": 1500 * STEPS_PER_ITER, "lin_vel_x": LIN_X_LATE, "lin_vel_y": LIN_Y_LATE,
-       "ang_vel_z": YAW_LATE},
+      {"step": 0, "lin_vel_x": lin_x, "lin_vel_y": lin_y, "ang_vel_z": yaw},
+      {"step": 1500 * STEPS_PER_ITER, "lin_vel_x": lin_x_late, "lin_vel_y": lin_y_late,
+       "ang_vel_z": yaw_late},
     ]
   if play or finetune:
-    twist.ranges.lin_vel_x = LIN_X_LATE
-    twist.ranges.ang_vel_z = YAW_LATE
+    twist.ranges.lin_vel_x = lin_x_late
+    twist.ranges.ang_vel_z = yaw_late
 
   # -- actions: low-pass filtered joint targets (actions.py; r14 tapped its feet at 7 Hz)
   cfg.actions["joint_pos"] = filtered(cfg.actions["joint_pos"], alpha=ACTION_ALPHA)
@@ -121,4 +134,20 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False) -> Mana
     func=crawl_rewards.flat_feet, weight=0.3,
     params={"sensor_name": feet_sensor, "std": 0.2,
             "asset_cfg": SceneEntityCfg("robot", body_names=("left_foot", "right_foot"))})
+
+  if slow:
+    # -- r20: slow clock, no flicks, balance by shifting the hips
+    freq = {"freq": SLOW_GAIT_FREQ}
+    for group in ("actor", "critic"):
+      cfg.observations[group].terms["gait_clock"].params = dict(freq)
+    cfg.rewards["gait_contact"].params.update(freq)
+    cfg.rewards["step_cycle"].params.update(freq)
+    # each foot stands ~0.94 s per 1.25 s cycle
+    cfg.rewards["stance_too_long"].params["max_time"] = 1.6
+    cfg.rewards["com_over_support"] = RewardTermCfg(
+      func=crawl_rewards.com_over_support, weight=2.0,
+      params={"sensor_name": feet_sensor, "command_name": "twist", "std": 0.015,
+              "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
+    cfg.rewards["joint_speed_excess"] = RewardTermCfg(
+      func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
   return cfg

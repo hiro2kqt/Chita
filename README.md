@@ -109,6 +109,14 @@ moved out of this repo.
   every foot must make one per gait cycle (`step_cycle`); legs held near the SPIDER
   pose while the lean command is near level (`level_pose`); small bonus for main
   feet flat on the ground (`flat_feet`).
+- Since r17: joint targets pass a first-order low-pass filter (`tasks/actions.py`);
+  `step_cycle` also charges extra landings of a foot within a cycle.
+- `Mjlab-Biped-Flat-Tripod`: walk on the two main legs, rear leg held up as a tail,
+  from a two-leg keyframe that stands in sim and survives a side push.
+- `Mjlab-Lean-Slow-Flat-Tripod` (r20): 0.8 Hz gait clock, commands about half,
+  joint speeds above 3 rad/s cost, and a reward for keeping the CoM over the two
+  stance feet while one foot is up (balance by shifting the hips, not by flicks).
+  `eval_lean.py --speed-scale 0.5` for it.
 
 ### 0.1.0 (2026-12-10)
 

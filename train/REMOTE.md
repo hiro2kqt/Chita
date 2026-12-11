@@ -140,3 +140,12 @@ uv run train Mjlab-Lean-Flat-Tripod-Finetune --env.scene.num-envs 4096 \
 
 `eval_lean.py` also prints a gait table (level body): per-foot ground time,
 step rate, stance slip and heading twist.
+
+## Slow lean crawl (r20)
+
+```bash
+uv run train Mjlab-Lean-Slow-Flat-Tripod --env.scene.num-envs 4096 --agent.max-iterations 4000 \
+  --agent.run-name r20 2>&1 | tee train_r20.log
+uv run python scripts/eval_lean.py --task Mjlab-Lean-Slow-Flat-Tripod --speed-scale 0.5 \
+  --checkpoint <run>/model_N.pt --video-only --tour level
+```

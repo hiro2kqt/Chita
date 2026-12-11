@@ -81,14 +81,14 @@ SWING_FRAC = 0.25         # each leg airborne for 25% of the cycle (0.2 s)
 LEG_OFFSETS = (0.0, 2.0 / 3.0, 1.0 / 3.0)  # left, right, rear: left, rear, right
 
 
-def _phase(env: ManagerBasedRlEnv) -> torch.Tensor:
+def _phase(env: ManagerBasedRlEnv, freq: float = GAIT_FREQ) -> torch.Tensor:
   t = env.episode_length_buf.float() * env.step_dt
-  return torch.remainder(t * GAIT_FREQ, 1.0)
+  return torch.remainder(t * freq, 1.0)
 
 
-def gait_clock(env: ManagerBasedRlEnv) -> torch.Tensor:
+def gait_clock(env: ManagerBasedRlEnv, freq: float = GAIT_FREQ) -> torch.Tensor:
   """Observation: [sin, cos] of the gait phase."""
-  p = 2.0 * torch.pi * _phase(env)
+  p = 2.0 * torch.pi * _phase(env, freq)
   return torch.stack((torch.sin(p), torch.cos(p)), dim=1)
 
 
@@ -144,7 +144,7 @@ def yaw_progress(env: ManagerBasedRlEnv, command_name: str, min_command: float =
 
 # -- freer posture, smooth body (v6) -----------------------------------------
 def swing_slots(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
-                command_threshold: float = 0.03) -> torch.Tensor:
+                command_threshold: float = 0.03, freq: float = GAIT_FREQ) -> torch.Tensor:
   """Rhythm without a fixed leg order, in {0, 1}.
 
   The clock has three swing windows per cycle (same timing as gait_contact).
@@ -153,7 +153,7 @@ def swing_slots(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
   """
   sensor: ContactSensor = env.scene[sensor_name]
   n_air = (sensor.data.found == 0).sum(dim=1)
-  slot_phase = torch.remainder(_phase(env) * len(LEG_OFFSETS), 1.0)  # [B], 3 slots per cycle
+  slot_phase = torch.remainder(_phase(env, freq) * len(LEG_OFFSETS), 1.0)  # [B], 3 slots per cycle
   in_window = slot_phase < SWING_FRAC * len(LEG_OFFSETS)
   moving = _moving(env, command_name, command_threshold)
   want = (in_window & moving).long()
@@ -253,7 +253,8 @@ class step_cycle:
   def __call__(self, env: ManagerBasedRlEnv, sensor_name: str, height_sensor_name: str,
                command_name: str, min_height: float = 0.010,
                command_threshold: float = 0.03, feet: tuple[int, ...] | None = None,
-               scuff_cost: float = 0.5, extra_cost: float = 0.5) -> torch.Tensor:
+               scuff_cost: float = 0.5, extra_cost: float = 0.5,
+               freq: float = GAIT_FREQ) -> torch.Tensor:
     sensor: ContactSensor = env.scene[sensor_name]
     heights = env.scene[height_sensor_name].data.heights                # [B, F]
     in_air = sensor.data.found == 0
@@ -270,7 +271,7 @@ class step_cycle:
     self.done |= valid
     self.peak = torch.where(landed, torch.zeros_like(self.peak), self.peak)
 
-    phase = _phase(env)
+    phase = _phase(env, freq)
     wrapped = phase < self.prev_phase                                   # new cycle
     self.prev_phase = phase
     moving = _moving(env, command_name, command_threshold)
@@ -326,7 +327,7 @@ BIPED_SWING = 0.35  # each main foot swings 35% of the cycle; double support bet
 
 
 def biped_gait(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
-               command_threshold: float = 0.03) -> torch.Tensor:
+               command_threshold: float = 0.03, freq: float = GAIT_FREQ) -> torch.Tensor:
   """Main feet (sensor columns 0, 1) match an alternating clock, in [0, 1].
 
   Same clock as gait_clock: left swings in phase [0, 0.35), right in
@@ -334,7 +335,7 @@ def biped_gait(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
   """
   sensor: ContactSensor = env.scene[sensor_name]
   contact = sensor.data.found[:, :2] > 0
-  phase = _phase(env)
+  phase = _phase(env, freq)
   swing = torch.stack((phase < BIPED_SWING, (phase >= 0.5) & (phase < 0.5 + BIPED_SWING)), dim=1)
   swing = swing & _moving(env, command_name, command_threshold)[:, None]
   return (contact != swing).float().mean(dim=1)
@@ -358,3 +359,44 @@ def base_height(env: ManagerBasedRlEnv, target: float, std: float,
   asset: Entity = env.scene[asset_cfg.name]
   z = asset.data.root_link_pos_w[:, 2]
   return torch.exp(-torch.square(z - target) / std**2)
+
+
+
+# -- slow, balanced crawl: shift the hips over the stance feet (r20) ----------
+def com_over_support(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
+                     std: float = 0.015, command_threshold: float = 0.03,
+                     asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """While exactly one foot is up: exp(-d^2 / std^2), d = horizontal distance
+  of the whole-body CoM from the segment joining the two feet on the ground.
+
+  With one foot up the tripod stands on a line (two plates, or a plate and the
+  rear tip), so balance means the hips moved over that line before the lift.
+  0 when no foot or two feet are up; moving commands only. r19 instead flicked
+  one foot up and down in under 0.2 s and kept the trunk still.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  sensor: ContactSensor = env.scene[sensor_name]
+  down = sensor.data.found > 0                                          # [B, 3]
+  one_up = down.sum(dim=1) == 2
+  feet = asset.data.site_pos_w[:, asset_cfg.site_ids, :2]               # [B, 3, 2]
+  # the two feet on the ground, in order
+  idx = torch.argsort((~down).float(), dim=1, stable=True)[:, :2]        # down first
+  a = torch.gather(feet, 1, idx[:, :1, None].expand(-1, 1, 2)).squeeze(1)
+  b = torch.gather(feet, 1, idx[:, 1:2, None].expand(-1, 1, 2)).squeeze(1)
+  com = asset.data.data.subtree_com[:, asset.indexing.root_body_id, :2]
+  ab = b - a
+  t = (torch.sum((com - a) * ab, dim=1) / torch.sum(ab * ab, dim=1).clamp(min=1e-6)).clamp(0.0, 1.0)
+  d = torch.norm(com - (a + t[:, None] * ab), dim=1)
+  r = torch.exp(-torch.square(d) / std**2)
+  return r * one_up.float() * _moving(env, command_name, command_threshold).float()
+
+
+def joint_speed_excess(env: ManagerBasedRlEnv, limit: float = 3.0,
+                       asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """Sum over joints of (|qdot| - limit)^2 above limit (rad/s): no flicks.
+
+  HD-1910 tops out near 6.5 rad/s; 3 rad/s is a deliberate step.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  excess = (asset.data.joint_vel.abs() - limit).clamp(min=0.0)
+  return torch.sum(torch.square(excess), dim=1)

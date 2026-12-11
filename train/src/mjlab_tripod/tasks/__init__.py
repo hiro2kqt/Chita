@@ -59,3 +59,12 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# r20: slow lean crawl (0.8 Hz clock, slower commands, no flicks, hips over the stance feet).
+register_mjlab_task(
+  task_id="Mjlab-Lean-Slow-Flat-Tripod",
+  env_cfg=tripod_lean_flat_env_cfg(slow=True),
+  play_env_cfg=tripod_lean_flat_env_cfg(play=True, slow=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02),
+  runner_cls=VelocityOnPolicyRunner,
+)

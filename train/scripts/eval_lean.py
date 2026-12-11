@@ -70,8 +70,17 @@ def main():
   ap.add_argument("--video-only", action="store_true", help="only the tour, one robot")
   ap.add_argument("--tour", choices=("short", "full", "level"), default="short",
                   help="short: ~1 min highlights; full: every walk x 17 leans, ~6 min; level: every walk, body level")
+  ap.add_argument("--speed-scale", type=float, default=1.0,
+                  help="scale every walk/tour command (0.5 for Mjlab-Lean-Slow-Flat-Tripod)")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
   args = ap.parse_args()
+  if args.speed_scale != 1.0:
+    k = args.speed_scale
+    WALKS[:] = [(n.split(" ")[0] + (" " + n.split(" ")[1] if n.split(" ")[0] == "turn" else "")
+                 + (f" {abs(vx or vy or wz) * k:.2f}" if (vx or vy or wz) else ""), vx * k, vy * k, wz * k)
+                for n, vx, vy, wz in WALKS]
+    for tour in (TOUR, TOUR_FULL, TOUR_LEVEL):
+      tour[:] = [(sec, vx * k, vy * k, wz * k, t, d) for sec, vx, vy, wz, t, d in tour]
 
   combos = [(w, l) for w in range(len(WALKS)) for l in range(len(LEANS))]
   args.video |= args.video_only

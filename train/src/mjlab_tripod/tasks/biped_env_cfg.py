@@ -34,6 +34,7 @@ from mjlab_tripod.tasks.actions import filtered
 from mjlab_tripod.tasks.crawl_env_cfg import tripod_crawl_flat_env_cfg
 
 STEPS_PER_ITER = 24
+GAIT_FREQ = 0.8  # Hz: each foot ~0.44 s to swing
 ACTION_ALPHA = 0.5  # joint target low-pass, cutoff ~5.5 Hz at 50 Hz (r17: 0.3)
 TRUNK_HEIGHT = 0.173  # m, trunk_base origin in the two-leg keyframe
 MIN_HEIGHT = 0.12     # m, below this the robot is back on three legs: reset
@@ -104,6 +105,16 @@ def tripod_biped_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["stance_too_long"] = RewardTermCfg(
     func=crawl_rewards.stance_too_long, weight=-2.0,
     params={"sensor_name": feet, "max_time": 1.0, "max_over": 2.0, **cmd})
+
+  # -- slow clock and no flicks, as the slow lean task (r20)
+  freq = {"freq": GAIT_FREQ}
+  for group in ("actor", "critic"):
+    cfg.observations[group].terms["gait_clock"].params = dict(freq)
+  cfg.rewards["gait_contact"].params.update(freq)
+  cfg.rewards["step_cycle"].params.update(freq)
+  cfg.rewards["stance_too_long"].params["max_time"] = 1.6
+  cfg.rewards["joint_speed_excess"] = RewardTermCfg(
+    func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
 
   # -- terminations: back on three legs, or tipped
   cfg.terminations["too_low"] = TerminationTermCfg(
