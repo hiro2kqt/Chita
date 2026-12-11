@@ -181,7 +181,14 @@ def record_tour(env, venv, policy, term, dev, mp4, seconds=5.0):
   probe = Probe(env, env.num_envs, dev)
   frames, t_now = [], 0.0
   total = seconds * len(COMBOS)
+  import math
+  from mjlab_tripod.tasks.reach import _OUT
   for f, d in COMBOS:
+    # look at the named foot from outside it: camera on that side of the robot
+    ox, oy = _OUT[FEET[f]]
+    az = math.degrees(math.atan2(oy, ox)) + 180.0 + math.degrees(env.scene["robot"].data.heading_w[0].item())
+    if getattr(env, "_offline_renderer", None) is not None:
+      env._offline_renderer._cam.azimuth = az
     for _ in range(int(seconds / env.step_dt)):
       term.set(f, d)
       with torch.no_grad():
