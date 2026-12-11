@@ -80,6 +80,10 @@ moved out of this repo.
   roll/pitch rate -0.2 and new roll/pitch angular-acceleration penalty, looser
   posture (pose 0.2, walking std 0.5/0.8). `eval_policy.py` reports tilt and
   body jerk.
+- vast_v6 runs (64-robot eval): fine-tune from v5 turns in place left 78% / right
+  20%, smoother body than v5; fine-tune from v4 is symmetric but weak (~20% both
+  ways); training v6 from scratch plateaued with frequent falls. Arcs ~105% in
+  all. Checkpoint `train/policies/crawl_v6_model_3197.pt`.
 
 ### 0.1.0 (2026-12-10)
 
