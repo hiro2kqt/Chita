@@ -23,7 +23,7 @@ WALK_TERMS = ("track_linear_velocity", "track_angular_velocity", "yaw_progress",
               "gait_contact", "air_time", "foot_swing_height", "foot_clearance", "foot_slip")
 
 
-def tripod_reach_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_reach_flat_env_cfg(play: bool = False, finetune: bool = False) -> ManagerBasedRlEnvCfg:
   cfg = tripod_crawl_flat_env_cfg(play=play)
 
   # -- commands: no walking; the reach command
@@ -53,7 +53,11 @@ def tripod_reach_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["reach"] = RewardTermCfg(
     func=reach.reach_cycle, weight=1.0,
     params={"sensor_name": feet, "command_name": "reach",
-            "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
+            "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True),
+            # r28: shift pays 3x, and a lift pays from 7 cm short of the line,
+            # tightening to 2 cm over 1500 iterations
+            "w_shift": 3.0, "hold_within_start": 0.07, "hold_within": 0.02,
+            "hold_ramp_steps": (0, 1500 * 24) if not play else (0, 1)})
   # r27: no pose pull. Shifting the hips 5-6 cm over two planted feet and reaching
   # the third far out is exactly a large departure from the SPIDER pose.
   cfg.rewards.pop("pose", None)

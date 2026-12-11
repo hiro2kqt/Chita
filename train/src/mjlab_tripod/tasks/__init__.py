@@ -80,3 +80,11 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.025),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+register_mjlab_task(
+  task_id="Mjlab-Reach-Flat-Tripod-Finetune",
+  env_cfg=tripod_reach_flat_env_cfg(finetune=True),
+  play_env_cfg=tripod_reach_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.025),
+  runner_cls=VelocityOnPolicyRunner,
+)

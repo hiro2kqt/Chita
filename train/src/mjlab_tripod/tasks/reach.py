@@ -112,7 +112,10 @@ class reach_cycle:
                                    band = 1 inside [0, band_hi], outside half a linear
                                    falloff (zero at `far`) and half an exp (std)
     hold   w_hold * (0.5 + 0.5 band(s))   while F is >= min_lift up, both S are down
-                                   and the CoM is within hold_within of the line
+                                   and the CoM is within `within` of the line; `within`
+                                   ramps hold_within_start -> hold_within over
+                                   hold_ramp_steps (env steps; r27 stalled 29 mm short
+                                   with a fixed 20 mm and never lifted)
     reach  w_reach * clip(p/reach_air_max)   while F is up, p = progress of F along the
                                    commanded direction since lift-off
     land   w_land * clip(p, 0, land_max) / land_scale   when F lands after >= min_hold s up
@@ -141,7 +144,9 @@ class reach_cycle:
   def __call__(self, env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
                asset_cfg: SceneEntityCfg,
                band_hi: float = 0.010, std: float = 0.010, far: float = 0.08,
-               hold_within: float = 0.02, min_lift: float = 0.010, min_hold: float = 1.0,
+               hold_within: float = 0.02, hold_within_start: float = 0.02,
+               hold_ramp_steps: tuple[int, int] = (0, 1),
+               min_lift: float = 0.010, min_hold: float = 1.0,
                reach_air_max: float = 0.08, land_max: float = 0.12, land_scale: float = 0.05,
                w_shift: float = 1.0, w_hold: float = 2.0, w_reach: float = 1.0, w_land: float = 5.0,
                w_early: float = 0.0, w_wrong: float = -1.0, w_slip: float = -20.0) -> torch.Tensor:
@@ -189,7 +194,10 @@ class reach_cycle:
     shift = w_shift * band * s_down.float()
     # the foot >= 1 cm up, both stance feet down, CoM within hold_within of the
     # line (r26 lifted the right foot 7-8 cm short of it, by tipping)
-    hold_ok = f_high & s_down & (out <= hold_within)
+    r0, r1 = hold_ramp_steps
+    k = min(1.0, max(0.0, (env.common_step_counter - r0) / max(1, r1 - r0)))
+    within = hold_within_start + k * (hold_within - hold_within_start)
+    hold_ok = f_high & s_down & (out <= within)
     hold = w_hold * (0.5 + 0.5 * band) * hold_ok.float()
     self.peak = torch.where(f_up, torch.maximum(self.peak, heights[ar, f]), self.peak)
     reach = w_reach * (p / reach_air_max).clamp(0.0, 1.0) * f_up.float()
@@ -215,4 +223,5 @@ class reach_cycle:
                  ("early", early), ("wrong", wrong), ("slip", slip)):
       log[f"Metrics/reach_{k}"] = v.mean()
     log["Metrics/reach_shift_mm"] = 1000.0 * s.mean()
+    log["Metrics/reach_hold_within_mm"] = torch.tensor(1000.0 * within)
     return shift + hold + reach + land + early + wrong + slip
