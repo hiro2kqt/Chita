@@ -123,6 +123,15 @@ moved out of this repo.
   shifts its hips until the CoM is on or just past the line of the other two feet,
   lifts the named foot, holds it, reaches it left / right / out and lands it; the
   farther the landing the more it earns. All three legs trained.
+- Reach r25-r32: the robot never lifted a main foot. Static analysis (`scripts/foot_poses.py`):
+  with the sphere rear tip, lifting a main foot leaves a sliver of support (CoM margin
+  <= 7 mm, less than servo sag). Experiment model `robots/tripod/experiments/t_foot`: rear
+  T bar (70 x 12 mm) on an extra yaw servo with a passive roll hinge: margin 14-25 mm
+  for every foot. `scripts/reach_keyframes.py` computes planted-feet key poses and plays
+  them on the servos (3 cm lift: no fall; 5-7 cm: CoM leaves the support).
+- `Mjlab-Imitate-Reach-Flat-Tripod` (r33, t_foot): follow those key poses. Rear foot
+  lifts on cue 93-94%; left / right feet ~20% in their outward direction, ~0% inward;
+  0 falls. Checkpoint `train/policies/r33_it3999.pt`.
 
 ### 0.1.0 (2026-12-10)
 

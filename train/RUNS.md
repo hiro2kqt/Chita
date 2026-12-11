@@ -46,4 +46,4 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r31 | - | reach | scratch | ~1400 (stopped) | same rewards as r30, from scratch: same as r30, shift -12 mm, no lifts. Static analysis: lifting a main foot leaves a sliver of support (plate + rear sphere tip, CoM margin <= 7 mm), less than servo sag |
 | r18 | - | biped | scratch | 4000 (on hold) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
 | r32 | - | reach, t_foot model | scratch | ~2800 (stopped) | r30 rewards on the t_foot model: shift -24 -> -10 mm by 1000, then flat; one posture for every command, no lifts in eval |
-| r33 | - | imitate reach, t_foot model | scratch | 4000 | Mjlab-Imitate-Reach-Flat-Tripod: follow the 3 cm key-pose references (scripts/reach_keyframes.py, played on the servos without a fall); 6 pairs (3 feet x ccw/cw) |
+| r33 | - | imitate reach, t_foot model | scratch | 4000 | follow the 3 cm key-pose references; 6 pairs. Joint error 0.02-0.035 rad, 0 falls; rear foot up when it should be 93-94%; left ccw 19%, right cw 20%, the other main-foot directions 1-3%. Plateau from ~1500. `policies/r33_it3999.pt` |
