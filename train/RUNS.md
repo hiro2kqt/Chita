@@ -41,5 +41,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r26 | - | reach | scratch | ~550 (stopped) | r25 + no early-landing cost, micro_hop -0.5, hold floor, entropy 0.025: lifted the right foot 7-8 cm short of the line (tipping); shift ~-20 mm in training |
 | r27 | - | reach | scratch | ~900 (stopped) | reward review: no pose pull, lift from 1 cm, hold only within 2 cm of the line, linear far shift term, hip-relative directions: shifted 58 -> 29 mm short, same for every command, then flat; never lifted |
 | r28 | - | reach (finetune) | r27 @1000 | +350 (stopped) | shift x3, hold threshold 7 -> 2 cm: shift -29 -> -3 mm, but by standing the CoM on the rear foot (on both main-foot lines at once), rear leg as a post |
-| r29 | - | reach (finetune) | r27 @1000 | +2000 | r28 + the CoM must be over the middle half of the two stance feet |
-| r18 | - | biped | scratch | 4000 (queued: starts when r29 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r29 | - | reach (finetune) | r27 @1000 | +400 (stopped) | r28 + CoM over the middle half of the stance feet: drew the main feet together so both main-foot lines coincided; no lifts |
+| r30 | - | reach (finetune) | r27 @1000 | +2000 | r29 + shift/hold scale with the lifted foot's distance from the stance line (full at 12 cm; hold needs >= 6 cm) |
+| r18 | - | biped | scratch | 4000 (queued: starts when r30 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |

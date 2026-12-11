@@ -116,7 +116,8 @@ class reach_cycle:
   Per step, with F the commanded foot and S the two others:
     shift  w_shift * band(s)       s = signed CoM distance from line S (m), plus
                                    how far the CoM's projection is outside the middle
-                                   (mid_lo .. 1 - mid_lo) of the segment S,
+                                   (mid_lo .. 1 - mid_lo) of the segment S; band scales
+                                   with how far F is from line S (full at wide_full),
                                    band = 1 inside [0, band_hi], outside half a linear
                                    falloff (zero at `far`) and half an exp (std)
     hold   w_hold * (0.5 + 0.5 band(s))   while F is >= min_lift up, both S are down
@@ -155,6 +156,7 @@ class reach_cycle:
                hold_within: float = 0.02, hold_within_start: float = 0.02,
                hold_ramp_steps: tuple[int, int] = (0, 1),
                min_lift: float = 0.010, min_hold: float = 1.0, mid_lo: float = 0.25,
+               wide_full: float = 0.12,
                reach_air_max: float = 0.08, land_max: float = 0.12, land_scale: float = 0.05,
                w_shift: float = 1.0, w_hold: float = 2.0, w_reach: float = 1.0, w_land: float = 5.0,
                w_early: float = 0.0, w_wrong: float = -1.0, w_slip: float = -20.0) -> torch.Tensor:
@@ -185,9 +187,15 @@ class reach_cycle:
     seg = torch.norm(b - a, dim=1)
     off_mid = (torch.clamp(mid_lo - t, min=0.0) + torch.clamp(t - (1.0 - mid_lo), min=0.0)) * seg
     out = torch.clamp(-s, min=0.0) + torch.clamp(s - band_hi, min=0.0) + off_mid
+    # The lifted foot must stay well off the stance line (a wide tripod): r29
+    # drew both main feet together, so the two main-foot lines nearly coincided
+    # and one CoM spot served both commands. SPIDER puts each foot ~17 cm off.
+    ab_n = torch.stack((-(b - a)[:, 1], (b - a)[:, 0]), dim=1) / seg.clamp(min=1e-6)[:, None]
+    lift_off_line = torch.abs(torch.sum((pf - a) * ab_n, dim=1))
+    wide = (lift_off_line / wide_full).clamp(0.0, 1.0)
     # linear far part + fine part: the SPIDER stance starts 5-6 cm short of the
     # line, where an exp term is flat (r25-r26 shifted only 1-3 cm)
-    band = 0.5 * (1.0 - out / far).clamp(0.0, 1.0) + 0.5 * torch.exp(-torch.square(out) / std**2)
+    band = wide * (0.5 * (1.0 - out / far).clamp(0.0, 1.0) + 0.5 * torch.exp(-torch.square(out) / std**2))
 
     heights = env.scene["foot_height_scan"].data.heights               # [B, 3]
     f_up = ~down[ar, f]
@@ -211,7 +219,7 @@ class reach_cycle:
     r0, r1 = hold_ramp_steps
     k = min(1.0, max(0.0, (env.common_step_counter - r0) / max(1, r1 - r0)))
     within = hold_within_start + k * (hold_within - hold_within_start)
-    hold_ok = f_high & s_down & (out <= within)
+    hold_ok = f_high & s_down & (out <= within) & (lift_off_line >= 0.5 * wide_full)
     hold = w_hold * (0.5 + 0.5 * band) * hold_ok.float()
     self.peak = torch.where(f_up, torch.maximum(self.peak, heights[ar, f]), self.peak)
     reach = w_reach * (p / reach_air_max).clamp(0.0, 1.0) * f_up.float()
@@ -238,5 +246,6 @@ class reach_cycle:
       log[f"Metrics/reach_{k}"] = v.mean()
     log["Metrics/reach_shift_mm"] = 1000.0 * s.mean()
     log["Metrics/reach_off_mid_mm"] = 1000.0 * off_mid.mean()
+    log["Metrics/reach_lift_off_line_mm"] = 1000.0 * lift_off_line.mean()
     log["Metrics/reach_hold_within_mm"] = torch.tensor(1000.0 * within)
     return shift + hold + reach + land + early + wrong + slip
