@@ -117,6 +117,12 @@ moved out of this repo.
   joint speeds above 3 rad/s cost, and a reward for keeping the CoM over the two
   stance feet while one foot is up (balance by shifting the hips, not by flicks).
   `eval_lean.py --speed-scale 0.5` for it.
+- r19-r24 (slow lean crawl variants): the robot either stood still, hovered a foot to
+  farm a balance term, or slid its main feet with 20-30 ms bounces; see `train/RUNS.md`.
+- `Mjlab-Reach-Flat-Tripod` (r25): no walking. Per command (foot, direction) the robot
+  shifts its hips until the CoM is on or just past the line of the other two feet,
+  lifts the named foot, holds it, reaches it left / right / out and lands it; the
+  farther the landing the more it earns. All three legs trained.
 
 ### 0.1.0 (2026-12-10)
 

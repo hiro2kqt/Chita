@@ -149,3 +149,10 @@ uv run train Mjlab-Lean-Slow-Flat-Tripod --env.scene.num-envs 4096 --agent.max-i
 uv run python scripts/eval_lean.py --task Mjlab-Lean-Slow-Flat-Tripod --speed-scale 0.5 \
   --checkpoint <run>/model_N.pt --video-only --tour level
 ```
+
+## Reach (r25)
+
+```bash
+uv run train Mjlab-Reach-Flat-Tripod --env.scene.num-envs 4096 --agent.max-iterations 4000 \
+  --agent.run-name r25 2>&1 | tee train_r25.log
+```

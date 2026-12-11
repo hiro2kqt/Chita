@@ -68,3 +68,14 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# Balance on two feet by shifting the hips, reach the third foot out (reach.py).
+from .reach_env_cfg import tripod_reach_flat_env_cfg  # noqa: E402
+
+register_mjlab_task(
+  task_id="Mjlab-Reach-Flat-Tripod",
+  env_cfg=tripod_reach_flat_env_cfg(),
+  play_env_cfg=tripod_reach_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02),
+  runner_cls=VelocityOnPolicyRunner,
+)
