@@ -34,5 +34,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r19 | - | lean | scratch | ~1300 (stopped) | r17 with scuff / extra-step costs 0.5, filter alpha 0.5: walks ~0.11 m/s pushing with the rear leg, main feet slide; single-foot flicks under 0.2 s |
 | r20 | - | lean slow | scratch | ~650 (stopped) | Mjlab-Lean-Slow-Flat-Tripod: 0.8 Hz clock, commands ~half, joint speed cost, CoM over the stance feet: stood still (tracking std 0.075 paid 53% for standing at 0.06 m/s) |
 | r21 | - | lean slow | scratch | ~400 (stopped) | r20 + tracking std 0.03 m/s and 0.15 rad/s, progress weight 3: moved, but by 300 held the rear foot up for good to collect com_over_support |
-| r22 | - | lean slow | scratch | 4000 | r21 + com_over_support only while the lifted foot has been up < 0.5 s |
-| r18 | - | biped | scratch | 4000 (queued: starts when r22 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r22 | - | lean slow | scratch | ~1250 (stopped) | r21 + com_over_support only during a step: walks 83-87%, no falls, slow joints; main feet only pop up for 20-30 ms (bouncing) |
+| r23 | - | lean slow | scratch | 4000 | r22 + micro_hop (landing after < 0.15 s in the air costs 2), trunk vertical speed cost x2 |
+| r18 | - | biped | scratch | 4000 (queued: starts when r23 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |

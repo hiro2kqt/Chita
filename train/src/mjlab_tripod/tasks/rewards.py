@@ -403,3 +403,15 @@ def joint_speed_excess(env: ManagerBasedRlEnv, limit: float = 3.0,
   asset: Entity = env.scene[asset_cfg.name]
   excess = (asset.data.joint_vel.abs() - limit).clamp(min=0.0)
   return torch.sum(torch.square(excess), dim=1)
+
+
+def micro_hop(env: ManagerBasedRlEnv, sensor_name: str, min_air: float = 0.15) -> torch.Tensor:
+  """Count of feet landing after less than min_air (s) in the air.
+
+  r22 popped its main feet off the ground for 20-30 ms at a time (every lift
+  under 0.1 s): a bounce, not a step. A real step at the 0.8 Hz clock takes ~0.3 s.
+  """
+  sensor: ContactSensor = env.scene[sensor_name]
+  landed = sensor.compute_first_contact(dt=env.step_dt)
+  short = sensor.data.last_air_time < min_air
+  return (landed & short).float().sum(dim=1)

@@ -153,6 +153,11 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False,
       func=crawl_rewards.com_over_support, weight=2.0,
       params={"sensor_name": feet_sensor, "command_name": "twist", "std": 0.015,
               "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
+    # r23: no bouncing. Feet that land after < 0.15 s in the air, and trunk
+    # vertical speed (x2), cost more (r22 popped its main feet up for 20-30 ms).
+    cfg.rewards["micro_hop"] = RewardTermCfg(
+      func=crawl_rewards.micro_hop, weight=-2.0, params={"sensor_name": feet_sensor, "min_air": 0.15})
+    cfg.rewards["base_vertical_vel"].weight = -10.0
     cfg.rewards["joint_speed_excess"] = RewardTermCfg(
       func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
   return cfg
