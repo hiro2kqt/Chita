@@ -54,20 +54,17 @@ def tripod_reach_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     func=reach.reach_cycle, weight=1.0,
     params={"sensor_name": feet, "command_name": "reach",
             "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
-  # The pose pull would pick its tight "standing" widths (zero twist): loose everywhere.
-  hips = r".*_hip_(yaw|roll)"
-  legs = r".*_(hip_pitch|knee|ankle_pitch)"
-  for mode in ("std_standing", "std_walking", "std_running"):
-    cfg.rewards["pose"].params[mode] = {hips: 0.5, legs: 0.8}
-  cfg.rewards["pose"].weight = 0.1
-  cfg.rewards["base_vertical_vel"].weight = -10.0
+  # r27: no pose pull. Shifting the hips 5-6 cm over two planted feet and reaching
+  # the third far out is exactly a large departure from the SPIDER pose.
+  cfg.rewards.pop("pose", None)
+  cfg.rewards["base_vertical_vel"].weight = -5.0  # r25-r26: -10; the shift lowers the trunk a little
   # -2 in r25 with an early-landing cost: every try to lift cost more than standing.
   cfg.rewards["micro_hop"] = RewardTermCfg(
     func=crawl_rewards.micro_hop, weight=-0.5, params={"sensor_name": feet, "min_air": 0.15})
   cfg.rewards["joint_speed_excess"] = RewardTermCfg(
     func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
   cfg.rewards["yaw_rate_error"] = RewardTermCfg(
-    func=crawl_rewards.yaw_rate_error, weight=-1.0, params={"command_name": "twist"})
+    func=crawl_rewards.yaw_rate_error, weight=-0.3, params={"command_name": "twist"})  # r26: -1
   cfg.rewards["flat_feet"] = RewardTermCfg(
     func=crawl_rewards.flat_feet, weight=0.3,
     params={"sensor_name": feet, "std": 0.2,

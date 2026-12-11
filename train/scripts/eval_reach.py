@@ -40,6 +40,7 @@ class Probe:
   def __init__(self, env, n, dev):
     self.robot = env.scene["robot"]
     self.sensor = env.scene["feet_ground_contact"]
+    self.heights = env.scene["foot_height_scan"]
     self.term = env.command_manager.get_term("reach")
     self.sites = [self.robot.site_names.index(s) for s in SOLE_SITES]
     self.others = torch.tensor(OTHERS, device=dev)
@@ -61,6 +62,7 @@ class Probe:
     a, b, pf = soles[ar, o[:, 0]], soles[ar, o[:, 1]], soles[ar, f]
     shift = _signed_shift(com, a, b, pf)
     f_up = ~down[ar, f]
+    high = self.heights.data.heights[ar, f] >= 0.010
     s_down = down[ar, o[:, 0]] & down[ar, o[:, 1]]
     yaw = r.data.heading_w
     c, sn = torch.cos(yaw), torch.sin(yaw)
@@ -74,7 +76,7 @@ class Probe:
     air_now = self.air.clone()
     self.air = torch.where(landed, torch.zeros_like(self.air), self.air)
     self.prev_up = f_up
-    return dict(shift=shift, hold=f_up & s_down, landed_ok=ok, reach=p, air=air_now, f_up=f_up)
+    return dict(shift=shift, hold=f_up & high & s_down, landed_ok=ok, reach=p, air=air_now, f_up=f_up)
 
 
 def main():
@@ -143,7 +145,7 @@ def main():
 
   lines = [f"# Reach eval {args.checkpoint.parent.name}/{stem}", "",
            f"{args.robots} robots per command, {SECONDS:.0f} s each; fallen robots excluded.",
-           "hold: share of time with the named foot up and the other two down. shift: CoM past the "
+           "hold: share of time with the named foot >= 1 cm up and the other two down. shift: CoM past the "
            "line of the two stance feet (mm, + = toward the stance side; target 0..10), mean over "
            "the hold / over the whole run. landings: per robot, after >= 1 s up. reach: along the "
            "commanded direction at those landings (cm), mean / best.", "",

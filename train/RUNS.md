@@ -38,5 +38,6 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r23 | - | lean slow | scratch | ~600 (stopped) | r22 + micro_hop, trunk vertical speed cost x2: hovered the rear foot again (tapping it down to reset the air-time cap) |
 | r24 | - | lean slow | scratch | ~700 (stopped) | r23 with balanced_step: walks, but the main feet still slide and pop up for ~30 ms; balanced steps never happened. Walking approach dropped for now |
 | r25 | - | reach | scratch | ~450 (stopped) | Mjlab-Reach-Flat-Tripod: shift hips over two feet, lift the third, reach left / right / out. Shifted ~15 mm toward the line, never lifted; std 0.19 |
-| r26 | - | reach | scratch | 4000 | r25 + no early-landing cost, micro_hop -0.5 (was -2), half the hold pay for any supported lift, entropy 0.025 |
-| r18 | - | biped | scratch | 4000 (queued: starts when r26 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
+| r26 | - | reach | scratch | ~550 (stopped) | r25 + no early-landing cost, micro_hop -0.5, hold floor, entropy 0.025: lifted the right foot 7-8 cm short of the line (tipping); shift ~-20 mm in training |
+| r27 | - | reach | scratch | 4000 | reward review: no pose pull, lift counts from 1 cm, hold only within 2 cm of the line, linear far shift term, directions around each hip (out / ccw / cw), vertical speed -5, yaw -0.3 |
+| r18 | - | biped | scratch | 4000 (queued: starts when r27 ends) | r16 + action filter, step costs as r19, 0.8 Hz clock, joint speed cost, tracking as r21 |
