@@ -25,6 +25,14 @@ assert ROBOT_XML.exists(), f"robot model not found: {ROBOT_XML}"
 
 MOTOR = json.loads((MODEL_DIR / "actuators.json").read_text())
 
+# Joints driven by a servo: those with an <actuator> in the model XML. Experiment
+# models may add passive hinges (t_foot: the T bar's roll), which must not get one.
+import re as _re
+_XML = ROBOT_XML.read_text()
+ACTUATED_JOINTS = tuple(_re.findall(r'<position[^>]*joint="([^"]+)"', _XML))
+_ALL_JOINTS = tuple(_re.findall(r'<joint name="([^"]+)"', _XML))
+PASSIVE_JOINTS = tuple(j for j in _ALL_JOINTS if j not in ACTUATED_JOINTS)
+
 LIMBS = ("left", "right", "rear")
 FOOT_GEOMS = tuple(f"{l}_foot_collision" for l in LIMBS)
 SOLE_SITES = tuple(f"{l}_sole" for l in LIMBS)
@@ -55,8 +63,8 @@ def _keyframe(name: str) -> tuple[tuple[float, float, float], dict[str, float]]:
 SERVO_KD = 0.1
 
 ACTUATOR = DcMotorActuatorCfg(
-  # every joint except passive ones (experiment t_foot: rear_foot_roll lets the T bar lie flat)
-  target_names_expr=(r"^(?!rear_foot_roll$).*",),
+  # every joint with a servo in the XML (passive hinges excluded)
+  target_names_expr=tuple(f"^{j}$" for j in ACTUATED_JOINTS),
   stiffness=MOTOR["stiffness_kp"],
   damping=SERVO_KD,
   effort_limit=MOTOR["saturation_effort"],

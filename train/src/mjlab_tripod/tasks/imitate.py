@@ -116,7 +116,9 @@ class ImitateCommand(CommandTerm):
     self.valid = torch.tensor(valid, device=dev)
     self.T = T
     self.duration = T * env.step_dt
-    self.actuated = torch.tensor([i for i, n in enumerate(jn) if n not in cfg.passive_joints], device=dev)
+    from mjlab_tripod.robot import PASSIVE_JOINTS
+    passive = set(cfg.passive_joints) | set(PASSIVE_JOINTS)
+    self.actuated = torch.tensor([i for i, n in enumerate(jn) if n not in passive], device=dev)
     self.foot = torch.zeros(self.num_envs, dtype=torch.long, device=dev)
     self.dir = torch.zeros(self.num_envs, dtype=torch.long, device=dev)
     self.t = torch.zeros(self.num_envs, dtype=torch.long, device=dev)
@@ -169,7 +171,7 @@ class ImitateCommand(CommandTerm):
 class ImitateCommandCfg(CommandTermCfg):
   entity_name: str = "robot"
   keyframes: str = ""
-  passive_joints: tuple[str, ...] = ("rear_foot_roll",)
+  passive_joints: tuple[str, ...] = ()  # filled from the robot model (robot.PASSIVE_JOINTS)
 
   def build(self, env: ManagerBasedRlEnv) -> ImitateCommand:
     return ImitateCommand(self, env)
