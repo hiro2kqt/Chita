@@ -194,11 +194,13 @@ def path(rb, x_from, foot, stance, steps, margin_from=None, margin_to=None,
   return xs
 
 
-def keyframes(rb, dirs):
+def keyframes(rb, dirs, feet=(0, 1, 2)):
   """Segments (name, waypoints, foot), each played over a fixed time."""
   x_spider = np.concatenate([rb.q0[0:3], [1e-6, 0, 0], rb.q0[7:]])
   seq = [("stand", [x_spider], None)]
   for f, foot in enumerate(FEET):
+    if f not in feet:
+      continue
     stance = [i for i in range(3) if i != f]
     rb.set(rb.qpos(x_spider))
     m0 = rb.margin(stance)
@@ -207,10 +209,11 @@ def keyframes(rb, dirs):
     lift_pt = rb.P0[f] + np.array([0, 0, LIFT_Z])
     lift = path(rb, shift[-1], f, stance, 6, foot_from=rb.P0[f], foot_to=lift_pt)
     seq += [(f"{foot}: shift", shift, f), (f"{foot}: lift", lift, f)]
+    print(f"{foot}: shift and lift done", flush=True)
     for dname in dirs:
       dv = np.array([*direction(foot, dname), 0.0])
       best = None
-      for dist in (0.10, 0.08, 0.06, 0.04, 0.02):                          # farthest that keeps the margin
+      for dist in (0.10, 0.07, 0.04, 0.02):                                # farthest that keeps the margin
         xr = solve(rb, lift[-1], f, lift_pt + dist * dv, stance, MARGIN, x_ref=lift[-1])
         r = report(rb, xr, f, stance)
         reached = float(np.dot(np.array(r["foot_xyz"][:2]) - rb.P0[f][:2], dv[:2]))
@@ -221,6 +224,7 @@ def keyframes(rb, dirs):
         continue
       reach = path(rb, lift[-1], f, stance, 10, foot_from=lift_pt, foot_to=lift_pt + best * dv)
       place = path(rb, reach[-1], f, stance, 6, foot_from=lift_pt + best * dv, foot_to=rb.P0[f] + best * dv)
+      print(f"{foot}: reach {dname} {100 * best:.1f} cm done", flush=True)
       seq += [(f"{foot}: reach {dname} {100 * best:.1f} cm", reach, f), (f"{foot}: place {dname}", place, f),
               (f"{foot}: lift back", place[::-1][1:] + [reach[-1]], f), (f"{foot}: return", reach[::-1][1:] + [lift[-1]], f)]
     seq += [(f"{foot}: down", lift[::-1][1:] + [shift[-1]], f), (f"{foot}: unshift", shift[::-1][1:] + [x_spider], f)]
@@ -290,12 +294,13 @@ def main():
   ap.add_argument("--dirs", default="out,ccw,cw")
   ap.add_argument("--model", type=Path, default=MODEL)
   ap.add_argument("--lift", type=float, default=0.03, help="lifted foot height (m)")
+  ap.add_argument("--feet", default="left,right,rear", help="which feet (one job per foot runs faster)")
   args = ap.parse_args()
   globals()["LIFT_Z"] = args.lift
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
   rb = Robot(args.model)
-  seq = keyframes(rb, args.dirs.split(","))
+  seq = keyframes(rb, args.dirs.split(","), [FEET.index(f) for f in args.feet.split(",")])
   rows = []
   for name, xs, foot in seq:
     x = xs[-1]
@@ -304,7 +309,7 @@ def main():
                  "waypoints": [w.tolist() for w in xs],
                  **report(rb, x, foot if foot is not None else 0, stance)})
     print(f"{name:28s} margin {rows[-1]['margin_mm']:+5.1f} mm  stance err {rows[-1]['stance_err_mm']:4.1f} mm  "
-          f"tilt {rows[-1]['tilt_deg']:4.1f}  z {rows[-1]['trunk_z']:.3f}")
+          f"tilt {rows[-1]['tilt_deg']:4.1f}  z {rows[-1]['trunk_z']:.3f}", flush=True)
   joint_names = [rb.m.joint(j).name for j in range(1, rb.m.njnt)]
   (args.out / "reach_keyframes.json").write_text(json.dumps(
     {"model": str(args.model), "lift_z": args.lift, "x_layout": "base xyz (3), base rotation vector (3), joints",
