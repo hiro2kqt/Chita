@@ -140,6 +140,13 @@ moved out of this repo.
   margin ~0-6 mm). `experiments/t_foot_ankle_light` tries a 12 g micro servo.
   `scripts/reach_ilc.py` replays key poses with servo-sag compensation and reports
   real foot heights.
+- `experiments/t_foot_ankle_light_noyaw`: tail with 5 servos (12 g ankle on the T bar, no
+  bar yaw servo); scripted key poses lift all three feet 18-21 mm. r34 imitates them:
+  rear foot 93-94%, left foot outward 86%, right foot outward 11%, inward 0%; 0 falls.
+- `scripts/step_demo_cl.py`: slow crawl re-planned per step from the simulated state.
+  Modes: forward (4/9 real lifts), nominal (6/9, ~7.5 cm), tuck (tuck the foot in,
+  push the trunk, foot back out: 9/9 lifts, ~12 cm in 3 cycles, ~14 cm sideways drift).
+  Feet are numbered in the video (1 left, 2 right, 3 tail). `knee_demo.py`, `tuck_demo.py`.
 
 ### 0.1.0 (2026-12-10)
 
