@@ -72,14 +72,15 @@ def build_walk(path: Path, joint_names: list[str], dt: float):
           np.array(S))
 
 
-def find_cycle(F: np.ndarray, S: np.ndarray, first: int) -> tuple[int, int]:
-  """Sample range [a, b) of the first three consecutive steps >= first with three different swing feet."""
+def find_cycle(F: np.ndarray, S: np.ndarray, first: int, n: int = 3) -> tuple[int, int]:
+  """Sample range [a, b) of the first n consecutive steps >= first: three steps with three different
+  swing feet (n=3), or a symmetrised two-cycle block (n=6, see scripts/ref_mirror.py)."""
   steps = sorted(set(S.tolist()) - {0})
   foot = {k: int(F[(S == k) & (F < 3)][0]) for k in steps if ((S == k) & (F < 3)).any()}
   for k in steps:
-    if k >= first and all(j in foot for j in (k, k + 1, k + 2)) and (k + 3) in steps \
+    if k >= first and all(j in foot for j in range(k, k + n)) and (k + n) in steps \
         and len({foot[k], foot[k + 1], foot[k + 2]}) == 3:
-      return int(np.argmax(S == k)), int(np.argmax(S == k + 3))
+      return int(np.argmax(S == k)), int(np.argmax(S == k + n))
   raise ValueError(f"no three-step cycle from step {first}")
 
 
@@ -102,7 +103,8 @@ class WalkCommand(CommandTerm):
     self.t = torch.zeros(self.num_envs, dtype=torch.long, device=dev)
     self.loop = cfg.loop
     if self.loop:
-      self.La, self.Lb = find_cycle(F, S, cfg.loop_from_step)
+      n = int(json.loads(Path(cfg.keyframes).read_text()).get("loop_steps", 3))
+      self.La, self.Lb = find_cycle(F, S, cfg.loop_from_step, n)
       self.L = self.Lb - self.La
       self.D = self.XY[self.Lb] - self.XY[self.La]  # trunk travel per cycle
       self.D_side = torch.zeros_like(self.D)

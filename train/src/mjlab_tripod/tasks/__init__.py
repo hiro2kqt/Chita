@@ -122,6 +122,14 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r48: spin with the squared heading cost (r45's narrow heading term went flat)
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Spin-V2-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, spin=True, heading_sq=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, spin=True, heading_sq=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
   # r47: V8 + looser joint tracking
   register_mjlab_task(
     task_id="Mjlab-Imitate-Walk-V9-Flat-Tripod",
