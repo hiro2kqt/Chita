@@ -50,6 +50,9 @@ def safe_grid(pts, m, n=40):
   return g[ok]
 
 
+STANCE_W = 3000.0  # IK weight on the stance soles staying put (--stance-weight)
+
+
 def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0):
   """Pose with stance soles at P, swing sole at swing_tgt (None: planted at P), CoM xy on com_xy."""
   stance = [i for i in range(3) if i != swing]
@@ -59,7 +62,7 @@ def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0):
   def cost(x):
     pl.set(pl.qpos(x))
     S = pl.soles()
-    c = 3000 * np.sum((S[stance] - P[stance]) ** 2) + 3000 * np.sum((S[swing] - tgt) ** 2)
+    c = STANCE_W * np.sum((S[stance] - P[stance]) ** 2) + 3000 * np.sum((S[swing] - tgt) ** 2)
     for i in stance:
       c += 3000 * np.sum(pl.corners(i)[:, 2] ** 2)
     z = pl.corners(swing)[:, 2]
@@ -90,8 +93,12 @@ class Walker:
       for m in (self.pl.m, self.sim.rb.m):
         for g in ("left_foot_collision", "right_foot_collision", "rear_foot_collision"):
           i = m.geom(g).id
-          m.geom_friction[i] = [args.rubber, 0.02, 0.002]
+          m.geom_friction[i] = [args.rubber, args.torsion, 0.002]
           m.geom_condim[i] = 4
+    if args.impratio > 1:  # elliptic friction cone, stiffer friction: stance feet creep less
+      for m in (self.pl.m, self.sim.rb.m):
+        m.opt.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+        m.opt.impratio = args.impratio
     self.sim.cam.distance, self.sim.cam.elevation = 0.8, -40
     self.nom = self.pl.P0[:, :2] - self.pl.q0[0:2]   # SPIDER soles around the trunk
     self.ref = self.sim.rb.d.qpos[0:2].copy()
@@ -207,6 +214,7 @@ class Walker:
   def step(self, k):
     a, pl, sim = self.a, self.pl, self.sim
     x, P = CL.sim_xP(sim)
+    P_start = P.copy()
     com = sim.rb.d.subtree_com[1][:2].copy()
     self.ref = self.ref + np.array([a.stride / 3, 0.0])
     f, t = self.next_step(P, self.ref)
@@ -215,6 +223,8 @@ class Walker:
     stance = [i for i in range(3) if i != f]
     pts = np.vstack([out[i] for i in stance])
     mg = a.tail_margin if f == 2 and a.tail_margin > 0 else a.margin  # margin before this lift
+    if a.lift_margin is not None:  # sweep: real CoM margin required before the lift (the planner keeps --margin)
+      mg = a.lift_margin
     K.MAX_TILT = np.radians(a.tail_tilt if f == 2 else a.max_tilt)
     # the waypoint must be reachable with three feet down: else the nearest safe point that is
     for q in [W] + list(G[np.argsort(np.linalg.norm(G - W, axis=1))][1:40:5]):
@@ -228,6 +238,8 @@ class Walker:
       if hull_margin(q, pts) >= mg:
         entry = q
         break
+    if a.pre_shift >= 0:  # fixed share of the shift to W done with three feet down, the rest during the swing
+      entry = com + a.pre_shift * (W - com)
     tgt = np.array([t[0], t[1], P[f][2]])
     self.targets.append((f, tgt))
     self.plan_com += [entry, W]
@@ -239,13 +251,13 @@ class Walker:
       xc, e = ik(pl, xc, P, f, None, com + i / n * (entry - com), self.z0)
       xs.append(xc)
       err = max(err, e)
-    if np.linalg.norm(entry - com) > 1e-3:
+    if not a.overlap and np.linalg.norm(entry - com) > 1e-3:
       self.play([(f"{label}: move the CoM, three feet down", xs, f)], 0.15 * n, label)
     loads = [sim.foot_load(f)]
     self.dbg = [self.real_margin(stance)]
     deeper = entry
     for extra in ((0.004, 0.008, 0.012, 0.016, 0.02) if f == 2 else (0.004, 0.008, 0.012)):  # real CoM short of the margin (servo sag): go deeper
-      if self.dbg[-1] >= 1000 * mg:
+      if a.overlap or a.pre_shift >= 0 or self.dbg[-1] >= 1000 * mg:  # fixed pre-shift: no extra shift
         break
       Gd = safe_grid(pts, mg + extra)
       if not len(Gd):
@@ -285,13 +297,14 @@ class Walker:
     h = [max(hh)]
     x2, P2 = CL.sim_xP(sim)
     land = 1000 * np.linalg.norm(P2[f][:2] - tgt[:2])
+    slip = max(1000 * np.linalg.norm(P2[i][:2] - P_start[i][:2]) for i in stance)  # stance feet sliding
     d = sim.rb.d
     yaw = np.degrees(CL.yaw_of(x2))
     print(f"step {k + 1:2d} foot {f + 1}: load before lift {' -> '.join(f'{100 * l:.0f}%' for l in loads)}, "
-          f"real margin {' -> '.join(f'{m:.0f}' for m in self.dbg)} mm, lift {1000 * h[0]:.0f} mm, landing error {land:.0f} mm, IK CoM error {1000 * err:.1f} mm, "
+          f"real margin {' -> '.join(f'{m:.0f}' for m in self.dbg)} mm, lift {1000 * h[0]:.0f} mm, landing error {land:.0f} mm, stance slip {slip:.0f} mm, IK CoM error {1000 * err:.1f} mm, "
           f"CoM x {1000 * (d.subtree_com[1][0] - self.x0):+.0f} y {1000 * d.subtree_com[1][1]:+.0f} mm, "
           f"yaw {yaw:+.1f}, tilt {self.tilt():.1f}", flush=True)
-    return dict(load=loads[-1], lift=h[0], land=land, yaw=yaw)
+    return dict(load=loads[-1], lift=h[0], land=land, yaw=yaw, slip=slip)
 
   def run(self):
     self.x0 = self.sim.rb.d.subtree_com[1][0]
@@ -312,7 +325,8 @@ class Walker:
     lifted = sum(1 for r in log if r["lift"] > 0.008)
     print(f"summary: {self.sim.rb.d.time - t0:.0f} s walked, {len(log)} steps, {lifted} lifted >= 8 mm, CoM travelled "
           f"{1000 * (d.subtree_com[1][0] - self.x0):.0f} mm along x, y {1000 * d.subtree_com[1][1]:+.0f} mm, "
-          f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}")
+          f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}, "
+          f"stance slip mean {np.mean([r['slip'] for r in log]) if log else 0:.1f} mm")
     if self.a.export:
       import json
       m = self.pl.m
@@ -340,15 +354,27 @@ def main():
                   help="shrink every foot outline about its centre (compliant ankles) when computing margins")
   ap.add_argument("--tail-lift", type=float, default=0.0, help="tail lift height (0: --lift)")
   ap.add_argument("--swing", type=float, default=1.5, help="seconds per swing")
+  ap.add_argument("--overlap", action="store_true",
+                  help="lift at once and shift the CoM during the swing (no shift-then-lift; not statically safe)")
+  ap.add_argument("--lift-margin", type=float, default=None,
+                  help="m, CoM margin inside the two stance feet required before a lift (default: --margin)")
+  ap.add_argument("--pre-shift", type=float, default=-1.0,
+                  help="share (0-1) of the CoM shift to W done before the lift; -1: shift to the safe entry point")
   ap.add_argument("--max-tilt", type=float, default=10.0, help="deg, trunk tilt allowed (main feet)")
   ap.add_argument("--tail-tilt", type=float, default=15.0, help="deg, trunk tilt allowed when the tail steps")
   ap.add_argument("--rubber", type=float, default=1.3, help="sole friction (rubber pad); 0 keeps the model's 0.9")
+  ap.add_argument("--torsion", type=float, default=0.02, help="sole torsional friction (with --rubber)")
+  ap.add_argument("--impratio", type=float, default=1.0, help=">1: elliptic friction cone with this impratio")
+  ap.add_argument("--stance-weight", type=float, default=3000.0,
+                  help="IK weight on planted soles; equal to the CoM weight (3000) lets an unreachable CoM drag them")
   ap.add_argument("--duration", type=float, default=60.0, help="seconds of walking (sim time); 0: use --steps")
   ap.add_argument("--tries", type=int, default=2)
   ap.add_argument("--tag", default="m8")
   ap.add_argument("--export", type=Path, default=None, help="write the played poses as a walk reference (JSON)")
   ap.add_argument("--out", type=Path, default=Path("logs/tri_walk"))
   args = ap.parse_args()
+  global STANCE_W
+  STANCE_W = args.stance_weight
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
   CL.LEG_LABEL = {0: "1", 1: "2", 2: "3"}
