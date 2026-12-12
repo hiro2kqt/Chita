@@ -182,6 +182,12 @@ moved out of this repo.
   no fall), 0 and 14-16 mm fall. Stance feet slide 16-34 mm per step on average; friction
   2.0, an elliptic cone, no ILC or a 100x IK stance weight reduce it only partly.
 
+- `tri_walk.py --knee-w`: a front swing knee is pulled toward the step direction with a
+  hard limit against inward (knock-knee) or backward knees; `--hold-stance-yaw` and
+  `--foot-yaw-w` made lifts worse and stay off. Best so far: stride 80 mm, `--knee-w 0.3`,
+  lift margin 12 mm, `--speed 1.5`: 60 s, 750 mm (12.3 mm/s), no fall, drift 11 mm, no knee
+  inward; x2 falls.
+
 ### 0.1.0 (2026-12-10)
 
 First detailed tripod model.
