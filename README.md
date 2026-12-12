@@ -39,7 +39,7 @@ moved out of this repo.
 
 ## Changelog
 
-Timeline of every version, run and experiment: [timeline.html](timeline.html) (open it in a browser).
+Timeline of every version, run and experiment: [timeline/index.html](timeline/index.html) (open it in a browser).
 
 ### Unreleased
 
