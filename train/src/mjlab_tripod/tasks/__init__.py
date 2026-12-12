@@ -122,6 +122,14 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r47: V8 + looser joint tracking
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V9-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, v5=True, straight=True, heading_sq=True, loose_joints=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True, heading_sq=True, loose_joints=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
   # r46: V6 + squared heading-error cost
   register_mjlab_task(
     task_id="Mjlab-Imitate-Walk-V8-Flat-Tripod",

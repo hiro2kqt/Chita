@@ -60,6 +60,8 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r39s | - | imitate walk v4 + tail twist, ref x1.5 | scratch | 1000 (8192 envs) | r39 + tail_twist. At 1000: 0/16, 41.7 cm of 37.3, drift 11.0 cm, lifts 97/100/100 %, tail twist 0.51/0.59 rad/s (r39: 0.59/0.52, drift 9.8) |
 | r42 | - | imitate walk v6, ref x1.5 | scratch | 1000 (8192 envs) | V5 + loop heading change removed + sideways position width 3 cm. At 1000: 0/16, 44.0 cm of 37.3, drift 9.0 cm, lifts 100/100/100 %; trunk turns -30 deg over 38 s |
 | r43 | - | imitate walk v7, ref x1.5 | scratch | 1000 (8192 envs) | V6 + heading weight 3, std 0.05 rad. At 1000: drift 10.0 cm, trunk turns -30 deg: the narrow exp() term goes flat once the error is large. Every walk so far turns 20-40 deg right in 38 s (r39 -21, r40 -36, r42 -30): that is the drift |
-| r44 | - | imitate spin ccw | scratch | 1000 (8192 envs, running) | Mjlab-Imitate-Spin-Flat-Tripod: tri_walk spin 30 deg/cycle counter-clockwise reference, loop turned on by the cycle's heading change each time |
-| r45 | - | imitate spin cw | scratch | 1000 (8192 envs, running) | as r44, clockwise |
-| r46 | - | imitate walk v8, ref x1.5 | scratch | 1000 (8192 envs, running) | V6 + heading_sq -2.0: squared heading error, a pull back at any error size |
+| r44 | - | imitate spin ccw | scratch | 1000 (8192 envs) | Mjlab-Imitate-Spin-Flat-Tripod, tri_walk spin 30 deg/cycle ccw reference, rotating loop. At 1000: 0/16 falls, trunk turned +134 deg in 40 s (reference +129), lifts 98/96/100 % |
+| r45 | - | imitate spin cw | scratch | 1000 (8192 envs) | as r44, clockwise. At 1000: 0/16 falls, only -64 deg of -129 (500: -89, 800: -30), lifts 95/98/100 % |
+| r46 | - | imitate walk v8, ref x1.5 | scratch | 1000 (8192 envs) | V6 + heading_sq -2.0. At 1000: 36.3 cm, drift 6.8 cm, trunk still turns -37 deg, lifts 100/100/100 % |
+| r45b | - | imitate spin cw | r45 model_1000 | +500 (8192 envs, running) | r45 trained longer |
+| r47 | - | imitate walk v9, ref x1.5 | scratch | 1000 (8192 envs, running) | V8 + joint tracking loosened (weight 3 -> 1, std 0.2 -> 0.3): joints at ~0.05 rad error seem to lock in the turn |
