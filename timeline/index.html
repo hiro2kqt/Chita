@@ -4,81 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Octo tripod timeline</title>
-<meta name="claude:search" content="Timeline and changelog of a three-legged robot learning to walk in MuJoCo: key links at the top, checkpoint cards each with a simulation video, a side-by-side video compare, and a compact dated list of every run. Quiet portfolio style with a sticky side menu, serif headings and a white card on a warm off-white page.">
+<meta name="claude:search" content="Timeline of a three-legged robot learning to walk in MuJoCo, newest first: every experiment and version with what changed, the measured result, a green V or grey X verdict and all of its simulation clips. Quiet portfolio style with a sticky side menu, serif headings and a white card on a warm off-white page.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f6f5f2,#151513);--card:light-dark(#fff,#1d1d1b);--border:light-dark(#e7e4de,#33312d);
 --text:light-dark(#2a2a2a,#ecebe7);--body:light-dark(#444,#c9c7c1);--muted:light-dark(#777,#9a978f);
 --accent:light-dark(#2f5d8a,#8fb4da);--line:light-dark(#c9d6e3,#3b4a5a);--tag:light-dark(#f1efea,#272623);
+--ok:light-dark(#2e7d4f,#5cc28a);--no:light-dark(#9a9893,#77746e);
 --serif:"Source Serif 4",Georgia,"Times New Roman",serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",Arial,sans-serif;overflow-x:clip}
 .page{display:flex;align-items:flex-start;justify-content:center;gap:28px;padding:56px 16px}
-.side{position:sticky;top:56px;width:140px;flex:none;display:flex;flex-direction:column;gap:2px}
-.side a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:500;padding:7px 0 7px 12px;border-left:2px solid var(--border)}
+.side{position:sticky;top:56px;width:150px;flex:none;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 80px);overflow-y:auto}
+.side a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:500;padding:6px 0 6px 12px;border-left:2px solid var(--border)}
 .side a:hover{color:var(--text)}
-.side a.on{color:var(--accent);font-weight:600;border-left-color:var(--accent)}
-.box{width:100%;max-width:840px;background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(60,50,30,.06),0 4px 16px rgba(60,50,30,.05);padding:36px 32px}
+.side .grp{font-size:12px;color:var(--muted);margin:12px 0 4px;font-weight:600}
+.box{width:100%;max-width:920px;background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(60,50,30,.06),0 4px 16px rgba(60,50,30,.05);padding:36px 32px}
 h1{font-family:var(--serif);font-size:2.4rem;font-weight:600;line-height:1.2;margin:0 0 8px}
-h2{font-family:var(--serif);font-size:1.6rem;font-weight:500;line-height:1.3;margin:48px 0 18px}
 .sub{color:var(--body);margin:0}
 .links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px}
 a.l{color:var(--accent);text-decoration:none;font-weight:500;font-size:15px;border-bottom:1px solid var(--line);white-space:nowrap}
 a.l:hover{border-bottom-color:var(--accent)}
-a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:26px}
-.stat{background:var(--tag);border-radius:10px;padding:12px 14px}
-.stat b{display:block;font-family:var(--serif);font-size:1.5rem;font-weight:600;line-height:1.1}
-.stat span{font-size:13px;color:var(--muted)}
-.cmp{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
-.cmp .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-select,button{font:15px "Segoe UI",Arial,sans-serif;min-height:44px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);padding:0 10px}
-select{flex:1 1 200px}
-button{cursor:pointer;color:var(--accent);font-weight:600;padding:0 16px}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.pair p{margin:6px 0 0;font-size:13px;color:var(--muted)}
-video{display:block;width:100%;border-radius:8px;background:#000;aspect-ratio:4/3}
-.cards{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:16px}
-.card{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
-.card:hover{border-color:var(--accent-line,var(--line))}
-.hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
-.t{font-size:1.1rem;font-weight:600;line-height:1.3}
-.d{font-size:14px;color:var(--muted);white-space:nowrap}
-.r{color:var(--body);font-size:14px;line-height:1.5;margin:0}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tag{font-size:12px;color:var(--muted);background:var(--tag);border-radius:4px;padding:2px 8px}
-.tag.k{color:var(--accent)}
-.day{margin-top:26px}
-.day h3{font-family:var(--serif);font-size:1.15rem;font-weight:600;margin:0 0 8px}
-.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--border)}
-.tl li{display:grid;grid-template-columns:54px 112px minmax(0,1fr);gap:10px;padding:7px 0 7px 14px;font-size:14px;line-height:1.45;border-bottom:1px solid var(--border)}
-.tl li:last-child{border-bottom:0}
-.tl time{color:var(--muted)}
-.tl .v{color:var(--accent);font-weight:600;overflow-wrap:anywhere}
-.tl .x{color:var(--body)}
-.tl .x b{color:var(--text);font-weight:600}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:28px 0 8px;padding-top:18px;border-top:1px solid var(--border)}
+.bar button{font:600 14px "Segoe UI",Arial,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--muted);cursor:pointer}
+.bar button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.bar .n{font-size:13px;color:var(--muted);margin-left:auto}
+.exp{margin-top:40px}
+.exp>h2{font-family:var(--serif);font-size:1.45rem;font-weight:500;line-height:1.3;margin:0}
+.meta{font-size:13px;color:var(--muted);margin:2px 0 12px}
+.ver{border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-top:12px}
+.vh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;font-weight:700;font-size:14px;color:#fff;flex:none}
+.b.V{background:var(--ok)}.b.X{background:var(--no)}
+.vn{font-weight:600;font-size:1.05rem}
+.ver p{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--body)}
+.ver p b{color:var(--text);font-weight:600}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}
+figure{margin:0}
+video{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;background:#111}
+figcaption{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
 footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
-@media(max-width:900px){.side{display:none}.page{padding:20px 10px}}
-@media(max-width:640px){.box{padding:24px 16px}.card{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:48px minmax(0,1fr)}.tl li .x{grid-column:1/-1}h1{font-size:2rem}}
+@media(max-width:960px){.side{display:none}.page{padding:20px 10px}}
+@media(max-width:640px){.box{padding:24px 16px}h1{font-size:2rem}.clips{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="page">
-<nav class="side" id="side">
-<a href="#top">Overview</a>
-<a href="#checkpoints">Checkpoints</a>
-<a href="#d10">Dec 10</a>
-<a href="#d11">Dec 11</a>
-<a href="#d12">Dec 12</a>
-</nav>
+<nav class="side" id="side"></nav>
 <main class="box">
-<section id="top">
 <h1>Octo tripod</h1>
-<p class="sub">A three-legged robot learning to walk in MuJoCo.</p>
+<p class="sub">A three-legged robot learning to walk in MuJoCo. Newest first.</p>
 <div class="links">
 <a class="l" href="https://github.com/hiro2kqt/octo">Repository</a>
 <a class="l" href="https://github.com/hiro2kqt/octo#changelog">Changelog</a>
@@ -87,124 +67,50 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color
 <a class="l" href="https://github.com/hiro2kqt/octo/tree/ckpt-tri-walk-m8">Checkpoint m8</a>
 <a class="l" href="https://github.com/hiro2kqt/octo/blob/main/train/scripts/tri_walk.py">tri_walk.py</a>
 </div>
-<div class="stats">
-<div class="stat"><b>89</b><span>commits</span></div>
-<div class="stat"><b>r12–r39</b><span>RL runs</span></div>
-<div class="stat"><b>750 mm</b><span>best scripted, 60 s</span></div>
-<div class="stat"><b>99%</b><span>tail lifts, r38</span></div>
+<div class="bar" id="bar">
+<button id="f-all" data-f="all" aria-pressed="true">All</button>
+<button id="f-v" data-f="V" aria-pressed="false"><span class="b V">V</span> kept</button>
+<button id="f-x" data-f="X" aria-pressed="false"><span class="b X">X</span> dropped</button>
+<span class="n" id="n"></span>
 </div>
-</section>
-
-<section id="checkpoints">
-<h2>Checkpoints</h2>
-<div class="cmp">
-<div class="row">
-<select id="ca" aria-label="Left video"></select>
-<select id="cb" aria-label="Right video"></select>
-<button id="play" type="button">Play both</button>
-</div>
-<div class="pair">
-<div><video id="va" muted playsinline preload="metadata"></video><p id="pa"></p></div>
-<div><video id="vb" muted playsinline preload="metadata"></video><p id="pb"></p></div>
-</div>
-</div>
-<ul class="cards" id="cards"></ul>
-</section>
-
-<section id="log"></section>
-
-<footer>Simulation only (MuJoCo, mjlab). Clips are the first 30 s. Sources: git history, README changelog, train/RUNS.md.</footer>
+<div id="list"><p class="meta">Loading…</p></div>
+<footer>Simulation only (MuJoCo, mjlab). V = worth keeping, X = dropped or a dead end; a first pass to review. tri_walk: V when it did not fall and at least half its steps lifted 8 mm or more. tri_walk results are read from each run's log; RL results from its evaluation table (16 robots).</footer>
 </main>
 </div>
+<script src="data.js"></script>
 <script>
 {
-const C = [
-["crawl_v4","Dec 10","Crawl v4","Gait clock, anti-hop. Crawls forward and back, about 0 falls; feet only ~3 mm up.",["RL","vast_v4"]],
-["lean_v2","Dec 11","Lean v2","Walks while holding a 15–30° trunk tilt, 0 falls.",["RL","lean"]],
-["tail_noyaw","Dec 11","Five-servo tail","T-bar tail with a 12 g ankle: all three feet lift 18–21 mm.",["model","key poses"]],
-["r34","Dec 11","Reach imitation","Rear foot lifts on cue 93–94 %, left 86 %, right 11 %.",["RL","r34"]],
-["step_tuck","Dec 11","Step demo, tuck","9/9 lifts, ~12 cm in 3 cycles, 14 cm drift.",["scripted"]],
-["tri_walk_m8","Dec 12","Closed-loop crawl m8","First crawl without a fall: 9 steps, 107 mm.",["scripted","checkpoint"]],
-["r36","Dec 12","Walk imitation r36","16/16 robots 10.6–13.1 cm of 12.4, every foot lifts 97–100 %.",["RL","r36"]],
-["lm12_s90","Dec 12","Lift margin 12 mm","90 mm stride: 536 mm in 60 s, no fall.",["scripted","sweep"]],
-["knee_k1","Dec 12","No knock-knee","Knee follows the step (1–4°), never inward; slip halved.",["scripted","knee"]],
-["s80_x15","Dec 12","Stride 80, speed ×1.5","750 mm in 60 s (12.3 mm/s), no fall. Best scripted.",["scripted","best"]],
-["r38_900","Dec 12","RL V4 r38","Iteration 900: 27.2 cm of 26.0 in 38 s, 0 falls, tail lifts 99 %.",["RL","r38","latest"]]
-];
-const L = {
-d10:["Dec 10","Model and first crawl policies",[
-["17:34","v0.1.0","<b>Robot model</b> — 14 servos, 765 g, STAND and SPIDER poses"],
-["18:14","train/","<b>mjlab package</b>, crawl task"],
-["20:31","vast_v1–v3","Crawl rewards: stood still, spun, then vibrated"],
-["21:12","vast_v4","<b>Gait clock</b>: crawls, feet ~3 mm"],
-["22:16","vast_v5","Turning: arcs 104 %, turn in place 43 / 18 %"],
-["23:36","vast_v6","Free leg order: turn left 78 %"]]],
-d11:["Dec 11","Lean, reach and the T-bar tail",[
-["05:10","lean v1–v2","<b>Lean</b>: tilt error 1–2°, 0 falls"],
-["09:41","r12–r13","Every foot steps, twist halved"],
-["10:20","r14–r18","Real-step rule, biped task, filtered targets"],
-["11:17","r19–r24","Slow crawl: stood, hovered or slid"],
-["12:33","r25–r32","<b>Reach</b>: never lifted a main foot (margin ≤ 7 mm)"],
-["14:39","t_foot","<b>T-bar tail</b>: margin 14–25 mm"],
-["16:32","r33","Reach imitation: rear 93 %"],
-["20:14","noyaw","<b>Five-servo tail</b>: all feet lift 18–21 mm"],
-["21:17","step_demo_cl","Step demos, tuck 9/9 lifts"],
-["22:45","r34","Reach imitation on the new tail"]]],
-d12:["Dec 12","Planned gait, then RL that follows it",[
-["00:17","tri_planner","<b>2D footstep planner</b>"],
-["01:46","ckpt m8","<b>First crawl without a fall</b>, 107 mm"],
-["02:04","tri_walk","60 s walks ~280 mm, tail drags"],
-["02:04","r35","Walk imitation: only the tail lifts"],
-["03:03","r36","<b>RL walks</b>: 12 cm of 12.4, all feet lift"],
-["06:24","r37","Fixed spawn: worse, 8 cm"],
-["~09:30","s90","90 mm stride: 437 mm"],
-["~10:30","overlap","Lift while shifting: falls"],
-["~11:00","lift-margin","<b>12 mm margin</b>: 536 mm, no fall"],
-["~12:00","friction","Stance slip 16–34 mm/step; μ 2.0 worse"],
-["13:36","foot-yaw","Foot turned to the step: lifts worse"],
-["14:08","knee-w","<b>No knock-knee</b>, stride 80 better"],
-["14:41","s80 ×1.5","<b>750 mm in 60 s</b>, ×2 falls"],
-["14:54","V4","Looping cycle, real-robot observations"],
-["~15:30","r38","<b>RTX 5090</b>: 27 cm in 38 s, tail 99 %"],
-["~15:30","r38b, r39","8192 envs; ×1.5 reference — running"]]]
-};
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const src = id => "v/" + id + ".mp4";
+const D = window.TIMELINE || [];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const list = document.getElementById("list"), side = document.getElementById("side"), nEl = document.getElementById("n");
+const fmt = w => { const [d, t] = w.split(" "); const [, m, dd] = d.split("-"); return `Dec ${+dd} · ${t}`; };
+let filt = "all";
+const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const v = e.target; if (!v.src) { v.src = v.dataset.src; } io.unobserve(v); } }, {rootMargin: "400px"});
 
-document.getElementById("cards").innerHTML = C.map(([id,d,t,r,tags]) =>
-  `<li class="card" id="c-${id}"><div><div class="hd"><span class="t">${esc(t)}</span><span class="d">${esc(d)}</span></div>
-  <p class="r">${esc(r)}</p><div class="tags">${tags.map((g,i)=>`<span class="tag${i===0?" k":""}">${esc(g)}</span>`).join("")}</div></div>
-  <video src="${src(id)}" controls muted loop playsinline preload="metadata"></video></li>`).join("");
-
-// log entries are fixed text written above (the <b> marks are part of it)
-document.getElementById("log").innerHTML = '<h2>Timeline</h2>' + Object.entries(L).map(([k,[d,t,rows]]) =>
-  `<div class="day" id="${k}"><h3>${esc(d)} · ${esc(t)}</h3><ul class="tl">${rows.map(([tm,v,x]) =>
-  `<li><time>${esc(tm)}</time><span class="v">${esc(v)}</span><span class="x">${x}</span></li>`).join("")}</ul></div>`).join("");
-
-const ca = document.getElementById("ca"), cb = document.getElementById("cb");
-const va = document.getElementById("va"), vb = document.getElementById("vb");
-const opts = C.map(([id,d,t]) => `<option value="${id}">${esc(d)} · ${esc(t)}</option>`).join("");
-ca.innerHTML = opts; cb.innerHTML = opts;
-ca.value = "tri_walk_m8"; cb.value = "r38_900";
-function load(){
-  va.src = src(ca.value); vb.src = src(cb.value);
-  document.getElementById("pa").textContent = C.find(c=>c[0]===ca.value)[3];
-  document.getElementById("pb").textContent = C.find(c=>c[0]===cb.value)[3];
+function render() {
+  let nv = 0, nc = 0;
+  list.innerHTML = D.map((e, i) => {
+    const vs = e.versions.filter(v => filt === "all" || v.v === filt);
+    if (!vs.length) return "";
+    nv += vs.length;
+    return `<section class="exp" id="e${i}"><h2>${esc(e.title)}</h2><p class="meta">${esc(fmt(e.when))} · ${esc(e.kind)}</p>` +
+      vs.map(v => { nc += v.clips.length; return `<div class="ver"><div class="vh"><span class="b ${v.v}">${v.v}</span><span class="vn">${esc(v.name)}</span></div>` +
+        (v.what ? `<p><b>Changed.</b> ${esc(v.what)}</p>` : "") + (v.res ? `<p><b>Result.</b> ${esc(v.res)}</p>` : "") +
+        (v.clips.length ? `<div class="clips">${v.clips.map(c => `<figure><video data-src="v/${esc(c.f)}" controls muted loop playsinline preload="none"></video>${c.cap ? `<figcaption>${esc(c.cap)}</figcaption>` : ""}</figure>`).join("")}</div>` : "") +
+        `</div>`; }).join("") + `</section>`;
+  }).join("") || '<p class="meta">Nothing matches.</p>';
+  nEl.textContent = `${nv} versions · ${nc} clips`;
+  for (const v of list.querySelectorAll("video")) io.observe(v);
 }
-ca.addEventListener("change", load); cb.addEventListener("change", load);
-document.getElementById("play").addEventListener("click", () => {
-  for (const v of [va, vb]) { v.currentTime = 0; v.play().catch(()=>{}); }
+let day = "";
+side.innerHTML = D.map((e, i) => { const d = e.when.slice(0, 10); const h = d !== day ? `<div class="grp">Dec ${+d.slice(8)}</div>` : ""; day = d; return h + `<a href="#e${i}">${esc(e.title)}</a>`; }).join("");
+document.getElementById("bar").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  filt = b.dataset.f;
+  for (const x of document.querySelectorAll("#bar button")) x.setAttribute("aria-pressed", String(x === b));
+  render();
 });
-load();
-
-const links = [...document.querySelectorAll("#side a")];
-const io = new IntersectionObserver(es => {
-  for (const e of es) if (e.isIntersecting) {
-    const id = e.target.id;
-    for (const a of links) a.classList.toggle("on", a.getAttribute("href") === "#" + id);
-  }
-}, {rootMargin: "0px 0px -70% 0px"});
-for (const id of ["top","checkpoints","d10","d11","d12"]) { const el = document.getElementById(id); if (el) io.observe(el); }
+render();
 }
 </script>
 </body>

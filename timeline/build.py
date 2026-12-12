@@ -1,0 +1,287 @@
+"""Build the timeline's video set and data.js from the shared video folders.
+
+Every source clip is compressed into timeline/v/<name>.mp4 (360 px, full length) and
+described in data.js: experiments (newest first), each with versions, each version with
+a verdict (V kept / X dropped), what changed and the measured result, and its clips.
+Run from anywhere: python timeline/build.py
+"""
+import json
+import re
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "v"
+VID = Path("/mnt/ssd1/octo/videos")
+BAK = Path("/mnt/ssd1/octo/vast_3060_backup")
+TW = BAK / "tri_walk"           # every tri_walk clip and log (superset of videos/tri_walk/all)
+TW_TITLED = VID / "tri_walk/all/titled"
+RL = BAK / "rsl_rl/tripod_crawl"
+
+# ---- tri_walk: what each tag changed --------------------------------------------------
+def tw_params(tag: str) -> str:
+  m = re.match(r"(fast|r13)_x([\d.]+)_lm(\d+)", tag)
+  if m:
+    mu = "2.0 (torsion 0.05)" if m[1] == "fast" else "1.3"
+    return f"Stride 90 mm, friction {mu}, every motion {m[2]}x faster, lift once the CoM is {m[3]} mm inside, 60 s."
+  m = re.match(r"k03s80_x([\d.]+)", tag)
+  if m:
+    return f"Stride 80 mm, knee pull 0.3 with the no-knock-knee limit, lift margin 12 mm, friction 1.3, speed {m[1]}x, 60 s."
+  m = re.match(r"kn(80)?_(base|k03|k1|k1_h50|h50)", tag)
+  if m:
+    s = {"base": "no knee pull", "k03": "knee pull 0.3 + no-knock-knee limit", "k1": "knee pull 1 + no-knock-knee limit",
+         "k1_h50": "knee pull 1 + limit, planted feet hold their yaw (50)", "h50": "planted feet hold their yaw (50), no knee pull"}[m[2]]
+    return f"Stride {80 if m[1] else 90} mm, lift margin 12 mm, {s}, 20 s."
+  m = re.match(r"(yaw|top)_w(\d+)", tag)
+  if m:
+    w = "free foot yaw (reference)" if m[2] == "0" else f"foot-yaw weight {m[2]}: swing foot turns to the step, tail backward, planted feet hold yaw"
+    return f"Stride 90 mm, lift margin 12 mm, {w}, " + ("4 steps, top view." if m[1] == "top" else "20 s.")
+  m = re.match(r"lm(-?\d+)_s90", tag)
+  if m:
+    return f"Stride 90 mm, lift only once the real CoM is {m[1]} mm inside the two stance feet, 60 s."
+  m = re.match(r"pre(\d+)_s90", tag)
+  if m:
+    return f"Stride 90 mm, shift the body {m[1]} % of the way with three feet down, the rest during the swing, 60 s."
+  fixed = {
+    "m8": "Stride 60 mm, margin 8 mm, 9 steps, no rubber: the frozen checkpoint script.",
+    "m8_repro": "The m8 checkpoint rerun on Vast to check it reproduces bit for bit.",
+    "smoke": "First test of tri_walk.py (rubber soles, timed walk).",
+    "exptest": "Test of --export (walk reference for RL).",
+    "dbg": "Debug run: prints the planned and real tail lift, joint residuals, trunk drop.",
+    "v1_m8": "Stride 60 mm, margin 8 mm, rubber 1.3, tilt limit 10/15 deg, 60 s.",
+    "v2_m12": "As v1 with margin 12 mm.",
+    "v3_m8_s45": "As v1 with stride 45 mm.",
+    "v4_m8_norubber": "As v1 without rubber soles (friction 0.9).",
+    "v5_m8_tilt6": "As v1 with tilt limit 6/10 deg.",
+    "ref30": "30 s export (tilt 6/10 deg): the reference for RL r35-r37.",
+    "t1_tm15": "Tail margin 15 mm before the tail lifts.",
+    "t2_tm20": "Tail margin 20 mm.",
+    "t3_tl30": "Tail lift 30 mm.",
+    "t4_tm15_tilt15": "Tail margin 15 mm, tail tilt 15 deg.",
+    "o1_s05": "Foot outlines scaled 0.5 for the margin (compliant ankles).",
+    "o2_s03": "Foot outlines scaled 0.3.",
+    "o3_s05_tilt15": "Foot outlines 0.5, tilt 15 deg.",
+    "s90_m8": "Stride 90 mm, margin 8 mm, 60 s.",
+    "s90_m12": "Stride 90 mm, margin 12 mm, 60 s.",
+    "ov_s90": "Stride 90 mm, lift at once and shift the body during the swing (--overlap), 60 s.",
+    "g2e_s90": "Stride 90 mm, friction 2.0, torsion 0.05, elliptic friction cone, 60 s.",
+    "lm12g2e_s90": "Stride 90 mm, lift margin 12 mm, friction 2.0, torsion 0.05, elliptic cone, 60 s.",
+    "slip_lm12": "Stride 90 mm, lift margin 12 mm, stance slip measured, 20 s.",
+    "slip_lm12g": "As slip_lm12 with friction 2.0 and an elliptic cone.",
+    "slip_t0": "As slip_lm12 without ILC replays.",
+    "slip_t1": "As slip_lm12 with one ILC replay.",
+    "slip_t0g": "No ILC, friction 2.0, elliptic cone, 20 s.",
+    "sw30k_20": "IK weight on planted feet x10 (30000), 20 s.",
+    "sw300k_20": "IK weight on planted feet x100, 20 s.",
+    "sw300k_60": "IK weight on planted feet x100, 60 s.",
+    "sw300k_g_60": "IK weight x100, friction 2.0, elliptic cone, 60 s.",
+    "ref_s80_x1": "Export of the stride 80 mm, knee 0.3, x1 walk: the reference for RL r38.",
+  }
+  return fixed.get(tag, "")
+
+
+def tw_result(tag: str):
+  log = TW / f"{tag}.log"
+  if not log.exists():
+    return "", False
+  txt = log.read_text(errors="replace")
+  m = re.search(r"^summary: (.*)$", txt, re.M)
+  if not m:
+    return "No summary in the log.", False
+  s = m[1]
+  g = lambda p: (re.search(p, s) or [None, None])[1]
+  fell = g(r"fell (\w+)") == "True"
+  t, n, lift = g(r"^(\d+) s walked"), g(r"(\d+) steps"), g(r"(\d+) lifted")
+  mm, y, yaw = g(r"travelled (-?\d+) mm"), g(r"y ([-+]\d+) mm"), g(r"yaw ([-+][\d.]+) deg")
+  slip, sp = g(r"slip mean ([\d.]+)"), g(r"speed (-?[\d.]+) mm/s")
+  if sp is None and mm and t:
+    sp = f"{int(mm) / max(1, int(t)):.1f}"
+  tail = [int(x) for x in re.findall(r"^step +\d+ foot 3:.*?lift (\d+) mm", txt, re.M)]
+  parts = [("fell after " if fell else "no fall, ") + f"{t} s", f"{n} steps", f"{mm} mm forward ({sp} mm/s)",
+           f"{lift}/{n} lifts >= 8 mm", f"drift {y} mm", f"yaw {yaw} deg"]
+  if slip:
+    parts.append(f"stance slip {slip} mm/step")
+  if tail:
+    parts.append("tail lifts " + ", ".join(map(str, tail[:8])) + (" ..." if len(tail) > 8 else "") + " mm")
+  ok = (not fell) and int(lift) >= 0.5 * int(n)  # V: no fall and at least half the steps really lifted
+  return "; ".join(parts) + ".", ok
+
+
+TW_EXPS = [  # (prefix regex, title, verdict rule or fixed)
+  (r"ref_s80_x1$", "Reference export for RL V4"),
+  (r"k03s80_", "Speed sweep, stride 80, knee pull 0.3"),
+  (r"kn80_", "Knee direction, stride 80"),
+  (r"kn_", "Knee direction, stride 90"),
+  (r"(yaw|top)_w", "Swing foot turned to the step"),
+  (r"r13_", "Speed sweep, friction 1.3"),
+  (r"fast_", "Speed sweep, friction 2.0"),
+  (r"sw\d", "IK weight on planted feet"),
+  (r"slip_", "Measuring stance slip"),
+  (r"lm-?\d+(_s90|g2e)", "Lift margin sweep, stride 90"),
+  (r"g2e_", "Friction 2.0, stride 90"),
+  (r"pre\d+", "Shift part of the way before the lift"),
+  (r"ov_", "Lift and shift together"),
+  (r"s90_", "Stride 90 mm"),
+  (r"o\d_", "Foot outline scale"),
+  (r"t\d_", "Tail margin and lift"),
+  (r"(dbg|exptest|smoke|ref30)$", "tri_walk tests and the r35 reference"),
+  (r"v\d_", "60 s walks, stride 60"),
+  (r"m8", "Checkpoint m8: first closed-loop crawl"),
+]
+TW_VERDICT_V = {"ref30", "ref_s80_x1", "m8", "m8_repro"}  # kept regardless of the fall rule
+TW_VERDICT_X = {"dbg", "exptest", "smoke", "lm-5_s90",  # lm-5: no fall but drags its feet
+                "t1_tm15", "t2_tm20", "t3_tl30", "t4_tm15_tilt15",  # the tail still dragged
+                "o1_s05", "o2_s03", "o3_s05_tilt15"}  # margin was not the cause
+
+# ---- RL eval tables ------------------------------------------------------------------
+def rl_md(md: Path) -> str:
+  if not md.exists():
+    return ""
+  t = md.read_text()
+  m = re.search(r"^\| (\d+/\d+) \| ([-\d.]+) \(([-\d.]+)\) \| ([-\d.]+) \| ([-\d.]+) \| (\d+)% \| (\d+)% \| (\d+)% \|", t, re.M)
+  if not m:
+    return ""
+  return (f"falls {m[1]}, {m[2]} cm forward of {m[3]}, drift {m[4]} cm, joint error {m[5]} rad, "
+          f"lifts left {m[6]} / right {m[7]} / tail {m[8]} %")
+
+
+def it_of(p: Path) -> int:
+  m = re.search(r"model_(\d+)", p.name)
+  return int(m[1]) if m else 0
+
+
+# ---- older work: hand-written versions --------------------------------------------------
+OLD = [
+  ("Crawl v1-v3", "2026-12-10", [
+    ("X", "crawl v1", "Velocity crawl, mjlab defaults (8192 envs, 240 it).", "Learned to stand still: standing scored 57 % of tracking.", [VID/"v1_model_200.mp4"]),
+    ("X", "crawl v2", "Tighter tracking, air-time reward, entropy 0.02.", "Stepped in place and spun for air-time pay.", sorted(VID.glob("v2_model_*.mp4"), key=it_of)),
+    ("X", "crawl v3", "xy-only tracking, progress term, air time paid once per landing.", "Tracked 70 % of the command by vibrating its legs at 10-25 Hz.", sorted(VID.glob("v3_model_*.mp4"), key=it_of))]),
+  ("Crawl v4-v6", "2026-12-11", [
+    ("V", "crawl v4", "1.25 Hz gait clock, one leg up at a time, anti-hop terms, 2000 it on an RTX 5090.", "Crawls forward, back and stops, about 0 falls; feet only about 3 mm up.", sorted(VID.glob("v4_model_*.mp4"), key=it_of)),
+    ("V", "crawl v5", "Fine-tune from v4: yaw tracking weight 2, swing-height penalty, 16384 envs.", "Forward 99-102 %, backward 97 %, sideways 75 %, arc 104 %, turn in place left 43 % / right 18 %, no falls; feet about 4 mm.", [VID/"v5_model_2398.mp4"] + sorted((VID/"v5_eval").glob("*.mp4"))),
+    ("V", "crawl v6 from v5", "Free leg order in the clock, trunk may lean 17 deg free, body smoothness terms.", "Turn in place left 78 % / right 20 %, smoother body than v5; arcs about 105 %.", sorted((VID/"v6_eval").glob("*.mp4"))),
+    ("X", "crawl v6 from v4", "Same task fine-tuned from v4.", "Symmetric but weak turning, about 20 % both ways.", sorted((VID/"v6_from_v4_eval").glob("*.mp4")))]),
+  ("Lean: walk while holding a trunk tilt", "2026-12-11", [
+    ("V", "lean v2 (e02)", "Commanded tilt up to 30 deg in any direction, loose pose reward 0.2, entropy 0.02.", "0 falls; lean error 1.1 deg at 15 deg and 2.0 deg at 30 deg; forward and back 80-100 % while leaned; sideways and turning weak.", sorted((VID/"lean_v2_e02").glob("*.mp4"))),
+    ("V", "lean v3 (r12, r13)", "Every foot must step, foot slip costs 20x, yaw-rate error.", "Heading twist halved (7.6 to 3.8 deg), turn in place L 71 % / R 36 %; the left foot still skated.", sorted((VID/"lean_v3").glob("*.mp4")))]),
+  ("Real steps and the slow crawl (r14-r24)", "2026-12-11", [
+    ("X", "r14", "A step counts only if the foot rises at least 1 cm; every foot once per cycle; flat feet bonus.", "Even stance, but every foot tapped about 7 times a second with 6 mm strides.", [VID/"r14/r14_model_600_tour_level.mp4"]),
+    ("X", "r17", "r15 (one step per foot per cycle) plus a low-pass action filter, alpha 0.3.", "Stood still on all feet, no steps.", [VID/"r17/r17_model_500_tour_level.mp4"]),
+    ("X", "r19", "Scuff and extra-step costs 0.5, filter alpha 0.5.", "Walks about 0.11 m/s pushing with the rear leg; the main feet slide; single-foot flicks under 0.2 s.", [VID/"r19/r19_model_1000_tour_level.mp4"]),
+    ("X", "r20", "Slow lean crawl: 0.8 Hz clock, half-speed commands, CoM over the stance feet.", "Stood still: the tracking term paid 53 % for standing.", [VID/"r20/r20_model_500_tour_level.mp4"]),
+    ("X", "r22", "CoM-over-support only during a step (r21 held a foot up).", "Walks 83-87 % of the command, no falls, slow joints; main feet only pop up for 20-30 ms (bouncing).", [VID/"r22/r22_model_400_tour_level.mp4"]),
+    ("X", "r24", "Balanced step pays the hip shift per real step; micro-hop cost.", "Walks, but the main feet still slide and pop up for about 30 ms; balanced steps never happened. Walking approach dropped.", sorted((VID/"r24").glob("*.mp4")))]),
+  ("Reach: shift the hips, lift and reach one foot (r25-r32)", "2026-12-11", [
+    ("X", "r25", "Reach task: per command (foot, direction) shift, lift, hold, reach, land.", "Never lifted a main foot.", [VID/"r25/r25_model_400_reach_tour.mp4"]),
+    ("X", "r26", "Tries pay: no early-landing cost, lighter hop cost, entropy 0.025.", "Never lifted a main foot.", [VID/"r26/r26_model_400_reach_tour.mp4"]),
+    ("X", "r27", "Reward review: 1 cm lift, hold near the line, linear shift.", "Never lifted a main foot.", [VID/"r27/r27_model_400_reach_tour.mp4"]),
+    ("X", "r28", "Fine-tune from r27, hold threshold 7 to 2 cm, shift x3.", "Stood the CoM on the rear foot.", [VID/"r28/r28_model_1300_reach_tour.mp4"]),
+    ("X", "r29", "CoM over the middle half of the stance feet.", "Drew the main feet together.", [VID/"r29/r29_model_1400_reach_tour.mp4"]),
+    ("X", "r30", "Needs a wide tripod.", "Never lifted a main foot: CoM margin <= 7 mm with the sphere tail tip.", sorted((VID/"r30").glob("*.mp4"), key=it_of)),
+    ("X", "r32", "Reach on the t_foot model (T-bar tail).", "Main feet still not lifted (the T-bar tail alone was not enough).", sorted((VID/"r32").glob("*.mp4"), key=it_of))]),
+  ("Key poses and the T-bar tail", "2026-12-11", [
+    ("X", "key poses v1", "Optimised planted-feet key poses played on the servos (sphere tail).", "Lifting a main foot leaves a sliver of support (CoM margin <= 7 mm).", [VID/"reach_scripted/v1.mp4"]),
+    ("V", "t_foot lift 3 cm", "T bar 70 x 12 mm on a yaw servo, passive roll hinge; 3 cm lift.", "No fall.", [VID/"reach_scripted/t_foot_lift0.03.mp4"]),
+    ("X", "t_foot lift 5 and 7 cm", "Same with 5 and 7 cm lifts.", "The CoM leaves the support.", [VID/"reach_scripted/t_foot_lift0.05.mp4", VID/"reach_scripted/t_foot_lift0.07.mp4"]),
+    ("X", "t_foot replay with ILC", "Lifted foot must clear the floor; replay with sag compensation.", "Passive roll hinge tips the robot onto the lifted foot: 0 mm lift.", [VID/"reach_scripted/fix/t_foot_lift3cm_ilc.mp4", VID/"reach_scripted/replay_left_right.mp4"]),
+    ("V", "t_foot_ankle", "30 g servo on the T bar's roll hinge.", "Main feet lift 21-30 mm with a 7 cm reach; the rear lift stops (margin 0-6 mm).", [VID/"reach_scripted/t_foot_ankle_lift0.03.mp4", VID/"reach_scripted/fix/t_foot_ankle_lift3cm_ilc.mp4"]),
+    ("V", "t_foot_ankle_light_noyaw", "Tail with 5 servos: 12 g ankle, no bar yaw servo. The model used from here on.", "Key poses lift all three feet 18-21 mm.", [VID/"reach_scripted/fix/t_foot_ankle_light_noyaw_all_feet.mp4"])]),
+  ("Imitation of the key poses (r33)", "2026-12-11", [
+    ("V", "r33", "Follow the 3 cm key poses on the t_foot model, 4000 it.", "Rear foot up on cue 93-94 %; left / right about 20 % outward, 0 % inward; 0 falls.", sorted((VID/"r33").glob("*.mp4"), key=it_of))]),
+  ("Tuck and high-knee demos", "2026-12-11", [
+    ("V", "tuck", "Lift one foot and tuck the leg in while it stays up.", "See the clip; no result was recorded.", [VID/"reach_scripted/fix/tuck_left_noyaw.mp4"]),
+    ("V", "high knee", "Thigh up, shank vertical on one foot; --hold-height.", "See the clip; no result was recorded.", [VID/"reach_scripted/fix/knee_up_left_noyaw.mp4", VID/"reach_scripted/fix/knee_up_left_hold_height.mp4"]),
+    ("X", "high knee, locked stance", "Stance legs locked.", "Falls.", [VID/"reach_scripted/fix/knee_up_left_locked_stance_FALLS.mp4"])]),
+  ("Step demos: crawl from primitives", "2026-12-11", [
+    ("X", "open loop", "Shift, lift, curl, extend, lean played open loop.", "Open-loop playback; no result was recorded beyond the clip.", [VID/"reach_scripted/fix/step_demo_v1.mp4"]),
+    ("X", "closed loop, forward", "Re-planned per step from the simulated state.", "4/9 real lifts.", [VID/"reach_scripted/fix/step_demo_cl.mp4"]),
+    ("X", "nominal", "Feet back to their nominal places each step.", "6/9 lifts, about 7.5 cm.", [VID/"reach_scripted/fix/step_nominal.mp4", VID/"reach_scripted/fix/step_nominal_numbered.mp4"]),
+    ("V", "tuck", "Tuck the foot in, push the trunk, foot back out.", "9/9 lifts, about 12 cm in 3 cycles, 14 cm sideways drift.", [VID/"reach_scripted/fix/step_tuck.mp4", VID/"reach_scripted/fix/step_tuck_numbered.mp4"]),
+    ("X", "arc v1-v4", "One continuous arc step per foot, optional inward pull, heading hold, cycle correction.", "Superseded by the 2D planner; no result was recorded beyond the clips.", sorted((VID/"reach_scripted/fix").glob("step_arc_v*.mp4"))),
+    ("X", "unload u1-u2", "Shift weight off the foot until it carries < 10 % (measured), then step.", "The load gate never unlocks (13-20 % stays on the foot).", sorted((VID/"reach_scripted/fix").glob("step_unload_u*.mp4"))),
+    ("X", "walk w1-w3", "Shifts never move the trunk back, lean forward when free, tail unload at 20 deg.", "Superseded by the 2D planner; no result was recorded beyond the clips.", sorted((VID/"reach_scripted/fix").glob("step_walk_w*.mp4")))]),
+  ("Imitation on the five-servo tail (r34)", "2026-12-11", [
+    ("V", "r34", "Imitate the noyaw key poses, 4000 it.", "Rear 93-94 %, left outward 86 %, right outward 11 %, inward 0 %; 0 falls.", sorted((VID/"r34").glob("*.mp4"), key=it_of))]),
+  ("Human crawl reference", "2026-12-12", [
+    ("V", "human skeleton", "Pose landmarks from a human crawl video.", "Reference for the leg order.", [VID/"human/crawl_skeleton.mp4"])]),
+]
+
+RL_RUNS = [
+  ("Walk imitation r35", "X", "r35", "Imitate the 30 s tri_walk reference (joints, trunk, xy, heading, contacts), 3000 it, RTX 3060.",
+   RL / "2026-12-12_01-10-26_r35/eval", "Tracks the joints but only the tail lifts; travels about 2 cm."),
+  ("Walk imitation r36", "V", "r36", "V2: wider position term (std 8 cm), pay when the reference foot is really up, entropy 0.02, random spawn yaw, 3000 it.",
+   RL / "2026-12-12_03-35-49_r36/eval", "Walks the reference: every robot 10.6-13.1 cm whatever its spawn yaw."),
+  ("Walk imitation r37", "X", "r37", "V3: as r36 but spawned on the reference start pose, 3000 it.",
+   RL / "2026-12-12_05-54-34_r37/eval", "Dragged the main feet early, lifts by 2000; travels less than r36 with a steady 6 cm drift to the right."),
+]
+
+
+def encode(src: Path, name: str) -> str:
+  dst = OUT / f"{name}.mp4"
+  if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+    subprocess.run(["nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src), "-an",
+                    "-vf", "scale=360:-2,fps=20", "-c:v", "libx264", "-crf", "33", "-preset", "veryfast",
+                    "-threads", "2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dst)], check=True)
+  return dst.name
+
+
+def stamp(p: Path) -> str:
+  import datetime
+  return datetime.datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+
+
+def main():
+  OUT.mkdir(exist_ok=True)
+  exps = []
+  # tri_walk
+  tags = sorted(p.stem.removeprefix("tri_walk_") for p in TW.glob("tri_walk_*.mp4"))
+  for rx, title in TW_EXPS:
+    mine = [t for t in tags if re.match(rx, t)]
+    tags = [t for t in tags if t not in mine]
+    if not mine:
+      continue
+    vers, when = [], ""
+    for t in mine:
+      src = TW_TITLED / f"tri_walk_{t}.mp4"
+      if not src.exists():
+        src = TW / f"tri_walk_{t}.mp4"
+      res, ok = tw_result(t)
+      v = "V" if (t in TW_VERDICT_V or (ok and t not in TW_VERDICT_X)) else "X"
+      when = max(when, stamp(TW / f"tri_walk_{t}.mp4"))
+      vers.append({"v": v, "name": t, "what": tw_params(t), "res": res,
+                   "clips": [{"f": encode(src, f"tw_{t}"), "cap": ""}]})
+    exps.append({"title": title, "when": when, "kind": "Scripted gait (tri_walk.py)", "versions": vers})
+  # RL walk imitation
+  for title, verdict, name, what, ev, note in RL_RUNS:
+    clips, when, last = [], "", ""
+    for mp4 in sorted(ev.glob("model_*_walk*.mp4"), key=it_of):
+      it = it_of(mp4)
+      r = rl_md(ev / f"model_{it}_walk.md")
+      last = r or last
+      clips.append({"f": encode(mp4, f"{name}_{mp4.stem}"), "cap": f"iteration {it}" + (f": {r}" if r else "")})
+      when = max(when, stamp(mp4))
+    exps.append({"title": title, "when": when, "kind": "RL", "versions": [
+      {"v": verdict, "name": name, "what": what, "res": note + (f" Last checkpoint: {last}." if last else ""), "clips": clips}]})
+  r38 = VID / "walk_imitate/r38/r38_it900_fixedcam_titled.mp4"
+  exps.append({"title": "RL V4 r38 (running)", "when": stamp(r38), "kind": "RL", "versions": [
+    {"v": "V", "name": "r38", "what": "V4 on the stride 80 x1 reference: looping cycle, spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs on an RTX 5090.",
+     "res": "Iteration 900: 16/16 robots 25.7-29.1 cm in 38 s (reference 26.0), drift 2.8 cm, 0 falls, lifts left 99 / right 97 / tail 99 %.",
+     "clips": [{"f": encode(r38, "r38_it900"), "cap": "iteration 900, fixed camera"}]}]})
+  # older hand-written work
+  for title, day, vers in OLD:
+    out, when = [], day + " 00:00"
+    for v, name, what, res, files in vers:
+      files = [f for f in files if f.exists()]
+      for f in files:
+        when = max(when, stamp(f))
+      out.append({"v": v, "name": name, "what": what, "res": res,
+                  "clips": [{"f": encode(f, re.sub(r"[^a-z0-9_]+", "_", f"{name}_{f.stem}".lower())), "cap": f.stem.replace("_", " ")} for f in files]})
+    exps.append({"title": title, "when": when, "kind": "RL" if any(c in title for c in ("r1", "r2", "r3", "Crawl", "Lean", "Reach")) else "Scripted", "versions": out})
+  exps.sort(key=lambda e: e["when"], reverse=True)
+  (HERE / "data.js").write_text("window.TIMELINE = " + json.dumps(exps, indent=0, ensure_ascii=False) + ";\n")
+  n = sum(len(c["clips"]) for e in exps for c in e["versions"])
+  print(f"{len(exps)} experiments, {sum(len(e['versions']) for e in exps)} versions, {n} clips")
+
+
+if __name__ == "__main__":
+  main()

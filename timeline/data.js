@@ -1,0 +1,2088 @@
+window.TIMELINE = [
+{
+"title": "RL V4 r38 (running)",
+"when": "2026-12-12 15:47",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r38",
+"what": "V4 on the stride 80 x1 reference: looping cycle, spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs on an RTX 5090.",
+"res": "Iteration 900: 16/16 robots 25.7-29.1 cm in 38 s (reference 26.0), drift 2.8 cm, 0 falls, lifts left 99 / right 97 / tail 99 %.",
+"clips": [
+{
+"f": "r38_it900.mp4",
+"cap": "iteration 900, fixed camera"
+}
+]
+}
+]
+},
+{
+"title": "Reference export for RL V4",
+"when": "2026-12-12 15:05",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "ref_s80_x1",
+"what": "Export of the stride 80 mm, knee 0.3, x1 walk: the reference for RL r38.",
+"res": "no fall, 62 s; 20 steps; 458 mm forward (7.4 mm/s); 11/20 lifts >= 8 mm; drift +16 mm; yaw +3.8 deg; stance slip 17.5 mm/step; tail lifts 17, 0, 1, 0, 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_ref_s80_x1.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Speed sweep, stride 80, knee pull 0.3",
+"when": "2026-12-12 14:40",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "k03s80_x1",
+"what": "Stride 80 mm, knee pull 0.3 with the no-knock-knee limit, lift margin 12 mm, friction 1.3, speed 1x, 60 s.",
+"res": "no fall, 62 s; 20 steps; 458 mm forward (7.4 mm/s); 11/20 lifts >= 8 mm; drift +16 mm; yaw +3.8 deg; stance slip 17.5 mm/step; tail lifts 17, 0, 1, 0, 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_k03s80_x1.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "k03s80_x1.25",
+"what": "Stride 80 mm, knee pull 0.3 with the no-knock-knee limit, lift margin 12 mm, friction 1.3, speed 1.25x, 60 s.",
+"res": "no fall, 61 s; 24 steps; 581 mm forward (9.6 mm/s); 15/24 lifts >= 8 mm; drift +12 mm; yaw +2.3 deg; stance slip 16.7 mm/step; tail lifts 17, 1, 0, 0, 1, 0, 1, 0 mm.",
+"clips": [
+{
+"f": "tw_k03s80_x1.25.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "k03s80_x1.5",
+"what": "Stride 80 mm, knee pull 0.3 with the no-knock-knee limit, lift margin 12 mm, friction 1.3, speed 1.5x, 60 s.",
+"res": "no fall, 61 s; 29 steps; 750 mm forward (12.3 mm/s); 19/29 lifts >= 8 mm; drift +11 mm; yaw +1.7 deg; stance slip 14.5 mm/step; tail lifts 2, 0, 0, 3, 0, 2, 1, 22 ... mm.",
+"clips": [
+{
+"f": "tw_k03s80_x1.5.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "k03s80_x2",
+"what": "Stride 80 mm, knee pull 0.3 with the no-knock-knee limit, lift margin 12 mm, friction 1.3, speed 2x, 60 s.",
+"res": "fell after 32 s; 19 steps; 265 mm forward (8.2 mm/s); 13/19 lifts >= 8 mm; drift -26 mm; yaw +69.3 deg; stance slip 51.9 mm/step; tail lifts 0, 1, 3, 9, 22, 23 mm.",
+"clips": [
+{
+"f": "tw_k03s80_x2.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Knee direction, stride 80",
+"when": "2026-12-12 14:15",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "kn80_base",
+"what": "Stride 80 mm, lift margin 12 mm, no knee pull, 20 s.",
+"res": "no fall, 21 s; 7 steps; 148 mm forward (7.0 mm/s); 5/7 lifts >= 8 mm; drift -29 mm; yaw -0.7 deg; stance slip 13.8 mm/step; tail lifts 17, 1, 1 mm.",
+"clips": [
+{
+"f": "tw_kn80_base.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "kn80_h50",
+"what": "Stride 80 mm, lift margin 12 mm, planted feet hold their yaw (50), no knee pull, 20 s.",
+"res": "no fall, 23 s; 7 steps; 109 mm forward (4.7 mm/s); 2/7 lifts >= 8 mm; drift +24 mm; yaw -2.3 deg; stance slip 20.8 mm/step; tail lifts 0, 0, 6 mm.",
+"clips": [
+{
+"f": "tw_kn80_h50.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "kn80_k03",
+"what": "Stride 80 mm, lift margin 12 mm, knee pull 0.3 + no-knock-knee limit, 20 s.",
+"res": "no fall, 22 s; 7 steps; 168 mm forward (7.6 mm/s); 4/7 lifts >= 8 mm; drift -19 mm; yaw +0.6 deg; stance slip 11.8 mm/step; tail lifts 17, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_kn80_k03.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "kn80_k1",
+"what": "Stride 80 mm, lift margin 12 mm, knee pull 1 + no-knock-knee limit, 20 s.",
+"res": "no fall, 22 s; 7 steps; 148 mm forward (6.8 mm/s); 4/7 lifts >= 8 mm; drift -30 mm; yaw +0.5 deg; stance slip 14.2 mm/step; tail lifts 17, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_kn80_k1.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "kn80_k1_h50",
+"what": "Stride 80 mm, lift margin 12 mm, knee pull 1 + no-knock-knee limit, 20 s.",
+"res": "no fall, 24 s; 7 steps; 106 mm forward (4.5 mm/s); 1/7 lifts >= 8 mm; drift +27 mm; yaw +0.2 deg; stance slip 18.5 mm/step; tail lifts 0, 0, 3 mm.",
+"clips": [
+{
+"f": "tw_kn80_k1_h50.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Knee direction, stride 90",
+"when": "2026-12-12 14:07",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "kn_base",
+"what": "Stride 90 mm, lift margin 12 mm, no knee pull, 20 s.",
+"res": "no fall, 21 s; 7 steps; 97 mm forward (4.6 mm/s); 5/7 lifts >= 8 mm; drift +15 mm; yaw +0.2 deg; stance slip 33.9 mm/step; tail lifts 17, 1 mm.",
+"clips": [
+{
+"f": "tw_kn_base.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "kn_h50",
+"what": "Stride 90 mm, lift margin 12 mm, planted feet hold their yaw (50), no knee pull, 20 s.",
+"res": "no fall, 22 s; 7 steps; 129 mm forward (5.8 mm/s); 3/7 lifts >= 8 mm; drift +19 mm; yaw -5.2 deg; stance slip 21.2 mm/step; tail lifts 0, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_kn_h50.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "kn_k03",
+"what": "Stride 90 mm, lift margin 12 mm, knee pull 0.3 + no-knock-knee limit, 20 s.",
+"res": "no fall, 21 s; 7 steps; 107 mm forward (5.1 mm/s); 4/7 lifts >= 8 mm; drift +31 mm; yaw +0.4 deg; stance slip 33.7 mm/step; tail lifts 17, 1 mm.",
+"clips": [
+{
+"f": "tw_kn_k03.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "kn_k1",
+"what": "Stride 90 mm, lift margin 12 mm, knee pull 1 + no-knock-knee limit, 20 s.",
+"res": "no fall, 22 s; 7 steps; 156 mm forward (7.2 mm/s); 5/7 lifts >= 8 mm; drift -28 mm; yaw -1.0 deg; stance slip 16.4 mm/step; tail lifts 17, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_kn_k1.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "kn_k1_h50",
+"what": "Stride 90 mm, lift margin 12 mm, knee pull 1 + no-knock-knee limit, 20 s.",
+"res": "fell after 24 s; 7 steps; -36 mm forward (-1.5 mm/s); 3/7 lifts >= 8 mm; drift +61 mm; yaw +68.4 deg; stance slip 46.3 mm/step; tail lifts 0, 0, 71 mm.",
+"clips": [
+{
+"f": "tw_kn_k1_h50.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Swing foot turned to the step",
+"when": "2026-12-12 13:35",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "top_w0",
+"what": "Stride 90 mm, lift margin 12 mm, free foot yaw (reference), 4 steps, top view.",
+"res": "no fall, 13 s; 4 steps; 77 mm forward (5.9 mm/s); 3/4 lifts >= 8 mm; drift -12 mm; yaw -1.7 deg; stance slip 15.1 mm/step; tail lifts 17, 1 mm.",
+"clips": [
+{
+"f": "tw_top_w0.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "top_w50",
+"what": "Stride 90 mm, lift margin 12 mm, foot-yaw weight 50: swing foot turns to the step, tail backward, planted feet hold yaw, 4 steps, top view.",
+"res": "no fall, 13 s; 4 steps; 83 mm forward (6.4 mm/s); 2/4 lifts >= 8 mm; drift +37 mm; yaw +1.0 deg; stance slip 10.2 mm/step; tail lifts 0, 13 mm.",
+"clips": [
+{
+"f": "tw_top_w50.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "yaw_w0",
+"what": "Stride 90 mm, lift margin 12 mm, free foot yaw (reference), 20 s.",
+"res": "no fall, 21 s; 7 steps; 97 mm forward (4.6 mm/s); 5/7 lifts >= 8 mm; drift +15 mm; yaw +0.2 deg; stance slip 33.9 mm/step; tail lifts 17, 1 mm.",
+"clips": [
+{
+"f": "tw_yaw_w0.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "yaw_w1",
+"what": "Stride 90 mm, lift margin 12 mm, foot-yaw weight 1: swing foot turns to the step, tail backward, planted feet hold yaw, 20 s.",
+"res": "no fall, 23 s; 7 steps; 160 mm forward (6.9 mm/s); 1/7 lifts >= 8 mm; drift +26 mm; yaw -2.3 deg; stance slip 9.2 mm/step; tail lifts 0, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_yaw_w1.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "yaw_w10",
+"what": "Stride 90 mm, lift margin 12 mm, foot-yaw weight 10: swing foot turns to the step, tail backward, planted feet hold yaw, 20 s.",
+"res": "no fall, 22 s; 7 steps; 153 mm forward (7.1 mm/s); 3/7 lifts >= 8 mm; drift +23 mm; yaw +1.7 deg; stance slip 10.6 mm/step; tail lifts 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_yaw_w10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "yaw_w50",
+"what": "Stride 90 mm, lift margin 12 mm, foot-yaw weight 50: swing foot turns to the step, tail backward, planted feet hold yaw, 20 s.",
+"res": "no fall, 22 s; 7 steps; 162 mm forward (7.5 mm/s); 4/7 lifts >= 8 mm; drift +0 mm; yaw -7.3 deg; stance slip 10.3 mm/step; tail lifts 0, 13, 0 mm.",
+"clips": [
+{
+"f": "tw_yaw_w50.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Speed sweep, friction 1.3",
+"when": "2026-12-12 13:14",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "r13_x1.5_lm10",
+"what": "Stride 90 mm, friction 1.3, every motion 1.5x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 55 s; 27 steps; 605 mm forward (11.1 mm/s); 21/27 lifts >= 8 mm; drift +122 mm; yaw -29.5 deg; stance slip 32.6 mm/step; tail lifts 4, 1, 1, 1, 26, 14, 12, 23 mm.",
+"clips": [
+{
+"f": "tw_r13_x1.5_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x1.5_lm12",
+"what": "Stride 90 mm, friction 1.3, every motion 1.5x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 28 s; 13 steps; 166 mm forward (5.9 mm/s); 10/13 lifts >= 8 mm; drift +51 mm; yaw -152.6 deg; stance slip 40.9 mm/step; tail lifts 2, 1, 12, 23 mm.",
+"clips": [
+{
+"f": "tw_r13_x1.5_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x2_lm10",
+"what": "Stride 90 mm, friction 1.3, every motion 2x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 29 s; 18 steps; 478 mm forward (16.3 mm/s); 14/18 lifts >= 8 mm; drift -80 mm; yaw -38.7 deg; stance slip 39.8 mm/step; tail lifts 2, 4, 7, 19, 16, 141 mm.",
+"clips": [
+{
+"f": "tw_r13_x2_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x2_lm12",
+"what": "Stride 90 mm, friction 1.3, every motion 2x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 35 s; 22 steps; 655 mm forward (18.7 mm/s); 16/22 lifts >= 8 mm; drift +120 mm; yaw -111.5 deg; stance slip 41.1 mm/step; tail lifts 1, 3, 6, 8, 6, 22, 2 mm.",
+"clips": [
+{
+"f": "tw_r13_x2_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x3_lm10",
+"what": "Stride 90 mm, friction 1.3, every motion 3x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 10 s; 9 steps; 126 mm forward (12.6 mm/s); 8/9 lifts >= 8 mm; drift -104 mm; yaw -1.5 deg; stance slip 27.7 mm/step; tail lifts 5, 11, 15 mm.",
+"clips": [
+{
+"f": "tw_r13_x3_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x3_lm12",
+"what": "Stride 90 mm, friction 1.3, every motion 3x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 8 s; 7 steps; 90 mm forward (11.3 mm/s); 5/7 lifts >= 8 mm; drift +5 mm; yaw -80.3 deg; stance slip 45.9 mm/step; tail lifts 3, 8, 20 mm.",
+"clips": [
+{
+"f": "tw_r13_x3_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x4_lm10",
+"what": "Stride 90 mm, friction 1.3, every motion 4x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 8 s; 9 steps; -127 mm forward (-15.1 mm/s); 7/9 lifts >= 8 mm; drift -10 mm; yaw -142.6 deg; stance slip 52.4 mm/step; tail lifts 6, 5, 46 mm.",
+"clips": [
+{
+"f": "tw_r13_x4_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "r13_x4_lm12",
+"what": "Stride 90 mm, friction 1.3, every motion 4x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 8 s; 9 steps; -57 mm forward (-7.3 mm/s); 7/9 lifts >= 8 mm; drift -2 mm; yaw -105.8 deg; stance slip 50.4 mm/step; tail lifts 5, 4, 25 mm.",
+"clips": [
+{
+"f": "tw_r13_x4_lm12.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Speed sweep, friction 2.0",
+"when": "2026-12-12 12:58",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "fast_x1.5_lm10",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 1.5x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 18 s; 8 steps; 138 mm forward (7.6 mm/s); 5/8 lifts >= 8 mm; drift +88 mm; yaw -0.4 deg; stance slip 18.0 mm/step; tail lifts 2, 1, 15 mm.",
+"clips": [
+{
+"f": "tw_fast_x1.5_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x1.5_lm12",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 1.5x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 18 s; 8 steps; 171 mm forward (9.6 mm/s); 6/8 lifts >= 8 mm; drift +96 mm; yaw -0.5 deg; stance slip 18.2 mm/step; tail lifts 1, 1, 20 mm.",
+"clips": [
+{
+"f": "tw_fast_x1.5_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "fast_x1_lm10",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 1x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "no fall, 63 s; 20 steps; 504 mm forward (8.0 mm/s); 10/20 lifts >= 8 mm; drift +22 mm; yaw -12.8 deg; stance slip 25.6 mm/step; tail lifts 10, 1, 0, 0, 22, 1 mm.",
+"clips": [
+{
+"f": "tw_fast_x1_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x1_lm12",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 1x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 47 s; 15 steps; 128 mm forward (2.7 mm/s); 9/15 lifts >= 8 mm; drift +167 mm; yaw -75.8 deg; stance slip 45.4 mm/step; tail lifts 10, 1, 0, 0, 97 mm.",
+"clips": [
+{
+"f": "tw_fast_x1_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x2_lm10",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 2x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 19 s; 10 steps; 199 mm forward (10.6 mm/s); 7/10 lifts >= 8 mm; drift +23 mm; yaw -130.2 deg; stance slip 39.8 mm/step; tail lifts 3, 3, 12, 128 mm.",
+"clips": [
+{
+"f": "tw_fast_x2_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x2_lm12",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 2x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 11 s; 6 steps; -19 mm forward (-1.8 mm/s); 2/6 lifts >= 8 mm; drift +174 mm; yaw -42.3 deg; stance slip 28.6 mm/step; tail lifts 5, 3 mm.",
+"clips": [
+{
+"f": "tw_fast_x2_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x3_lm10",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 3x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 13 s; 11 steps; 55 mm forward (4.3 mm/s); 8/11 lifts >= 8 mm; drift +4 mm; yaw -29.5 deg; stance slip 70.6 mm/step; tail lifts 5, 1, 1 mm.",
+"clips": [
+{
+"f": "tw_fast_x3_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x3_lm12",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 3x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 13 s; 12 steps; 14 mm forward (1.1 mm/s); 9/12 lifts >= 8 mm; drift -9 mm; yaw -165.8 deg; stance slip 45.4 mm/step; tail lifts 5, 1, 12, 15 mm.",
+"clips": [
+{
+"f": "tw_fast_x3_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x4_lm10",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 4x faster, lift once the CoM is 10 mm inside, 60 s.",
+"res": "fell after 5 s; 6 steps; 116 mm forward (21.3 mm/s); 4/6 lifts >= 8 mm; drift -139 mm; yaw -2.5 deg; stance slip 53.0 mm/step; tail lifts 7, 22 mm.",
+"clips": [
+{
+"f": "tw_fast_x4_lm10.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "fast_x4_lm12",
+"what": "Stride 90 mm, friction 2.0 (torsion 0.05), every motion 4x faster, lift once the CoM is 12 mm inside, 60 s.",
+"res": "fell after 7 s; 8 steps; 190 mm forward (25.9 mm/s); 6/8 lifts >= 8 mm; drift +44 mm; yaw +104.8 deg; stance slip 44.8 mm/step; tail lifts 7, 12, 18 mm.",
+"clips": [
+{
+"f": "tw_fast_x4_lm12.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "IK weight on planted feet",
+"when": "2026-12-12 12:24",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "sw300k_20",
+"what": "IK weight on planted feet x100, 20 s.",
+"res": "no fall, 22 s; 8 steps; 151 mm forward (6.9 mm/s); 7/8 lifts >= 8 mm; drift +0 mm; yaw -2.0 deg; stance slip 16.6 mm/step; tail lifts 17, 21, 7 mm.",
+"clips": [
+{
+"f": "tw_sw300k_20.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "sw300k_60",
+"what": "IK weight on planted feet x100, 60 s.",
+"res": "fell after 43 s; 15 steps; 298 mm forward (6.9 mm/s); 12/15 lifts >= 8 mm; drift -123 mm; yaw +21.9 deg; stance slip 25.3 mm/step; tail lifts 17, 21, 7, 1, 1 mm.",
+"clips": [
+{
+"f": "tw_sw300k_60.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "sw300k_g_60",
+"what": "IK weight x100, friction 2.0, elliptic cone, 60 s.",
+"res": "fell after 23 s; 8 steps; 75 mm forward (3.3 mm/s); 7/8 lifts >= 8 mm; drift -141 mm; yaw +24.1 deg; stance slip 39.3 mm/step; tail lifts 18, 15 mm.",
+"clips": [
+{
+"f": "tw_sw300k_g_60.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "sw30k_20",
+"what": "IK weight on planted feet x10 (30000), 20 s.",
+"res": "no fall, 21 s; 7 steps; 144 mm forward (6.9 mm/s); 5/7 lifts >= 8 mm; drift -27 mm; yaw +16.0 deg; stance slip 19.1 mm/step; tail lifts 17, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_sw30k_20.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Lift margin sweep, stride 90",
+"when": "2026-12-12 12:14",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "lm-5_s90",
+"what": "Stride 90 mm, lift only once the real CoM is -5 mm inside the two stance feet, 60 s.",
+"res": "no fall, 62 s; 20 steps; 525 mm forward (8.5 mm/s); 7/20 lifts >= 8 mm; drift -24 mm; yaw +4.8 deg; tail lifts 0, 1, 2, 1, 5, 5, 1 mm.",
+"clips": [
+{
+"f": "tw_lm-5_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "lm0_s90",
+"what": "Stride 90 mm, lift only once the real CoM is 0 mm inside the two stance feet, 60 s.",
+"res": "fell after 61 s; 17 steps; 383 mm forward (6.3 mm/s); 7/17 lifts >= 8 mm; drift +131 mm; yaw -19.3 deg; tail lifts 4, 1, 0, 1, 1, 19 mm.",
+"clips": [
+{
+"f": "tw_lm0_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "lm10_s90",
+"what": "Stride 90 mm, lift only once the real CoM is 10 mm inside the two stance feet, 60 s.",
+"res": "no fall, 62 s; 20 steps; 531 mm forward (8.6 mm/s); 13/20 lifts >= 8 mm; drift +20 mm; yaw +6.5 deg; tail lifts 18, 1, 12, 1, 1, 1, 0 mm.",
+"clips": [
+{
+"f": "tw_lm10_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "lm12_s90",
+"what": "Stride 90 mm, lift only once the real CoM is 12 mm inside the two stance feet, 60 s.",
+"res": "no fall, 62 s; 21 steps; 536 mm forward (8.6 mm/s); 16/21 lifts >= 8 mm; drift -12 mm; yaw +5.0 deg; tail lifts 17, 1, 17, 1, 18, 1 mm.",
+"clips": [
+{
+"f": "tw_lm12_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "lm12g2e_s90",
+"what": "Stride 90 mm, lift margin 12 mm, friction 2.0, torsion 0.05, elliptic cone, 60 s.",
+"res": "fell after 58 s; 19 steps; 590 mm forward (10.2 mm/s); 13/19 lifts >= 8 mm; drift +10 mm; yaw +175.9 deg; tail lifts 19, 1, 4, 6, 1, 33 mm.",
+"clips": [
+{
+"f": "tw_lm12g2e_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "lm14_s90",
+"what": "Stride 90 mm, lift only once the real CoM is 14 mm inside the two stance feet, 60 s.",
+"res": "fell after 46 s; 15 steps; 213 mm forward (4.6 mm/s); 10/15 lifts >= 8 mm; drift +104 mm; yaw -107.7 deg; tail lifts 18, 0, 1, 3 mm.",
+"clips": [
+{
+"f": "tw_lm14_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "lm16_s90",
+"what": "Stride 90 mm, lift only once the real CoM is 16 mm inside the two stance feet, 60 s.",
+"res": "fell after 16 s; 5 steps; 274 mm forward (17.1 mm/s); 4/5 lifts >= 8 mm; drift -188 mm; yaw -168.6 deg; tail lifts 17, 0 mm.",
+"clips": [
+{
+"f": "tw_lm16_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "lm4_s90",
+"what": "Stride 90 mm, lift only once the real CoM is 4 mm inside the two stance feet, 60 s.",
+"res": "no fall, 62 s; 17 steps; 415 mm forward (6.7 mm/s); 8/17 lifts >= 8 mm; drift +13 mm; yaw -0.7 deg; tail lifts 2, 1, 0, 1, 1, 15 mm.",
+"clips": [
+{
+"f": "tw_lm4_s90.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Measuring stance slip",
+"when": "2026-12-12 12:11",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "slip_lm12",
+"what": "Stride 90 mm, lift margin 12 mm, stance slip measured, 20 s.",
+"res": "no fall, 21 s; 7 steps; 97 mm forward (4.6 mm/s); 5/7 lifts >= 8 mm; drift +15 mm; yaw +0.2 deg; stance slip 33.9 mm/step; tail lifts 17, 1 mm.",
+"clips": [
+{
+"f": "tw_slip_lm12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "slip_lm12g",
+"what": "As slip_lm12 with friction 2.0 and an elliptic cone.",
+"res": "no fall, 22 s; 7 steps; 164 mm forward (7.5 mm/s); 5/7 lifts >= 8 mm; drift -23 mm; yaw -10.0 deg; stance slip 24.2 mm/step; tail lifts 19, 1, 4 mm.",
+"clips": [
+{
+"f": "tw_slip_lm12g.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "slip_t0",
+"what": "As slip_lm12 without ILC replays.",
+"res": "no fall, 22 s; 7 steps; 43 mm forward (2.0 mm/s); 2/7 lifts >= 8 mm; drift +2 mm; yaw -4.3 deg; stance slip 28.8 mm/step; tail lifts 10, 1 mm.",
+"clips": [
+{
+"f": "tw_slip_t0.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "slip_t0g",
+"what": "No ILC, friction 2.0, elliptic cone, 20 s.",
+"res": "no fall, 24 s; 7 steps; 152 mm forward (6.3 mm/s); 1/7 lifts >= 8 mm; drift +6 mm; yaw -0.4 deg; stance slip 26.0 mm/step; tail lifts 0, 2, 5 mm.",
+"clips": [
+{
+"f": "tw_slip_t0g.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "slip_t1",
+"what": "As slip_lm12 with one ILC replay.",
+"res": "no fall, 22 s; 7 steps; 148 mm forward (6.7 mm/s); 6/7 lifts >= 8 mm; drift -41 mm; yaw +3.8 deg; stance slip 15.8 mm/step; tail lifts 17, 0, 10 mm.",
+"clips": [
+{
+"f": "tw_slip_t1.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Friction 2.0, stride 90",
+"when": "2026-12-12 11:29",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "g2e_s90",
+"what": "Stride 90 mm, friction 2.0, torsion 0.05, elliptic friction cone, 60 s.",
+"res": "no fall, 60 s; 16 steps; 396 mm forward (6.6 mm/s); 12/16 lifts >= 8 mm; drift -16 mm; yaw -5.9 deg; tail lifts 18, 1, 17, 1, 3 mm.",
+"clips": [
+{
+"f": "tw_g2e_s90.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Shift part of the way before the lift",
+"when": "2026-12-12 11:00",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "pre10_s90",
+"what": "Stride 90 mm, shift the body 10 % of the way with three feet down, the rest during the swing, 60 s.",
+"res": "fell after 33 s; 17 steps; 293 mm forward (8.9 mm/s); 5/17 lifts >= 8 mm; drift +26 mm; yaw -15.5 deg; tail lifts 0, 0, 2, 1, 23 mm.",
+"clips": [
+{
+"f": "tw_pre10_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "pre20_s90",
+"what": "Stride 90 mm, shift the body 20 % of the way with three feet down, the rest during the swing, 60 s.",
+"res": "fell after 34 s; 17 steps; 251 mm forward (7.4 mm/s); 4/17 lifts >= 8 mm; drift +4 mm; yaw +33.9 deg; tail lifts 0, 0, 5, 1, 35 mm.",
+"clips": [
+{
+"f": "tw_pre20_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "pre30_s90",
+"what": "Stride 90 mm, shift the body 30 % of the way with three feet down, the rest during the swing, 60 s.",
+"res": "fell after 22 s; 11 steps; 97 mm forward (4.4 mm/s); 1/11 lifts >= 8 mm; drift +16 mm; yaw +12.6 deg; tail lifts 0, 0, 1, 6 mm.",
+"clips": [
+{
+"f": "tw_pre30_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "pre50_s90",
+"what": "Stride 90 mm, shift the body 50 % of the way with three feet down, the rest during the swing, 60 s.",
+"res": "fell after 28 s; 13 steps; 202 mm forward (7.2 mm/s); 1/13 lifts >= 8 mm; drift +126 mm; yaw -32.6 deg; tail lifts 0, 1, 0, 3 mm.",
+"clips": [
+{
+"f": "tw_pre50_s90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "pre70_s90",
+"what": "Stride 90 mm, shift the body 70 % of the way with three feet down, the rest during the swing, 60 s.",
+"res": "fell after 35 s; 14 steps; 267 mm forward (7.6 mm/s); 4/14 lifts >= 8 mm; drift +29 mm; yaw +42.7 deg; tail lifts 0, 1, 1, 1, 11 mm.",
+"clips": [
+{
+"f": "tw_pre70_s90.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Lift and shift together",
+"when": "2026-12-12 10:54",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "ov_s90",
+"what": "Stride 90 mm, lift at once and shift the body during the swing (--overlap), 60 s.",
+"res": "fell after 21 s; 13 steps; 86 mm forward (4.1 mm/s); 4/13 lifts >= 8 mm; drift -120 mm; yaw +10.7 deg; tail lifts 0, 0, 1, 12 mm.",
+"clips": [
+{
+"f": "tw_ov_s90.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Stride 90 mm",
+"when": "2026-12-12 09:17",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "s90_m12",
+"what": "Stride 90 mm, margin 12 mm, 60 s.",
+"res": "no fall, 64 s; 17 steps; 429 mm forward (6.7 mm/s); 9/17 lifts >= 8 mm; drift +22 mm; yaw +2.0 deg; tail lifts 6, 2, 1, 1, 1, 2 mm.",
+"clips": [
+{
+"f": "tw_s90_m12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "s90_m8",
+"what": "Stride 90 mm, margin 8 mm, 60 s.",
+"res": "no fall, 63 s; 17 steps; 437 mm forward (6.9 mm/s); 12/17 lifts >= 8 mm; drift +9 mm; yaw +2.1 deg; tail lifts 13, 1, 0, 0, 1, 1 mm.",
+"clips": [
+{
+"f": "tw_s90_m8.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Walk imitation r37",
+"when": "2026-12-12 09:14",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r37",
+"what": "V3: as r36 but spawned on the reference start pose, 3000 it.",
+"res": "Dragged the main feet early, lifts by 2000; travels less than r36 with a steady 6 cm drift to the right. Last checkpoint: falls 0/16, 8.0 cm forward of 12.4, drift 5.9 cm, joint error 0.036 rad, lifts left 97 / right 95 / tail 99 %.",
+"clips": [
+{
+"f": "r37_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 11.1 cm forward of 12.4, drift 1.8 cm, joint error 0.164 rad, lifts left 0 / right 0 / tail 88 %"
+},
+{
+"f": "r37_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 11.6 cm forward of 12.4, drift 3.7 cm, joint error 0.134 rad, lifts left 0 / right 0 / tail 98 %"
+},
+{
+"f": "r37_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, 11.1 cm forward of 12.4, drift 4.0 cm, joint error 0.118 rad, lifts left 31 / right 0 / tail 97 %"
+},
+{
+"f": "r37_model_2000_walk.mp4",
+"cap": "iteration 2000: falls 0/16, 9.7 cm forward of 12.4, drift 5.3 cm, joint error 0.042 rad, lifts left 95 / right 93 / tail 98 %"
+},
+{
+"f": "r37_model_2500_walk.mp4",
+"cap": "iteration 2500: falls 0/16, 8.6 cm forward of 12.4, drift 3.5 cm, joint error 0.038 rad, lifts left 97 / right 95 / tail 99 %"
+},
+{
+"f": "r37_model_2999_walk.mp4",
+"cap": "iteration 2999: falls 0/16, 8.0 cm forward of 12.4, drift 5.9 cm, joint error 0.036 rad, lifts left 97 / right 95 / tail 99 %"
+}
+]
+}
+]
+},
+{
+"title": "Walk imitation r36",
+"when": "2026-12-12 08:55",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r36",
+"what": "V2: wider position term (std 8 cm), pay when the reference foot is really up, entropy 0.02, random spawn yaw, 3000 it.",
+"res": "Walks the reference: every robot 10.6-13.1 cm whatever its spawn yaw. Last checkpoint: falls 0/16, 12.0 cm forward of 12.4, drift 1.2 cm, joint error 0.035 rad, lifts left 98 / right 99 / tail 100 %.",
+"clips": [
+{
+"f": "r36_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 2.4 cm forward of 12.4, drift 4.4 cm, joint error 0.153 rad, lifts left 36 / right 13 / tail 86 %"
+},
+{
+"f": "r36_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, -2.2 cm forward of 12.4, drift 9.1 cm, joint error 0.040 rad, lifts left 97 / right 93 / tail 95 %"
+},
+{
+"f": "r36_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, -5.6 cm forward of 12.4, drift 7.5 cm, joint error 0.037 rad, lifts left 97 / right 95 / tail 98 %"
+},
+{
+"f": "r36_model_2000_walk.mp4",
+"cap": "iteration 2000: falls 0/16, 1.0 cm forward of 12.4, drift 9.3 cm, joint error 0.035 rad, lifts left 99 / right 98 / tail 99 %"
+},
+{
+"f": "r36_model_2500_walk.mp4",
+"cap": "iteration 2500: falls 0/16, 14.2 cm forward of 12.4, drift 1.7 cm, joint error 0.035 rad, lifts left 99 / right 97 / tail 99 %"
+},
+{
+"f": "r36_model_2999_walk.mp4",
+"cap": "iteration 2999: falls 0/16, 12.0 cm forward of 12.4, drift 1.2 cm, joint error 0.035 rad, lifts left 98 / right 99 / tail 100 %"
+},
+{
+"f": "r36_model_2999_walk_cam60.mp4",
+"cap": "iteration 2999: falls 0/16, 12.0 cm forward of 12.4, drift 1.2 cm, joint error 0.035 rad, lifts left 98 / right 99 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "Walk imitation r35",
+"when": "2026-12-12 04:35",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r35",
+"what": "Imitate the 30 s tri_walk reference (joints, trunk, xy, heading, contacts), 3000 it, RTX 3060.",
+"res": "Tracks the joints but only the tail lifts; travels about 2 cm. Last checkpoint: falls 0/16, 2.1 cm forward of 12.4, drift 5.4 cm, joint error 0.031 rad, lifts left 32 / right 29 / tail 81 %.",
+"clips": [
+{
+"f": "r35_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, -0.7 cm forward of 12.4, drift 1.1 cm, joint error 0.240 rad, lifts left 0 / right 0 / tail 0 %"
+},
+{
+"f": "r35_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, -0.9 cm forward of 12.4, drift 7.1 cm, joint error 0.119 rad, lifts left 0 / right 14 / tail 55 %"
+},
+{
+"f": "r35_model_2000_walk.mp4",
+"cap": "iteration 2000: falls 0/16, 1.0 cm forward of 12.4, drift 2.5 cm, joint error 0.098 rad, lifts left 4 / right 14 / tail 81 %"
+},
+{
+"f": "r35_model_2500_walk.mp4",
+"cap": "iteration 2500: falls 0/16, -0.1 cm forward of 12.4, drift 4.5 cm, joint error 0.043 rad, lifts left 14 / right 27 / tail 82 %"
+},
+{
+"f": "r35_model_2999_walk.mp4",
+"cap": "iteration 2999: falls 0/16, 2.1 cm forward of 12.4, drift 5.4 cm, joint error 0.031 rad, lifts left 32 / right 29 / tail 81 %"
+}
+]
+}
+]
+},
+{
+"title": "tri_walk tests and the r35 reference",
+"when": "2026-12-12 02:41",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "dbg",
+"what": "Debug run: prints the planned and real tail lift, joint residuals, trunk drop.",
+"res": "",
+"clips": [
+{
+"f": "tw_dbg.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "exptest",
+"what": "Test of --export (walk reference for RL).",
+"res": "",
+"clips": [
+{
+"f": "tw_exptest.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "ref30",
+"what": "30 s export (tilt 6/10 deg): the reference for RL r35-r37.",
+"res": "no fall, 32 s; 9 steps; 134 mm forward (4.2 mm/s); 6/9 lifts >= 8 mm; drift -23 mm; yaw -2.2 deg; tail lifts 4, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_ref30.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "smoke",
+"what": "First test of tri_walk.py (rubber soles, timed walk).",
+"res": "",
+"clips": [
+{
+"f": "tw_smoke.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Foot outline scale",
+"when": "2026-12-12 02:31",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "o1_s05",
+"what": "Foot outlines scaled 0.5 for the margin (compliant ankles).",
+"res": "no fall, 33 s; 9 steps; 164 mm forward (5.0 mm/s); 4/9 lifts >= 8 mm; drift +26 mm; yaw -10.4 deg; tail lifts 0, 8, 6 mm.",
+"clips": [
+{
+"f": "tw_o1_s05.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "o2_s03",
+"what": "Foot outlines scaled 0.3.",
+"res": "no fall, 31 s; 8 steps; 69 mm forward (2.2 mm/s); 5/8 lifts >= 8 mm; drift -7 mm; yaw -6.8 deg; tail lifts 2, 5 mm.",
+"clips": [
+{
+"f": "tw_o2_s03.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "o3_s05_tilt15",
+"what": "Foot outlines 0.5, tilt 15 deg.",
+"res": "no fall, 31 s; 8 steps; 107 mm forward (3.5 mm/s); 5/8 lifts >= 8 mm; drift -27 mm; yaw -7.3 deg; tail lifts 2, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_o3_s05_tilt15.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Tail margin and lift",
+"when": "2026-12-12 02:22",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "t1_tm15",
+"what": "Tail margin 15 mm before the tail lifts.",
+"res": "no fall, 32 s; 9 steps; 135 mm forward (4.2 mm/s); 6/9 lifts >= 8 mm; drift +21 mm; yaw +2.1 deg; tail lifts 11, 1, 0 mm.",
+"clips": [
+{
+"f": "tw_t1_tm15.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "t2_tm20",
+"what": "Tail margin 20 mm.",
+"res": "no fall, 32 s; 10 steps; 193 mm forward (6.0 mm/s); 6/10 lifts >= 8 mm; drift -24 mm; yaw -0.2 deg; tail lifts 3, 0, 1, 0 mm.",
+"clips": [
+{
+"f": "tw_t2_tm20.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "t3_tl30",
+"what": "Tail lift 30 mm.",
+"res": "no fall, 33 s; 9 steps; 147 mm forward (4.5 mm/s); 5/9 lifts >= 8 mm; drift -33 mm; yaw +0.3 deg; tail lifts 3, 1, 0 mm.",
+"clips": [
+{
+"f": "tw_t3_tl30.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "t4_tm15_tilt15",
+"what": "Tail margin 15 mm, tail tilt 15 deg.",
+"res": "no fall, 31 s; 9 steps; 120 mm forward (3.9 mm/s); 7/9 lifts >= 8 mm; drift -4 mm; yaw -1.6 deg; tail lifts 17, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_t4_tm15_tilt15.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "60 s walks, stride 60",
+"when": "2026-12-12 01:55",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "v1_m8",
+"what": "Stride 60 mm, margin 8 mm, rubber 1.3, tilt limit 10/15 deg, 60 s.",
+"res": "no fall, 62 s; 17 steps; 277 mm forward (4.5 mm/s); 12/17 lifts >= 8 mm; drift +7 mm; yaw -0.1 deg; tail lifts 13, 0, 1, 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_v1_m8.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "v2_m12",
+"what": "As v1 with margin 12 mm.",
+"res": "no fall, 61 s; 16 steps; 281 mm forward (4.6 mm/s); 11/16 lifts >= 8 mm; drift +28 mm; yaw -0.2 deg; tail lifts 6, 0, 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_v2_m12.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "v3_m8_s45",
+"what": "As v1 with stride 45 mm.",
+"res": "no fall, 63 s; 17 steps; 208 mm forward (3.3 mm/s); 12/17 lifts >= 8 mm; drift +16 mm; yaw -0.6 deg; tail lifts 13, 1, 0, 0, 0, 2 mm.",
+"clips": [
+{
+"f": "tw_v3_m8_s45.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "v4_m8_norubber",
+"what": "As v1 without rubber soles (friction 0.9).",
+"res": "no fall, 61 s; 17 steps; 281 mm forward (4.6 mm/s); 12/17 lifts >= 8 mm; drift +21 mm; yaw +5.6 deg; tail lifts 12, 1, 0, 0, 0, 1 mm.",
+"clips": [
+{
+"f": "tw_v4_m8_norubber.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "v5_m8_tilt6",
+"what": "As v1 with tilt limit 6/10 deg.",
+"res": "no fall, 61 s; 17 steps; 282 mm forward (4.6 mm/s); 11/17 lifts >= 8 mm; drift +5 mm; yaw +2.5 deg; tail lifts 4, 0, 0, 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_v5_m8_tilt6.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Checkpoint m8: first closed-loop crawl",
+"when": "2026-12-12 01:48",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "m8_repro",
+"what": "The m8 checkpoint rerun on Vast to check it reproduces bit for bit.",
+"res": "no fall, None s; 9 steps; 107 mm forward (None mm/s); 7/9 lifts >= 8 mm; drift -1 mm; yaw -0.8 deg; tail lifts 16, 1, 1 mm.",
+"clips": [
+{
+"f": "tw_m8_repro.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Step demos: crawl from primitives",
+"when": "2026-12-12 00:06",
+"kind": "Scripted",
+"versions": [
+{
+"v": "X",
+"name": "open loop",
+"what": "Shift, lift, curl, extend, lean played open loop.",
+"res": "Open-loop playback; no result was recorded beyond the clip.",
+"clips": [
+{
+"f": "open_loop_step_demo_v1.mp4",
+"cap": "step demo v1"
+}
+]
+},
+{
+"v": "X",
+"name": "closed loop, forward",
+"what": "Re-planned per step from the simulated state.",
+"res": "4/9 real lifts.",
+"clips": [
+{
+"f": "closed_loop_forward_step_demo_cl.mp4",
+"cap": "step demo cl"
+}
+]
+},
+{
+"v": "X",
+"name": "nominal",
+"what": "Feet back to their nominal places each step.",
+"res": "6/9 lifts, about 7.5 cm.",
+"clips": [
+{
+"f": "nominal_step_nominal.mp4",
+"cap": "step nominal"
+},
+{
+"f": "nominal_step_nominal_numbered.mp4",
+"cap": "step nominal numbered"
+}
+]
+},
+{
+"v": "V",
+"name": "tuck",
+"what": "Tuck the foot in, push the trunk, foot back out.",
+"res": "9/9 lifts, about 12 cm in 3 cycles, 14 cm sideways drift.",
+"clips": [
+{
+"f": "tuck_step_tuck.mp4",
+"cap": "step tuck"
+},
+{
+"f": "tuck_step_tuck_numbered.mp4",
+"cap": "step tuck numbered"
+}
+]
+},
+{
+"v": "X",
+"name": "arc v1-v4",
+"what": "One continuous arc step per foot, optional inward pull, heading hold, cycle correction.",
+"res": "Superseded by the 2D planner; no result was recorded beyond the clips.",
+"clips": [
+{
+"f": "arc_v1_v4_step_arc_v1.mp4",
+"cap": "step arc v1"
+},
+{
+"f": "arc_v1_v4_step_arc_v2.mp4",
+"cap": "step arc v2"
+},
+{
+"f": "arc_v1_v4_step_arc_v3.mp4",
+"cap": "step arc v3"
+},
+{
+"f": "arc_v1_v4_step_arc_v4.mp4",
+"cap": "step arc v4"
+}
+]
+},
+{
+"v": "X",
+"name": "unload u1-u2",
+"what": "Shift weight off the foot until it carries < 10 % (measured), then step.",
+"res": "The load gate never unlocks (13-20 % stays on the foot).",
+"clips": [
+{
+"f": "unload_u1_u2_step_unload_u1.mp4",
+"cap": "step unload u1"
+},
+{
+"f": "unload_u1_u2_step_unload_u2.mp4",
+"cap": "step unload u2"
+}
+]
+},
+{
+"v": "X",
+"name": "walk w1-w3",
+"what": "Shifts never move the trunk back, lean forward when free, tail unload at 20 deg.",
+"res": "Superseded by the 2D planner; no result was recorded beyond the clips.",
+"clips": [
+{
+"f": "walk_w1_w3_step_walk_w1.mp4",
+"cap": "step walk w1"
+},
+{
+"f": "walk_w1_w3_step_walk_w2.mp4",
+"cap": "step walk w2"
+},
+{
+"f": "walk_w1_w3_step_walk_w3.mp4",
+"cap": "step walk w3"
+}
+]
+}
+]
+},
+{
+"title": "Human crawl reference",
+"when": "2026-12-12 00:04",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "human skeleton",
+"what": "Pose landmarks from a human crawl video.",
+"res": "Reference for the leg order.",
+"clips": [
+{
+"f": "human_skeleton_crawl_skeleton.mp4",
+"cap": "crawl skeleton"
+}
+]
+}
+]
+},
+{
+"title": "Imitation on the five-servo tail (r34)",
+"when": "2026-12-11 22:45",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r34",
+"what": "Imitate the noyaw key poses, 4000 it.",
+"res": "Rear 93-94 %, left outward 86 %, right outward 11 %, inward 0 %; 0 falls.",
+"clips": [
+{
+"f": "r34_r34_model_500.mp4",
+"cap": "r34 model 500"
+},
+{
+"f": "r34_r34_model_1000.mp4",
+"cap": "r34 model 1000"
+},
+{
+"f": "r34_r34_model_1500.mp4",
+"cap": "r34 model 1500"
+},
+{
+"f": "r34_r34_model_2000.mp4",
+"cap": "r34 model 2000"
+},
+{
+"f": "r34_r34_model_2500.mp4",
+"cap": "r34 model 2500"
+},
+{
+"f": "r34_r34_model_3000.mp4",
+"cap": "r34 model 3000"
+},
+{
+"f": "r34_r34_model_3500.mp4",
+"cap": "r34 model 3500"
+},
+{
+"f": "r34_r34_model_3999.mp4",
+"cap": "r34 model 3999"
+}
+]
+}
+]
+},
+{
+"title": "Tuck and high-knee demos",
+"when": "2026-12-11 20:43",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "tuck",
+"what": "Lift one foot and tuck the leg in while it stays up.",
+"res": "See the clip; no result was recorded.",
+"clips": [
+{
+"f": "tuck_tuck_left_noyaw.mp4",
+"cap": "tuck left noyaw"
+}
+]
+},
+{
+"v": "V",
+"name": "high knee",
+"what": "Thigh up, shank vertical on one foot; --hold-height.",
+"res": "See the clip; no result was recorded.",
+"clips": [
+{
+"f": "high_knee_knee_up_left_noyaw.mp4",
+"cap": "knee up left noyaw"
+},
+{
+"f": "high_knee_knee_up_left_hold_height.mp4",
+"cap": "knee up left hold height"
+}
+]
+},
+{
+"v": "X",
+"name": "high knee, locked stance",
+"what": "Stance legs locked.",
+"res": "Falls.",
+"clips": [
+{
+"f": "high_knee_locked_stance_knee_up_left_locked_stance_falls.mp4",
+"cap": "knee up left locked stance FALLS"
+}
+]
+}
+]
+},
+{
+"title": "Key poses and the T-bar tail",
+"when": "2026-12-11 20:14",
+"kind": "Scripted",
+"versions": [
+{
+"v": "X",
+"name": "key poses v1",
+"what": "Optimised planted-feet key poses played on the servos (sphere tail).",
+"res": "Lifting a main foot leaves a sliver of support (CoM margin <= 7 mm).",
+"clips": [
+{
+"f": "key_poses_v1_v1.mp4",
+"cap": "v1"
+}
+]
+},
+{
+"v": "V",
+"name": "t_foot lift 3 cm",
+"what": "T bar 70 x 12 mm on a yaw servo, passive roll hinge; 3 cm lift.",
+"res": "No fall.",
+"clips": [
+{
+"f": "t_foot_lift_3_cm_t_foot_lift0_03.mp4",
+"cap": "t foot lift0.03"
+}
+]
+},
+{
+"v": "X",
+"name": "t_foot lift 5 and 7 cm",
+"what": "Same with 5 and 7 cm lifts.",
+"res": "The CoM leaves the support.",
+"clips": [
+{
+"f": "t_foot_lift_5_and_7_cm_t_foot_lift0_05.mp4",
+"cap": "t foot lift0.05"
+},
+{
+"f": "t_foot_lift_5_and_7_cm_t_foot_lift0_07.mp4",
+"cap": "t foot lift0.07"
+}
+]
+},
+{
+"v": "X",
+"name": "t_foot replay with ILC",
+"what": "Lifted foot must clear the floor; replay with sag compensation.",
+"res": "Passive roll hinge tips the robot onto the lifted foot: 0 mm lift.",
+"clips": [
+{
+"f": "t_foot_replay_with_ilc_t_foot_lift3cm_ilc.mp4",
+"cap": "t foot lift3cm ilc"
+},
+{
+"f": "t_foot_replay_with_ilc_replay_left_right.mp4",
+"cap": "replay left right"
+}
+]
+},
+{
+"v": "V",
+"name": "t_foot_ankle",
+"what": "30 g servo on the T bar's roll hinge.",
+"res": "Main feet lift 21-30 mm with a 7 cm reach; the rear lift stops (margin 0-6 mm).",
+"clips": [
+{
+"f": "t_foot_ankle_t_foot_ankle_lift0_03.mp4",
+"cap": "t foot ankle lift0.03"
+},
+{
+"f": "t_foot_ankle_t_foot_ankle_lift3cm_ilc.mp4",
+"cap": "t foot ankle lift3cm ilc"
+}
+]
+},
+{
+"v": "V",
+"name": "t_foot_ankle_light_noyaw",
+"what": "Tail with 5 servos: 12 g ankle, no bar yaw servo. The model used from here on.",
+"res": "Key poses lift all three feet 18-21 mm.",
+"clips": [
+{
+"f": "t_foot_ankle_light_noyaw_t_foot_ankle_light_noyaw_all_feet.mp4",
+"cap": "t foot ankle light noyaw all feet"
+}
+]
+}
+]
+},
+{
+"title": "Imitation of the key poses (r33)",
+"when": "2026-12-11 18:33",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r33",
+"what": "Follow the 3 cm key poses on the t_foot model, 4000 it.",
+"res": "Rear foot up on cue 93-94 %; left / right about 20 % outward, 0 % inward; 0 falls.",
+"clips": [
+{
+"f": "r33_r33_model_500.mp4",
+"cap": "r33 model 500"
+},
+{
+"f": "r33_r33_model_1000.mp4",
+"cap": "r33 model 1000"
+},
+{
+"f": "r33_r33_model_1500.mp4",
+"cap": "r33 model 1500"
+},
+{
+"f": "r33_r33_model_2000.mp4",
+"cap": "r33 model 2000"
+},
+{
+"f": "r33_r33_model_2500.mp4",
+"cap": "r33 model 2500"
+},
+{
+"f": "r33_r33_model_3000.mp4",
+"cap": "r33 model 3000"
+},
+{
+"f": "r33_r33_model_3500.mp4",
+"cap": "r33 model 3500"
+},
+{
+"f": "r33_r33_model_3999.mp4",
+"cap": "r33 model 3999"
+},
+{
+"f": "r33_r33_model_3999_rear_foot.mp4",
+"cap": "r33 model 3999 rear foot"
+}
+]
+}
+]
+},
+{
+"title": "Reach: shift the hips, lift and reach one foot (r25-r32)",
+"when": "2026-12-11 16:26",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r25",
+"what": "Reach task: per command (foot, direction) shift, lift, hold, reach, land.",
+"res": "Never lifted a main foot.",
+"clips": [
+{
+"f": "r25_r25_model_400_reach_tour.mp4",
+"cap": "r25 model 400 reach tour"
+}
+]
+},
+{
+"v": "X",
+"name": "r26",
+"what": "Tries pay: no early-landing cost, lighter hop cost, entropy 0.025.",
+"res": "Never lifted a main foot.",
+"clips": [
+{
+"f": "r26_r26_model_400_reach_tour.mp4",
+"cap": "r26 model 400 reach tour"
+}
+]
+},
+{
+"v": "X",
+"name": "r27",
+"what": "Reward review: 1 cm lift, hold near the line, linear shift.",
+"res": "Never lifted a main foot.",
+"clips": [
+{
+"f": "r27_r27_model_400_reach_tour.mp4",
+"cap": "r27 model 400 reach tour"
+}
+]
+},
+{
+"v": "X",
+"name": "r28",
+"what": "Fine-tune from r27, hold threshold 7 to 2 cm, shift x3.",
+"res": "Stood the CoM on the rear foot.",
+"clips": [
+{
+"f": "r28_r28_model_1300_reach_tour.mp4",
+"cap": "r28 model 1300 reach tour"
+}
+]
+},
+{
+"v": "X",
+"name": "r29",
+"what": "CoM over the middle half of the stance feet.",
+"res": "Drew the main feet together.",
+"clips": [
+{
+"f": "r29_r29_model_1400_reach_tour.mp4",
+"cap": "r29 model 1400 reach tour"
+}
+]
+},
+{
+"v": "X",
+"name": "r30",
+"what": "Needs a wide tripod.",
+"res": "Never lifted a main foot: CoM margin <= 7 mm with the sphere tail tip.",
+"clips": [
+{
+"f": "r30_r30_model_1400_reach_tour.mp4",
+"cap": "r30 model 1400 reach tour"
+},
+{
+"f": "r30_r30_model_1600_reach_tour.mp4",
+"cap": "r30 model 1600 reach tour"
+}
+]
+},
+{
+"v": "X",
+"name": "r32",
+"what": "Reach on the t_foot model (T-bar tail).",
+"res": "Main feet still not lifted (the T-bar tail alone was not enough).",
+"clips": [
+{
+"f": "r32_r32_model_500.mp4",
+"cap": "r32 model 500"
+},
+{
+"f": "r32_r32_model_1000.mp4",
+"cap": "r32 model 1000"
+},
+{
+"f": "r32_r32_model_1500.mp4",
+"cap": "r32 model 1500"
+},
+{
+"f": "r32_r32_model_2000.mp4",
+"cap": "r32 model 2000"
+},
+{
+"f": "r32_r32_model_2500.mp4",
+"cap": "r32 model 2500"
+}
+]
+}
+]
+},
+{
+"title": "Real steps and the slow crawl (r14-r24)",
+"when": "2026-12-11 12:25",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r14",
+"what": "A step counts only if the foot rises at least 1 cm; every foot once per cycle; flat feet bonus.",
+"res": "Even stance, but every foot tapped about 7 times a second with 6 mm strides.",
+"clips": [
+{
+"f": "r14_r14_model_600_tour_level.mp4",
+"cap": "r14 model 600 tour level"
+}
+]
+},
+{
+"v": "X",
+"name": "r17",
+"what": "r15 (one step per foot per cycle) plus a low-pass action filter, alpha 0.3.",
+"res": "Stood still on all feet, no steps.",
+"clips": [
+{
+"f": "r17_r17_model_500_tour_level.mp4",
+"cap": "r17 model 500 tour level"
+}
+]
+},
+{
+"v": "X",
+"name": "r19",
+"what": "Scuff and extra-step costs 0.5, filter alpha 0.5.",
+"res": "Walks about 0.11 m/s pushing with the rear leg; the main feet slide; single-foot flicks under 0.2 s.",
+"clips": [
+{
+"f": "r19_r19_model_1000_tour_level.mp4",
+"cap": "r19 model 1000 tour level"
+}
+]
+},
+{
+"v": "X",
+"name": "r20",
+"what": "Slow lean crawl: 0.8 Hz clock, half-speed commands, CoM over the stance feet.",
+"res": "Stood still: the tracking term paid 53 % for standing.",
+"clips": [
+{
+"f": "r20_r20_model_500_tour_level.mp4",
+"cap": "r20 model 500 tour level"
+}
+]
+},
+{
+"v": "X",
+"name": "r22",
+"what": "CoM-over-support only during a step (r21 held a foot up).",
+"res": "Walks 83-87 % of the command, no falls, slow joints; main feet only pop up for 20-30 ms (bouncing).",
+"clips": [
+{
+"f": "r22_r22_model_400_tour_level.mp4",
+"cap": "r22 model 400 tour level"
+}
+]
+},
+{
+"v": "X",
+"name": "r24",
+"what": "Balanced step pays the hip shift per real step; micro-hop cost.",
+"res": "Walks, but the main feet still slide and pop up for about 30 ms; balanced steps never happened. Walking approach dropped.",
+"clips": [
+{
+"f": "r24_r24_model_400_tour_level.mp4",
+"cap": "r24 model 400 tour level"
+},
+{
+"f": "r24_r24_model_600_forward_5s.mp4",
+"cap": "r24 model 600 forward 5s"
+},
+{
+"f": "r24_r24_model_600_tour_level.mp4",
+"cap": "r24 model 600 tour level"
+}
+]
+}
+]
+},
+{
+"title": "Lean: walk while holding a trunk tilt",
+"when": "2026-12-11 10:11",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "lean v2 (e02)",
+"what": "Commanded tilt up to 30 deg in any direction, loose pose reward 0.2, entropy 0.02.",
+"res": "0 falls; lean error 1.1 deg at 15 deg and 2.0 deg at 30 deg; forward and back 80-100 % while leaned; sideways and turning weak.",
+"clips": [
+{
+"f": "lean_v2_e02__model_2700_lean_tour_short.mp4",
+"cap": "model 2700 lean tour short"
+},
+{
+"f": "lean_v2_e02__model_3999_lean_tour_full.mp4",
+"cap": "model 3999 lean tour full"
+}
+]
+},
+{
+"v": "V",
+"name": "lean v3 (r12, r13)",
+"what": "Every foot must step, foot slip costs 20x, yaw-rate error.",
+"res": "Heading twist halved (7.6 to 3.8 deg), turn in place L 71 % / R 36 %; the left foot still skated.",
+"clips": [
+{
+"f": "lean_v3_r12_r13__lean_v2_model_3999_tour_level.mp4",
+"cap": "lean v2 model 3999 tour level"
+},
+{
+"f": "lean_v3_r12_r13__v3a_model_4400_lean_tour_full.mp4",
+"cap": "v3a model 4400 lean tour full"
+},
+{
+"f": "lean_v3_r12_r13__v3b_model_5599_tour_level.mp4",
+"cap": "v3b model 5599 tour level"
+}
+]
+}
+]
+},
+{
+"title": "Crawl v4-v6",
+"when": "2026-12-11 04:26",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "crawl v4",
+"what": "1.25 Hz gait clock, one leg up at a time, anti-hop terms, 2000 it on an RTX 5090.",
+"res": "Crawls forward, back and stops, about 0 falls; feet only about 3 mm up.",
+"clips": [
+{
+"f": "crawl_v4_v4_model_300.mp4",
+"cap": "v4 model 300"
+},
+{
+"f": "crawl_v4_v4_model_600.mp4",
+"cap": "v4 model 600"
+},
+{
+"f": "crawl_v4_v4_model_900.mp4",
+"cap": "v4 model 900"
+},
+{
+"f": "crawl_v4_v4_model_1800.mp4",
+"cap": "v4 model 1800"
+},
+{
+"f": "crawl_v4_v4_model_1999.mp4",
+"cap": "v4 model 1999"
+}
+]
+},
+{
+"v": "V",
+"name": "crawl v5",
+"what": "Fine-tune from v4: yaw tracking weight 2, swing-height penalty, 16384 envs.",
+"res": "Forward 99-102 %, backward 97 %, sideways 75 %, arc 104 %, turn in place left 43 % / right 18 %, no falls; feet about 4 mm.",
+"clips": [
+{
+"f": "crawl_v5_v5_model_2398.mp4",
+"cap": "v5 model 2398"
+},
+{
+"f": "crawl_v5_1_forward_0_12.mp4",
+"cap": "1 forward 0.12"
+},
+{
+"f": "crawl_v5_2_forward_0_20.mp4",
+"cap": "2 forward 0.20"
+},
+{
+"f": "crawl_v5_3_backward_0_08.mp4",
+"cap": "3 backward 0.08"
+},
+{
+"f": "crawl_v5_4_sideways_0_05.mp4",
+"cap": "4 sideways 0.05"
+},
+{
+"f": "crawl_v5_5_turn_left_0_5.mp4",
+"cap": "5 turn left 0.5"
+},
+{
+"f": "crawl_v5_6_turn_right_0_5.mp4",
+"cap": "6 turn right 0.5"
+},
+{
+"f": "crawl_v5_7_arc_0_10_and_0_4.mp4",
+"cap": "7 arc 0.10 and 0.4"
+},
+{
+"f": "crawl_v5_8_stand.mp4",
+"cap": "8 stand"
+}
+]
+},
+{
+"v": "V",
+"name": "crawl v6 from v5",
+"what": "Free leg order in the clock, trunk may lean 17 deg free, body smoothness terms.",
+"res": "Turn in place left 78 % / right 20 %, smoother body than v5; arcs about 105 %.",
+"clips": [
+{
+"f": "crawl_v6_from_v5_1_forward_0_12.mp4",
+"cap": "1 forward 0.12"
+},
+{
+"f": "crawl_v6_from_v5_2_forward_0_20.mp4",
+"cap": "2 forward 0.20"
+},
+{
+"f": "crawl_v6_from_v5_3_backward_0_08.mp4",
+"cap": "3 backward 0.08"
+},
+{
+"f": "crawl_v6_from_v5_4_sideways_0_05.mp4",
+"cap": "4 sideways 0.05"
+},
+{
+"f": "crawl_v6_from_v5_5_turn_left_0_5.mp4",
+"cap": "5 turn left 0.5"
+},
+{
+"f": "crawl_v6_from_v5_6_turn_right_0_5.mp4",
+"cap": "6 turn right 0.5"
+},
+{
+"f": "crawl_v6_from_v5_7_arc_0_10_and_0_4.mp4",
+"cap": "7 arc 0.10 and 0.4"
+},
+{
+"f": "crawl_v6_from_v5_8_stand.mp4",
+"cap": "8 stand"
+}
+]
+},
+{
+"v": "X",
+"name": "crawl v6 from v4",
+"what": "Same task fine-tuned from v4.",
+"res": "Symmetric but weak turning, about 20 % both ways.",
+"clips": [
+{
+"f": "crawl_v6_from_v4_1_forward_0_12.mp4",
+"cap": "1 forward 0.12"
+},
+{
+"f": "crawl_v6_from_v4_2_forward_0_20.mp4",
+"cap": "2 forward 0.20"
+},
+{
+"f": "crawl_v6_from_v4_3_backward_0_08.mp4",
+"cap": "3 backward 0.08"
+},
+{
+"f": "crawl_v6_from_v4_4_sideways_0_05.mp4",
+"cap": "4 sideways 0.05"
+},
+{
+"f": "crawl_v6_from_v4_5_turn_left_0_5.mp4",
+"cap": "5 turn left 0.5"
+},
+{
+"f": "crawl_v6_from_v4_6_turn_right_0_5.mp4",
+"cap": "6 turn right 0.5"
+},
+{
+"f": "crawl_v6_from_v4_7_arc_0_10_and_0_4.mp4",
+"cap": "7 arc 0.10 and 0.4"
+},
+{
+"f": "crawl_v6_from_v4_8_stand.mp4",
+"cap": "8 stand"
+}
+]
+}
+]
+},
+{
+"title": "Crawl v1-v3",
+"when": "2026-12-10 23:00",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "crawl v1",
+"what": "Velocity crawl, mjlab defaults (8192 envs, 240 it).",
+"res": "Learned to stand still: standing scored 57 % of tracking.",
+"clips": [
+{
+"f": "crawl_v1_v1_model_200.mp4",
+"cap": "v1 model 200"
+}
+]
+},
+{
+"v": "X",
+"name": "crawl v2",
+"what": "Tighter tracking, air-time reward, entropy 0.02.",
+"res": "Stepped in place and spun for air-time pay.",
+"clips": [
+{
+"f": "crawl_v2_v2_model_0.mp4",
+"cap": "v2 model 0"
+},
+{
+"f": "crawl_v2_v2_model_100.mp4",
+"cap": "v2 model 100"
+},
+{
+"f": "crawl_v2_v2_model_300.mp4",
+"cap": "v2 model 300"
+}
+]
+},
+{
+"v": "X",
+"name": "crawl v3",
+"what": "xy-only tracking, progress term, air time paid once per landing.",
+"res": "Tracked 70 % of the command by vibrating its legs at 10-25 Hz.",
+"clips": [
+{
+"f": "crawl_v3_v3_model_200.mp4",
+"cap": "v3 model 200"
+},
+{
+"f": "crawl_v3_v3_model_500.mp4",
+"cap": "v3 model 500"
+}
+]
+}
+]
+}
+];
