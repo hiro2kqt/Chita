@@ -1,18 +1,96 @@
 window.TIMELINE = [
 {
-"title": "RL V4 r38 (running)",
-"when": "2026-12-12 15:47",
+"title": "RL V4 r38: stride 80 x1 reference",
+"when": "2026-12-12 16:45",
 "kind": "RL",
 "versions": [
 {
 "v": "V",
 "name": "r38",
-"what": "V4 on the stride 80 x1 reference: looping cycle, spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs on an RTX 5090.",
-"res": "Iteration 900: 16/16 robots 25.7-29.1 cm in 38 s (reference 26.0), drift 2.8 cm, 0 falls, lifts left 99 / right 97 / tail 99 %.",
+"what": "V4 on the tri_walk stride 80 x1 reference: looping cycle (walks past the reference), spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs, 2000 it on an RTX 5090.",
+"res": "Matches the reference travel with every foot lifting, tail included. Last checkpoint: falls 0/16, 26.1 cm forward of 26.0, drift 2.9 cm, joint error 0.088 rad, lifts left 100 / right 97 / tail 97 %.",
 "clips": [
 {
-"f": "r38_it900.mp4",
-"cap": "iteration 900, fixed camera"
+"f": "r38_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 25.8 cm forward of 26.0, drift 6.3 cm, joint error 0.250 rad, lifts left 25 / right 67 / tail 90 %"
+},
+{
+"f": "r38_model_900_walk.mp4",
+"cap": "iteration 900: falls 0/16, 27.2 cm forward of 26.0, drift 2.8 cm, joint error 0.149 rad, lifts left 99 / right 97 / tail 99 %"
+},
+{
+"f": "r38_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 26.4 cm forward of 26.0, drift 7.0 cm, joint error 0.139 rad, lifts left 100 / right 97 / tail 96 %"
+},
+{
+"f": "r38_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, 33.2 cm forward of 26.0, drift 2.2 cm, joint error 0.110 rad, lifts left 100 / right 96 / tail 98 %"
+},
+{
+"f": "r38_model_2000_walk.mp4",
+"cap": "iteration 2000: falls 0/16, 26.1 cm forward of 26.0, drift 2.9 cm, joint error 0.088 rad, lifts left 100 / right 97 / tail 97 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V4 r39: stride 80 x1.5 reference",
+"when": "2026-12-12 16:32",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r39",
+"what": "As r38b on the x1.5 reference (8192 envs, 1000 it).",
+"res": "Fastest RL walk so far (about 10 mm/s), every foot lifts, but all 16 robots drift right by 1-22 cm. Last checkpoint: falls 0/16, 39.4 cm forward of 37.3, drift 11.5 cm, joint error 0.046 rad, lifts left 97 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r39_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 17.4 cm forward of 37.3, drift 3.0 cm, joint error 0.293 rad, lifts left 0 / right 0 / tail 93 %"
+},
+{
+"f": "r39_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 28.3 cm forward of 37.3, drift 17.5 cm, joint error 0.160 rad, lifts left 17 / right 99 / tail 99 %"
+},
+{
+"f": "r39_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 42.7 cm forward of 37.3, drift 11.2 cm, joint error 0.052 rad, lifts left 94 / right 100 / tail 100 %"
+},
+{
+"f": "r39_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 39.4 cm forward of 37.3, drift 11.5 cm, joint error 0.046 rad, lifts left 97 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V4 r38b: 8192 envs",
+"when": "2026-12-12 16:30",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r38b",
+"what": "As r38 with 8192 envs and 1000 it (same number of samples).",
+"res": "Learns faster than r38 per sample; travels 16 % farther than the reference. Last checkpoint: falls 0/16, 30.1 cm forward of 26.0, drift 2.3 cm, joint error 0.130 rad, lifts left 98 / right 99 / tail 97 %.",
+"clips": [
+{
+"f": "r38b_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 8.7 cm forward of 26.0, drift 4.2 cm, joint error 0.424 rad, lifts left 0 / right 0 / tail 94 %"
+},
+{
+"f": "r38b_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 25.1 cm forward of 26.0, drift 3.4 cm, joint error 0.224 rad, lifts left 95 / right 88 / tail 100 %"
+},
+{
+"f": "r38b_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 27.7 cm forward of 26.0, drift 3.4 cm, joint error 0.147 rad, lifts left 96 / right 97 / tail 99 %"
+},
+{
+"f": "r38b_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 30.1 cm forward of 26.0, drift 2.3 cm, joint error 0.130 rad, lifts left 98 / right 99 / tail 97 %"
 }
 ]
 }
@@ -937,7 +1015,7 @@ window.TIMELINE = [
 },
 {
 "title": "Walk imitation r36",
-"when": "2026-12-12 08:55",
+"when": "2026-12-12 06:53",
 "kind": "RL",
 "versions": [
 {
@@ -968,10 +1046,6 @@ window.TIMELINE = [
 },
 {
 "f": "r36_model_2999_walk.mp4",
-"cap": "iteration 2999: falls 0/16, 12.0 cm forward of 12.4, drift 1.2 cm, joint error 0.035 rad, lifts left 98 / right 99 / tail 100 %"
-},
-{
-"f": "r36_model_2999_walk_cam60.mp4",
 "cap": "iteration 2999: falls 0/16, 12.0 cm forward of 12.4, drift 1.2 cm, joint error 0.035 rad, lifts left 98 / right 99 / tail 100 %"
 }
 ]

@@ -213,6 +213,12 @@ RL_RUNS = [
    RL / "2026-12-12_03-35-49_r36/eval", "Walks the reference: every robot 10.6-13.1 cm whatever its spawn yaw."),
   ("Walk imitation r37", "X", "r37", "V3: as r36 but spawned on the reference start pose, 3000 it.",
    RL / "2026-12-12_05-54-34_r37/eval", "Dragged the main feet early, lifts by 2000; travels less than r36 with a steady 6 cm drift to the right."),
+  ("RL V4 r38: stride 80 x1 reference", "V", "r38", "V4 on the tri_walk stride 80 x1 reference: looping cycle (walks past the reference), spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs, 2000 it on an RTX 5090.",
+   VID / "walk_imitate/r38", "Matches the reference travel with every foot lifting, tail included."),
+  ("RL V4 r38b: 8192 envs", "V", "r38b", "As r38 with 8192 envs and 1000 it (same number of samples).",
+   VID / "walk_imitate/r38b", "Learns faster than r38 per sample; travels 16 % farther than the reference."),
+  ("RL V4 r39: stride 80 x1.5 reference", "X", "r39", "As r38b on the x1.5 reference (8192 envs, 1000 it).",
+   VID / "walk_imitate/r39", "Fastest RL walk so far (about 10 mm/s), every foot lifts, but all 16 robots drift right by 1-22 cm."),
 ]
 
 
@@ -254,7 +260,7 @@ def main():
   # RL walk imitation
   for title, verdict, name, what, ev, note in RL_RUNS:
     clips, when, last = [], "", ""
-    for mp4 in sorted(ev.glob("model_*_walk*.mp4"), key=it_of):
+    for mp4 in sorted(ev.glob("model_*_walk.mp4"), key=it_of):
       it = it_of(mp4)
       r = rl_md(ev / f"model_{it}_walk.md")
       last = r or last
@@ -262,11 +268,6 @@ def main():
       when = max(when, stamp(mp4))
     exps.append({"title": title, "when": when, "kind": "RL", "versions": [
       {"v": verdict, "name": name, "what": what, "res": note + (f" Last checkpoint: {last}." if last else ""), "clips": clips}]})
-  r38 = VID / "walk_imitate/r38/r38_it900_fixedcam_titled.mp4"
-  exps.append({"title": "RL V4 r38 (running)", "when": stamp(r38), "kind": "RL", "versions": [
-    {"v": "V", "name": "r38", "what": "V4 on the stride 80 x1 reference: looping cycle, spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs on an RTX 5090.",
-     "res": "Iteration 900: 16/16 robots 25.7-29.1 cm in 38 s (reference 26.0), drift 2.8 cm, 0 falls, lifts left 99 / right 97 / tail 99 %.",
-     "clips": [{"f": encode(r38, "r38_it900"), "cap": "iteration 900, fixed camera"}]}]})
   # older hand-written work
   for title, day, vers in OLD:
     out, when = [], day + " 00:00"
