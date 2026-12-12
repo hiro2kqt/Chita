@@ -109,6 +109,7 @@ class WalkCommand(CommandTerm):
       if cfg.loop_straight:  # remove the cycle's sideways travel so the loop runs straight ahead
         self.D_side[1] = self.D[1]
         self.D = self.D - self.D_side
+      self.dyaw = float(self.YAW[self.Lb] - self.YAW[self.La]) if cfg.loop_straight_yaw else 0.0
     self.spawn_frame = cfg.spawn_frame
     self.p0 = torch.zeros(self.num_envs, 2, device=dev)
     self.h0 = torch.zeros(self.num_envs, device=dev)
@@ -147,7 +148,11 @@ class WalkCommand(CommandTerm):
     return self.p0 + torch.stack((c * xy[:, 0] - s * xy[:, 1], s * xy[:, 0] + c * xy[:, 1]), dim=1)
 
   def target_yaw(self):
-    return self.YAW[self._i()] + (self.h0 if self.spawn_frame else 0.0)
+    i = self._i()
+    yaw = self.YAW[i]
+    if self.loop and self.dyaw:  # take the cycle's heading change off linearly, like its sideways travel
+      yaw = yaw - ((i - self.La).clamp(min=0).float() / self.L).clamp(max=1.0) * self.dyaw
+    return yaw + (self.h0 if self.spawn_frame else 0.0)
 
   def ref_q(self):
     return self.Q[self._i()]
@@ -190,6 +195,7 @@ class WalkCommandCfg(CommandTermCfg):
   loop: bool = False
   loop_from_step: int = 6
   loop_straight: bool = False
+  loop_straight_yaw: bool = False
   spawn_frame: bool = False
 
   def build(self, env: ManagerBasedRlEnv) -> WalkCommand:
@@ -213,11 +219,17 @@ def walk_trunk(env: ManagerBasedRlEnv, command_name: str, z_std: float = 0.01, g
   return 0.5 * torch.exp(-ez / z_std**2) + 0.5 * torch.exp(-eg / g_std**2)
 
 
-def walk_position(env: ManagerBasedRlEnv, command_name: str, std: float = 0.03) -> torch.Tensor:
-  """Trunk xy against the reference (relative to the env origin)."""
+def walk_position(env: ManagerBasedRlEnv, command_name: str, std: float = 0.03,
+                  lat_std: float | None = None) -> torch.Tensor:
+  """Trunk xy against the reference (relative to the env origin). lat_std: a separate, usually
+  tighter width for the sideways error in the spawn frame (std then applies along the walk)."""
   term: WalkCommand = env.command_manager.get_term(command_name)
-  e = torch.sum(torch.square(term.trunk_xy() - term.target_xy()), dim=1)
-  return torch.exp(-e / std**2)
+  d = term.trunk_xy() - term.target_xy()
+  if lat_std is None:
+    return torch.exp(-torch.sum(torch.square(d), dim=1) / std**2)
+  c, s = torch.cos(term.h0), torch.sin(term.h0)
+  fwd, lat = c * d[:, 0] + s * d[:, 1], -s * d[:, 0] + c * d[:, 1]
+  return torch.exp(-torch.square(fwd) / std**2 - torch.square(lat) / lat_std**2)
 
 
 def walk_heading(env: ManagerBasedRlEnv, command_name: str, std: float = 0.1) -> torch.Tensor:

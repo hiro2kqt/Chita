@@ -204,6 +204,13 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
 - `timeline/`: page of every experiment and version, newest first, with V/X verdicts, what
   changed, measured results and every clip (`python timeline/build.py` regenerates it).
 
+- `tri_walk.py --turn` (degrees per three-step cycle): the 2D planner's SE(2) reference
+  (turn by turn/3, then move stride/3), footholds and foot outlines turned with it, the trunk
+  heading follows it in the IK (its yaw was clamped to +-34 deg with the tilt bound before).
+  Spin in place 30 deg/cycle: 60 s without a fall both ways, +180 deg (reference +190) and
+  -192 deg (reference -190), footstep order 3-2-1 / 3-1-2. 60 and 90 deg/cycle fall within
+  17-30 s (stance feet slide 56-84 mm per step).
+
 ### 0.1.0 (2026-12-10)
 
 First detailed tripod model.

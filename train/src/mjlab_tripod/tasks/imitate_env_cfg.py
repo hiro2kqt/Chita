@@ -64,7 +64,8 @@ WALK_KEYFRAMES = os.environ.get(
 
 def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False,
                                      v4: bool = False, v5: bool = False,
-                                     rough: bool = False, tail: bool = False) -> ManagerBasedRlEnvCfg:
+                                     rough: bool = False, tail: bool = False,
+                                     straight: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -126,6 +127,12 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     # r40: r39 drifted right because the looped x1.5 cycle travels 11.5 mm sideways per loop
     # (x1: 2.8 mm); the loop is straightened so the reference runs straight ahead.
     cfg.commands["walk"].loop_straight = True
+  if straight:
+    # r42: r40 still drifted right 6.5 cm: the loop's heading change (about 0.8 deg per cycle)
+    # comes off too, and sideways error pays with a 3 cm width (8 cm along the walk).
+    cfg.commands["walk"].loop_straight = True
+    cfg.commands["walk"].loop_straight_yaw = True
+    cfg.rewards["walk_position"].params["lat_std"] = 0.03
   if tail:
     # r38s/r39s: r38 twisted its tail; the tail's yaw / roll joints pay for speed, 4x more
     # while the tail foot is down than while it swings.

@@ -51,6 +51,7 @@ def safe_grid(pts, m, n=40):
 
 
 STANCE_W = 3000.0  # IK weight on the stance soles staying put (--stance-weight)
+TRUNK_YAW = 0.0  # reference heading the IK turns the trunk to (--turn)
 YAW_W = 0.0  # IK weight: swing foot yaw to the step direction (--foot-yaw-w); 0: free
 HOLD_W = 0.0  # IK weight: planted feet keep their yaw (--hold-stance-yaw); 0: free
 KNEE_W = 0.0  # IK weight: front swing knee turns toward the step (--knee-w); also enables KNEE_LIM
@@ -111,8 +112,8 @@ def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0, yaw_hold=None, yaw_swing=Non
       c += 3000 * np.sum(z ** 2)
     c += 3000 * np.sum((pl.com()[:2] - com_xy) ** 2)
     c += 300 * (x[2] - z0) ** 2
-    c += 50 * max(0.0, np.linalg.norm(x[3:6]) - K.MAX_TILT) ** 2
-    c += 20.0 * x[5] ** 2
+    c += 50 * max(0.0, np.linalg.norm(x[3:5]) - K.MAX_TILT) ** 2  # tilt only (yaw is free to turn)
+    c += 20.0 * (x[5] - TRUNK_YAW) ** 2  # trunk heading follows the reference heading
     c += 200e-3 * np.sum((x[6:] - ref[6:]) ** 2)
     if HOLD_W > 0 and yaw_hold:  # planted feet keep their yaw (no pivoting in place)
       for i, yt in yaw_hold.items():
@@ -130,7 +131,7 @@ def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0, yaw_hold=None, yaw_swing=Non
         c += KNEE_LIM * max(0.0, -np.dot(v, dirn)) ** 2  # not backward of the step
     return c
 
-  bounds = [(None, None)] * 3 + [(-0.6, 0.6)] * 3 + list(zip(pl.lo, pl.hi))
+  bounds = [(None, None)] * 3 + [(-0.6, 0.6)] * 2 + [(None, None)] + list(zip(pl.lo, pl.hi))  # yaw unbounded (turning)
   x = minimize(cost, x_init, method="L-BFGS-B", bounds=bounds, options={"maxiter": 4000}).x
   pl.set(pl.qpos(x))
   return x, float(np.linalg.norm(pl.com()[:2] - com_xy))
@@ -157,6 +158,8 @@ class Walker:
       self.sim.cam.azimuth = args.cam_az
     self.nom = self.pl.P0[:, :2] - self.pl.q0[0:2]   # SPIDER soles around the trunk
     self.ref = self.sim.rb.d.qpos[0:2].copy()
+    self.psi = 0.0  # reference heading (rad), turned by --turn per cycle
+    self.yaw_total, self.yaw_prev = 0.0, 0.0
     self.z0 = self.sim.rb.d.qpos[2]
     self.targets = []                                  # (foot, xy) planned footholds
     self.plan_com = []                                 # planned CoM waypoints
@@ -175,27 +178,40 @@ class Walker:
     k = self.a.outline_scale
     return [o.mean(0) + k * (o - o.mean(0)) for o in out]
 
-  def next_step(self, P, ref):
-    want = ref + self.nom
+  def rot(self, psi):
+    c, s_ = np.cos(psi), np.sin(psi)
+    return np.array([[c, -s_], [s_, c]])
+
+  def advance(self, ref, psi):
+    """One step of the SE(2) reference (2D planner): turn by turn/3, then move stride/3 along it."""
+    psi = psi + np.radians(self.a.turn) / 3
+    return ref + self.rot(psi) @ np.array([self.a.stride / 3, 0.0]), psi
+
+  def next_step(self, P, ref, psi=None):
+    psi = self.psi if psi is None else psi
+    want = ref + self.nom @ self.rot(psi).T  # nominal places turned with the reference heading
     dist = np.linalg.norm(P[:, :2] - want, axis=1)
     dist[2] += 1e-4  # ties: tail first
     f = int(np.argmax(dist))
     return f, want[f]
 
-  def waypoint(self, com, P, out, ref, look=3):
+  def waypoint(self, com, P, out, ref, look=3, psi=0.0):
     """CoM waypoint of this step: shortest path through the next `look` safe regions."""
     feet = P[:, :2].copy()
     outl = [o.copy() for o in out]
-    regions, r = [], ref.copy()
+    regions, r, ps = [], ref.copy(), psi
     for _ in range(look):
-      r = r + np.array([self.a.stride / 3, 0.0])
-      f, t = self.next_step(np.c_[feet, np.zeros(3)], r)
+      r, ps = self.advance(r, ps)
+      f, t = self.next_step(np.c_[feet, np.zeros(3)], r, ps)
       pts = np.vstack([outl[i] for i in range(3) if i != f])
       G = safe_grid(pts, self.a.margin)
       if not len(G):
         break
       regions.append(G)
-      outl[f] = outl[f] + (t - feet[f])
+      dps = np.radians(self.a.turn) / 3  # the stepping foot's outline turns with the reference
+      cen = outl[f][:, :2].mean(0)
+      outl[f] = outl[f].copy()
+      outl[f][:, :2] = (outl[f][:, :2] - cen) @ self.rot(dps).T + t
       feet[f] = t
     W = [com.copy() for _ in regions]
 
@@ -272,10 +288,13 @@ class Walker:
     P_start = P.copy()
     yaw0 = [foot_yaw(sim.rb.m, sim.rb.d, i) for i in range(3)]  # held while planted
     com = sim.rb.d.subtree_com[1][:2].copy()
-    self.ref = self.ref + np.array([a.stride / 3, 0.0])
+    ref0, psi0 = self.ref.copy(), self.psi
+    self.ref, self.psi = self.advance(self.ref, self.psi)
+    global TRUNK_YAW
+    TRUNK_YAW = self.psi
     f, t = self.next_step(P, self.ref)
     out = self.outlines(x, P)
-    W, G = self.waypoint(com, P, out, self.ref - np.array([a.stride / 3, 0.0]))
+    W, G = self.waypoint(com, P, out, ref0, psi=psi0)
     stance = [i for i in range(3) if i != f]
     pts = np.vstack([out[i] for i in stance])
     mg = a.tail_margin if f == 2 and a.tail_margin > 0 else a.margin  # margin before this lift
@@ -375,6 +394,8 @@ class Walker:
     yaw_err = np.degrees(wrap(foot_yaw(sim.rb.m, sim.rb.d, f) - yaw_step))
     d = sim.rb.d
     yaw = np.degrees(CL.yaw_of(x2))
+    self.yaw_total += np.radians((yaw - np.degrees(self.yaw_prev) + 180) % 360 - 180)  # unwrapped
+    self.yaw_prev = np.radians(yaw)
     print(f"step {k + 1:2d} foot {f + 1}: load before lift {' -> '.join(f'{100 * l:.0f}%' for l in loads)}, "
           f"real margin {' -> '.join(f'{m:.0f}' for m in self.dbg)} mm, lift {1000 * h[0]:.0f} mm, landing error {land:.0f} mm, stance slip {slip:.0f} mm, foot yaw vs step {yaw_err:+.0f} deg, knee inward {knee_in:+.0f} mm, knee vs step {knee_ang} deg, IK CoM error {1000 * err:.1f} mm, "
           f"CoM x {1000 * (d.subtree_com[1][0] - self.x0):+.0f} y {1000 * d.subtree_com[1][1]:+.0f} mm, "
@@ -402,7 +423,8 @@ class Walker:
           f"{1000 * (d.subtree_com[1][0] - self.x0):.0f} mm along x, y {1000 * d.subtree_com[1][1]:+.0f} mm, "
           f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}, "
           f"stance slip mean {np.mean([r['slip'] for r in log]) if log else 0:.1f} mm, "
-          f"speed {1000 * (d.subtree_com[1][0] - self.x0) / max(1e-6, self.sim.rb.d.time - t0):.1f} mm/s")
+          f"speed {1000 * (d.subtree_com[1][0] - self.x0) / max(1e-6, self.sim.rb.d.time - t0):.1f} mm/s, "
+          f"reference turned {np.degrees(self.psi):.0f} deg, trunk turned {np.degrees(self.yaw_total):.0f} deg")
     if self.a.export:
       import json
       m = self.pl.m
@@ -451,6 +473,7 @@ def main():
   ap.add_argument("--hold-stance-yaw", type=float, default=0.0, help="IK weight: planted feet keep their yaw")
   ap.add_argument("--knee-w", type=float, default=0.0,
                   help="IK weight pulling a front swing knee toward the step; >0 also forbids inward/backward knees")
+  ap.add_argument("--turn", type=float, default=0.0, help="deg the reference turns per cycle (3 steps); stride 0 spins in place")
   ap.add_argument("--speed", type=float, default=1.0, help="play every motion this many times faster")
   ap.add_argument("--duration", type=float, default=60.0, help="seconds of walking (sim time); 0: use --steps")
   ap.add_argument("--tries", type=int, default=2)

@@ -122,6 +122,14 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r42: V5 + loop heading straightened + tight sideways position term
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V6-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, v5=True, straight=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
   # r38s/r39s: V4 + tail twist penalty
   register_mjlab_task(
     task_id="Mjlab-Imitate-Walk-V4-Tail-Flat-Tripod",
