@@ -63,7 +63,8 @@ WALK_KEYFRAMES = os.environ.get(
 
 
 def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False,
-                                     v4: bool = False) -> ManagerBasedRlEnvCfg:
+                                     v4: bool = False, v5: bool = False,
+                                     rough: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -121,4 +122,24 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     cfg.events["foot_friction"].params["ranges"] = (0.8, 1.6)
     for term in ("base_lin_vel", "command"):
       cfg.observations["actor"].terms.pop(term, None)
+  if v5:
+    # r40: r39 drifted right because the looped x1.5 cycle travels 11.5 mm sideways per loop
+    # (x1: 2.8 mm); the loop is straightened so the reference runs straight ahead.
+    cfg.commands["walk"].loop_straight = True
+  if rough:
+    # r41: uneven ground sized to this robot (feet lift 1-2 cm, plates 60 x 34 mm): a third
+    # flat, random bumps up to 8 mm on a 2.5 cm grid, gentle waves up to 1 cm.
+    from mjlab.terrains.config import flat, random_rough, wave_terrain
+    from mjlab.terrains.terrain_generator import TerrainGeneratorCfg
+    cfg.scene.terrain.terrain_type = "generator"
+    cfg.scene.terrain.terrain_generator = TerrainGeneratorCfg(
+      size=(3.0, 3.0), border_width=2.0, num_rows=6, num_cols=6, curriculum=False,
+      sub_terrains={
+        "flat": flat(proportion=0.3),
+        "bumps": random_rough(proportion=0.4, noise_range=(0.0, 0.008), noise_step=0.002,
+                              horizontal_scale=0.025, vertical_scale=0.001, border_width=0.1),
+        "waves": wave_terrain(proportion=0.3, amplitude_range=(0.0, 0.01), num_waves=6,
+                              horizontal_scale=0.025, vertical_scale=0.001, border_width=0.1),
+      },
+      add_lights=True)
   return cfg

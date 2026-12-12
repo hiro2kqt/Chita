@@ -190,6 +190,20 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
   lift margin 12 mm, `--speed 1.5`: 60 s, 750 mm (12.3 mm/s), no fall, drift 11 mm, no knee
   inward; x2 falls.
 
+- Walk imitation V4 (`Mjlab-Imitate-Walk-V4-Flat-Tripod`, RTX 5090, 0.69 s per iteration at
+  4096 envs): the tri_walk stride 80 reference loops one steady three-step cycle so a policy
+  walks past the reference; targets in each robot's spawn frame; tail lifts pay double;
+  knock-knee penalty; friction 0.8-1.6; the actor sees no base velocity. r38 (x1, 2000 it):
+  26.1 cm of 26.0 in 38 s, drift 2.9 cm, every foot lifts 97-100 %, tail included, 0 falls.
+  r38b (8192 envs, 1000 it): 30.1 cm. r39 (x1.5): 39.4 cm of 37.3, but every robot drifts
+  right 1-22 cm: the looped x1.5 cycle itself travels 11.5 mm sideways per loop (x1: 2.8 mm).
+- V5 (`Mjlab-Imitate-Walk-V5-Flat-Tripod`): the looped cycle is straightened (its sideways
+  travel removed linearly within the cycle), r40 retrains r39's setup on it.
+  `Mjlab-Imitate-Walk-V5-Rough-Tripod`: uneven ground sized to the robot (a third flat,
+  bumps up to 8 mm on a 2.5 cm grid, waves up to 1 cm); r41 fine-tunes r39 on it.
+- `timeline/`: page of every experiment and version, newest first, with V/X verdicts, what
+  changed, measured results and every clip (`python timeline/build.py` regenerates it).
+
 ### 0.1.0 (2026-12-10)
 
 First detailed tripod model.

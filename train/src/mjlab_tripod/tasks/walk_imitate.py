@@ -105,6 +105,10 @@ class WalkCommand(CommandTerm):
       self.La, self.Lb = find_cycle(F, S, cfg.loop_from_step)
       self.L = self.Lb - self.La
       self.D = self.XY[self.Lb] - self.XY[self.La]  # trunk travel per cycle
+      self.D_side = torch.zeros_like(self.D)
+      if cfg.loop_straight:  # remove the cycle's sideways travel so the loop runs straight ahead
+        self.D_side[1] = self.D[1]
+        self.D = self.D - self.D_side
     self.spawn_frame = cfg.spawn_frame
     self.p0 = torch.zeros(self.num_envs, 2, device=dev)
     self.h0 = torch.zeros(self.num_envs, device=dev)
@@ -126,9 +130,12 @@ class WalkCommand(CommandTerm):
 
   def ref_xy(self):
     """Reference trunk xy from the start (reference frame), looping cycles included."""
-    xy = self.XY[self._i()]
+    i = self._i()
+    xy = self.XY[i]
     if self.loop:
-      xy = xy + self._cycles().float()[:, None] * self.D
+      # inside the cycle, take the sideways travel off linearly (0 at its start, all of it at its end)
+      ramp = ((i - self.La).clamp(min=0).float() / self.L).clamp(max=1.0)
+      xy = xy - ramp[:, None] * self.D_side + self._cycles().float()[:, None] * self.D
     return xy
 
   def target_xy(self):
@@ -182,6 +189,7 @@ class WalkCommandCfg(CommandTermCfg):
   keyframes: str = ""
   loop: bool = False
   loop_from_step: int = 6
+  loop_straight: bool = False
   spawn_frame: bool = False
 
   def build(self, env: ManagerBasedRlEnv) -> WalkCommand:
