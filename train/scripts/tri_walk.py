@@ -187,6 +187,14 @@ class Walker:
     sim.frames = fr
     return sim.play(segs, offsets, label, record=True, seconds=seconds, hold=0.05)
 
+  def lift_plan(self, xs, f, P):
+    """Planned (IK) height of the swing sole above its start, max over the swing poses."""
+    h = 0.0
+    for x in xs:
+      self.pl.set(self.pl.qpos(x))
+      h = max(h, self.pl.corners(f)[:, 2].min())
+    return h
+
   def real_margin(self, stance):
     x, P = CL.sim_xP(self.sim)
     out = self.outlines(x, P)
@@ -265,7 +273,15 @@ class Walker:
       err = max(err, e)
     # three segments (up, across, down) so the ILC also corrects the lifted pose
     segs = [(f"{label}: lift", xs[:3], f), (f"{label}: carry while the CoM glides on", xs[3:12], f), (f"{label}: put down", xs[12:], f)]
-    _, hh = self.play(segs, a.swing / 3, label)
+    z_before = sim.rb.d.qpos[2]
+    errs, hh = self.play(segs, a.swing / 3, label)
+    if a.debug:  # residual joint error at the end of the lift segment, trunk drop, pitch
+      m = sim.rb.m
+      names = [m.actuator(i).name for i in range(m.nu)]
+      worst = np.argsort(-np.abs(errs[0]))[:4]
+      print(f"  debug foot {f + 1}: lift-end residual " + ", ".join(f"{names[i]} {np.degrees(errs[0][i]):+.1f}" for i in worst)
+            + f" deg; trunk z {1000 * (sim.rb.d.qpos[2] - z_before):+.1f} mm over the swing; planned (IK) lift "
+            f"{1000 * self.lift_plan(xs, f, P):.0f} mm", flush=True)
     h = [max(hh)]
     x2, P2 = CL.sim_xP(sim)
     land = 1000 * np.linalg.norm(P2[f][:2] - tgt[:2])
@@ -319,6 +335,7 @@ def main():
   ap.add_argument("--margin", type=float, default=0.008)
   ap.add_argument("--lift", type=float, default=0.02)
   ap.add_argument("--tail-margin", type=float, default=0.0, help="margin before a tail lift (0: --margin)")
+  ap.add_argument("--debug", action="store_true")
   ap.add_argument("--outline-scale", type=float, default=1.0,
                   help="shrink every foot outline about its centre (compliant ankles) when computing margins")
   ap.add_argument("--tail-lift", type=float, default=0.0, help="tail lift height (0: --lift)")

@@ -62,7 +62,7 @@ WALK_KEYFRAMES = os.environ.get(
   "WALK_KEYFRAMES", str(REPO / "robots/tripod/experiments/t_foot_ankle_light_noyaw/walk_keyframes.json"))
 
 
-def tripod_walk_imitate_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -93,4 +93,12 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg
     params={"sensor_name": feet,
             "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
   cfg.rewards.pop("yaw_rate_error", None)  # the heading term covers it
+  if v2:
+    # r36: r35 stood still (position std 3 cm paid ~0 until the trunk was nearly on the
+    # reference; standing kept 89 % of the contact reward). Wider position term, a lift
+    # term paid only when the reference foot is up and really >= 1 cm off the ground.
+    cfg.rewards["walk_position"].weight = 3.0
+    cfg.rewards["walk_position"].params["std"] = 0.08
+    cfg.rewards["walk_lift"] = RewardTermCfg(
+      func=walk_imitate.walk_lift, weight=4.0, params={**cmd, "sensor_name": feet})
   return cfg

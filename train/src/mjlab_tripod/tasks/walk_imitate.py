@@ -162,3 +162,18 @@ def walk_contacts(env: ManagerBasedRlEnv, command_name: str, sensor_name: str) -
   rows = torch.nonzero(f < 3).squeeze(-1)
   want[rows, f[rows]] = ~up[rows]
   return (down == want).float().mean(dim=1)
+
+
+def walk_lift(env: ManagerBasedRlEnv, command_name: str, sensor_name: str, min_height: float = 0.01) -> torch.Tensor:
+  """1 when the reference has a foot up and that foot is really off the ground (>= min_height), else 0."""
+  term: WalkCommand = env.command_manager.get_term(command_name)
+  sensor: ContactSensor = env.scene[sensor_name]
+  i = term._i()
+  f, up = term.F[i], term.U[i]
+  rows = torch.nonzero((f < 3) & up).squeeze(-1)
+  out = torch.zeros(term.num_envs, device=term.device)
+  if len(rows):
+    heights = env.scene["foot_height_scan"].data.heights
+    free = (sensor.data.found[rows, f[rows]] == 0) & (heights[rows, f[rows]] >= min_height)
+    out[rows] = free.float()
+  return out

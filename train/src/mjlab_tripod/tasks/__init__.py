@@ -114,3 +114,11 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.3),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r36: wider position reward, real-lift reward, more exploration
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V2-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
