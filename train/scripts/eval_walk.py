@@ -56,25 +56,30 @@ def run(args, video):
   tw_cnt = torch.zeros(2, device=dev)
   frames, lifted = [], False
   start = term.trunk_xy().clone()
+  d_last = torch.zeros(n, 2, device=dev)
+  n_alive = torch.zeros(n, device=dev)
   yaw0 = robot.data.heading_w.clone()  # travel is measured in each robot's start frame
   n_steps = min(term.T, int(env.max_episode_length) - 2) if getattr(term, "loop", False) else term.T
   for k in range(n_steps):
     with torch.no_grad():
       obs, _, dones, *_ = venv.step(policy(obs))
-    fell |= dones.bool()
-    if dones.any():
+    fell |= dones.bool()  # a robot that resets stops counting; its travel is kept from before
+    alive = ~fell
+    if not alive.any():
       break
+    d_last[alive] = (term.trunk_xy() - start)[alive]
+    n_alive += alive.float()
     i = term._i()
     q = robot.data.joint_pos[:, term.actuated]
-    err += (q - term.ref_q()[:, term.actuated]).abs().mean(dim=1)
+    err += alive.float() * (q - term.ref_q()[:, term.actuated]).abs().mean(dim=1)
     qd2 = (robot.data.joint_vel[:, tw_ids] ** 2).mean(dim=1)
     tail_down = sensor.data.found[:, 2] > 0
-    for k, msk in enumerate((tail_down, ~tail_down)):
-      tw_sum[k] += qd2[msk].sum()
-      tw_cnt[k] += msk.sum()
+    for j2, msk in enumerate((tail_down & alive, ~tail_down & alive)):
+      tw_sum[j2] += qd2[msk].sum()
+      tw_cnt[j2] += msk.sum()
     f, up = term.F[i], term.U[i]
     for j in range(3):
-      want = ((f == j) & up).float()
+      want = ((f == j) & up & alive).float()
       really = ((sensor.data.found[:, j] == 0) & (heights.data.heights[:, j] >= 0.01)).float()
       upw[:, j] += want
       upok[:, j] += want * really
@@ -95,11 +100,10 @@ def run(args, video):
                         f"t {k * env.step_dt:.1f} s\ntrunk x {100 * xy[0]:+.1f} cm (reference {100 * ref[0]:+.1f}), "
                         f"y {100 * xy[1]:+.1f} cm", fill=(255, 255, 255), spacing=5, font_size=15)
       frames.append(np.asarray(im))
-  steps = max(1, k)
-  d = term.trunk_xy() - start
+  d = d_last
   c, s_ = torch.cos(yaw0), torch.sin(yaw0)
   d = torch.stack([c * d[:, 0] + s_ * d[:, 1], -s_ * d[:, 0] + c * d[:, 1]], dim=1)
-  return dict(yaw0=yaw0, env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.ref_xy() if hasattr(term, "ref_xy") else term.XY[term._i()] - term.XY[0],
+  return dict(yaw0=yaw0, env=env, fell=fell, err=err / n_alive.clamp(min=1), upw=upw, upok=upok, d=d, ref=term.ref_xy() if hasattr(term, "ref_xy") else term.XY[term._i()] - term.XY[0],
               frames=frames, lifted=lifted, dt=env.step_dt, T=n_steps, k=k,
               twist=(tw_sum / tw_cnt.clamp(min=1)).sqrt().tolist())
 
