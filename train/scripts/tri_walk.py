@@ -202,6 +202,7 @@ class Walker:
     W, G = self.waypoint(com, P, out, self.ref - np.array([a.stride / 3, 0.0]))
     stance = [i for i in range(3) if i != f]
     pts = np.vstack([out[i] for i in stance])
+    mg = a.tail_margin if f == 2 and a.tail_margin > 0 else a.margin  # margin before this lift
     K.MAX_TILT = np.radians(a.tail_tilt if f == 2 else a.max_tilt)
     # the waypoint must be reachable with three feet down: else the nearest safe point that is
     for q in [W] + list(G[np.argsort(np.linalg.norm(G - W, axis=1))][1:40:5]):
@@ -212,7 +213,7 @@ class Walker:
     entry = com
     for s in np.linspace(0, 1, 60):
       q = com + s * (W - com)
-      if hull_margin(q, pts) >= a.margin:
+      if hull_margin(q, pts) >= mg:
         entry = q
         break
     tgt = np.array([t[0], t[1], P[f][2]])
@@ -231,10 +232,10 @@ class Walker:
     loads = [sim.foot_load(f)]
     self.dbg = [self.real_margin(stance)]
     deeper = entry
-    for extra in (0.004, 0.008, 0.012):  # real CoM short of the margin (servo sag): go deeper
-      if self.dbg[-1] >= 1000 * a.margin:
+    for extra in ((0.004, 0.008, 0.012, 0.016, 0.02) if f == 2 else (0.004, 0.008, 0.012)):  # real CoM short of the margin (servo sag): go deeper
+      if self.dbg[-1] >= 1000 * mg:
         break
-      Gd = safe_grid(pts, a.margin + extra)
+      Gd = safe_grid(pts, mg + extra)
       if not len(Gd):
         break
       deeper = Gd[np.argmin(np.linalg.norm(Gd - deeper, axis=1) + np.linalg.norm(Gd - W, axis=1))]
@@ -253,7 +254,7 @@ class Walker:
       s = i / n
       hz = np.clip((s - 0.2) / 0.6, 0, 1)
       hz = hz * hz * (3 - 2 * hz)
-      z = a.lift * np.clip(min(s, 1 - s) / 0.2, 0, 1)
+      z = (a.tail_lift if f == 2 and a.tail_lift > 0 else a.lift) * np.clip(min(s, 1 - s) / 0.2, 0, 1)
       p = P[f] + hz * (tgt - P[f]) + np.array([0, 0, z])
       xc, e = ik(pl, xc, P, f, p, c0 + s * (W - c0), self.z0)
       xs.append(xc)
@@ -313,6 +314,8 @@ def main():
   ap.add_argument("--steps", type=int, default=9)
   ap.add_argument("--margin", type=float, default=0.008)
   ap.add_argument("--lift", type=float, default=0.02)
+  ap.add_argument("--tail-margin", type=float, default=0.0, help="margin before a tail lift (0: --margin)")
+  ap.add_argument("--tail-lift", type=float, default=0.0, help="tail lift height (0: --lift)")
   ap.add_argument("--swing", type=float, default=1.5, help="seconds per swing")
   ap.add_argument("--max-tilt", type=float, default=10.0, help="deg, trunk tilt allowed (main feet)")
   ap.add_argument("--tail-tilt", type=float, default=15.0, help="deg, trunk tilt allowed when the tail steps")
