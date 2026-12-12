@@ -13,6 +13,8 @@ Writes <run>/eval/<ckpt>_walk.md (and <ckpt>_walk.mp4).
 
 import argparse
 import math
+
+import mujoco
 from dataclasses import asdict
 from pathlib import Path
 
@@ -28,6 +30,28 @@ from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
 TASK = "Mjlab-Imitate-Walk-Flat-Tripod"
 FEET = ("left", "right", "rear")
 SIDE = {0: 70.0, 1: -70.0, 2: 180.0}  # camera azimuth offset (deg) facing each foot
+
+
+def draw_path(env, pts, rgba, width=0.003):
+  """Add a polyline of world points (N, 3) to the offscreen renderer's scene."""
+  scn = env._offline_renderer.renderer.scene
+  for a, b in zip(pts[:-1], pts[1:]):
+    if scn.ngeom >= scn.maxgeom:
+      return
+    g = scn.geoms[scn.ngeom]
+    mujoco.mjv_initGeom(g, mujoco.mjtGeom.mjGEOM_CAPSULE, np.zeros(3), np.zeros(3), np.zeros(9), np.array(rgba, np.float32))
+    mujoco.mjv_connector(g, mujoco.mjtGeom.mjGEOM_CAPSULE, width, a, b)
+    scn.ngeom += 1
+
+
+def render_paths(env, paths):
+  """env.render() plus polylines: paths = [(points, rgba, width), ...]."""
+  r = env._offline_renderer
+  r.update(env.sim.data, debug_vis_callback=getattr(env, "update_visualizers", None))
+  for pts, rgba, w in paths:
+    if len(pts) > 1:
+      draw_path(env, np.asarray(pts, float), rgba, w)
+  return r.render()
 
 
 def run(args, video):
@@ -55,6 +79,7 @@ def run(args, video):
   tw_sum = torch.zeros(2, device=dev)  # summed squared twist speed: tail down, tail up
   tw_cnt = torch.zeros(2, device=dev)
   frames, frames_top, lifted = [], [], False
+  trail, goal = [], []  # trunk path and reference path (world), every 5 steps
   start = term.trunk_xy().clone()
   d_last = torch.zeros(n, 2, device=dev)
   n_alive = torch.zeros(n, device=dev)
@@ -91,7 +116,17 @@ def run(args, video):
         env._offline_renderer._cam.azimuth = math.degrees(robot.data.heading_w[0].item()) + SIDE.get(fj, 120.0)
       else:  # one view for the whole clip, relative to the start heading
         env._offline_renderer._cam.azimuth = math.degrees(yaw0[0].item()) + args.fixed_cam
-      im = Image.fromarray(env.render())
+      org = env.scene.env_origins[0].cpu().numpy()
+      if k % 5 == 0:
+        trail.append(np.r_[org[:2] + term.trunk_xy()[0].cpu().numpy(), org[2] + 0.002])
+        goal.append(np.r_[org[:2] + term.target_xy()[0].cpu().numpy(), org[2] + 0.0015] if hasattr(term, "target_xy") else trail[-1])
+      paths = []
+      if args.path:  # thin raw trunk path, thick paths averaged over one gait cycle
+        win = max(4, int(getattr(term, "L", 100) / 5))  # one gait cycle: the trunk sways once per cycle
+        sm = lambda p: [np.mean(p[max(0, j - win):j + 1], axis=0) for j in range(len(p))]
+        paths = [(trail, (0.95, 0.1, 0.45, 0.35), 0.0012), (sm(goal), (0.1, 0.75, 0.3, 1.0), 0.003),
+                 (sm(trail), (0.95, 0.1, 0.45, 1.0), 0.004)]
+      im = Image.fromarray(render_paths(env, paths) if paths else env.render())
       dr = ImageDraw.Draw(im)
       dr.rectangle((0, 0, im.width, 46), fill=(0, 0, 0))
       xy = term.trunk_xy()[0] - start[0]
@@ -104,7 +139,7 @@ def run(args, video):
         cam = env._offline_renderer._cam
         az, el, dist = cam.azimuth, cam.elevation, cam.distance
         cam.azimuth, cam.elevation = math.degrees(yaw0[0].item()), -89.9
-        imt = Image.fromarray(env.render())
+        imt = Image.fromarray(render_paths(env, paths) if paths else env.render())
         ImageDraw.Draw(imt).text((8, 5), f"top view   t {k * env.step_dt:.1f} s", fill=(255, 255, 255), font_size=15)
         frames_top.append(np.asarray(imt))
         cam.azimuth, cam.elevation, cam.distance = az, el, dist
@@ -123,6 +158,7 @@ def main():
   ap.add_argument("--robots", type=int, default=16)
   ap.add_argument("--video", action="store_true")
   ap.add_argument("--video-only", action="store_true", help="skip the N-robot table")
+  ap.add_argument("--path", action="store_true", help="draw the trunk path (pink) and the reference path (green)")
   ap.add_argument("--top", action="store_true", help="also record a top view of the same run (_top.mp4)")
   ap.add_argument("--want-fall", type=int, default=0, help="record single-robot clips until one falls (max attempts)")
   ap.add_argument("--fixed-cam", type=float, default=60.0, help="fixed camera azimuth (deg) from the start heading")
