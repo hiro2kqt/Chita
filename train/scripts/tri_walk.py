@@ -51,7 +51,10 @@ def safe_grid(pts, m, n=40):
 
 
 STANCE_W = 3000.0  # IK weight on the stance soles staying put (--stance-weight)
-YAW_W = 0.0  # IK weight on foot yaw targets (--foot-yaw-w); 0: foot yaw free
+YAW_W = 0.0  # IK weight: swing foot yaw to the step direction (--foot-yaw-w); 0: free
+HOLD_W = 0.0  # IK weight: planted feet keep their yaw (--hold-stance-yaw); 0: free
+KNEE_W = 0.0  # IK weight: front swing knee turns toward the step (--knee-w); also enables KNEE_LIM
+KNEE_LIM = 3e5  # hard-ish: knee never toward the trunk centre nor backward of the step direction
 
 
 def foot_yaw(m, d, foot):
@@ -69,11 +72,27 @@ def knee_inward(m, d, foot):
   return 1000 * float(np.dot((knee - (hip + ank) / 2)[:2], inward))
 
 
+def knee_vec(m, d, foot):
+  """Horizontal offset (m) of the knee from the hip-ankle line: the way the bent knee points."""
+  n = FEET[foot]
+  hip, knee, ank = (d.xpos[m.body(f"{n}_{b}").id] for b in ("thigh", "shank", "foot"))
+  u = ank - hip
+  u = u / max(1e-9, np.linalg.norm(u))
+  off = (knee - hip) - np.dot(knee - hip, u) * u
+  return off[:2]
+
+
+def inward_dir(m, d, foot):
+  hip = d.xpos[m.body(f"{FEET[foot]}_thigh").id]
+  v = (d.xpos[m.body("trunk_base").id] - hip)[:2]
+  return v / max(1e-9, np.linalg.norm(v))
+
+
 def wrap(a):
   return (a + np.pi) % (2 * np.pi) - np.pi
 
 
-def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0, yaw_tgt=None):
+def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0, yaw_hold=None, yaw_swing=None, knee_dir=None):
   """Pose with stance soles at P, swing sole at swing_tgt (None: planted at P), CoM xy on com_xy."""
   stance = [i for i in range(3) if i != swing]
   ref = x_init.copy()
@@ -95,9 +114,20 @@ def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0, yaw_tgt=None):
     c += 50 * max(0.0, np.linalg.norm(x[3:6]) - K.MAX_TILT) ** 2
     c += 20.0 * x[5] ** 2
     c += 200e-3 * np.sum((x[6:] - ref[6:]) ** 2)
-    if YAW_W > 0 and yaw_tgt:  # foot yaw targets (swing: step direction; stance: hold)
-      for i, yt in yaw_tgt.items():
+    if HOLD_W > 0 and yaw_hold:  # planted feet keep their yaw (no pivoting in place)
+      for i, yt in yaw_hold.items():
+        c += HOLD_W * wrap(foot_yaw(pl.m, pl.d, i) - yt) ** 2
+    if YAW_W > 0 and yaw_swing:  # swing foot yaw to the step direction
+      for i, yt in yaw_swing.items():
         c += YAW_W * wrap(foot_yaw(pl.m, pl.d, i) - yt) ** 2
+    if KNEE_W > 0 and knee_dir:  # front swing knee: soft pull toward the step, hard limits
+      for i, dirn in knee_dir.items():
+        v = knee_vec(pl.m, pl.d, i)
+        nv = np.linalg.norm(v)
+        if nv > 1e-4:
+          c += KNEE_W * (1 - np.dot(v / nv, dirn))
+        c += KNEE_LIM * max(0.0, np.dot(v, inward_dir(pl.m, pl.d, i))) ** 2  # not toward the trunk
+        c += KNEE_LIM * max(0.0, -np.dot(v, dirn)) ** 2  # not backward of the step
     return c
 
   bounds = [(None, None)] * 3 + [(-0.6, 0.6)] * 3 + list(zip(pl.lo, pl.hi))
@@ -274,7 +304,7 @@ class Walker:
     xs, xc, err = [], x, 0.0
     n = max(2, int(np.linalg.norm(entry - com) / 0.006))
     for i in range(1, n + 1):
-      xc, e = ik(pl, xc, P, f, None, com + i / n * (entry - com), self.z0, dict(enumerate(yaw0)))
+      xc, e = ik(pl, xc, P, f, None, com + i / n * (entry - com), self.z0, yaw_hold=dict(enumerate(yaw0)))
       xs.append(xc)
       err = max(err, e)
     if not a.overlap and np.linalg.norm(entry - com) > 1e-3:
@@ -291,7 +321,7 @@ class Walker:
       deeper = Gd[np.argmin(np.linalg.norm(Gd - deeper, axis=1) + np.linalg.norm(Gd - W, axis=1))]
       x, P = CL.sim_xP(sim)
       zs = self.z0 - (0.01 if f == 2 and extra >= 0.008 else 0.0)  # tail: crouch to reach further
-      xd, e = ik(pl, x, P, f, None, deeper, zs, dict(enumerate(yaw0)))
+      xd, e = ik(pl, x, P, f, None, deeper, zs, yaw_hold=dict(enumerate(yaw0)))
       self.play([(f"{label}: unload foot {f + 1} (deeper)", [xd], f)], 0.5 / a.speed, label)
       loads.append(sim.foot_load(f))
       self.dbg.append(self.real_margin(stance))
@@ -311,15 +341,20 @@ class Walker:
       hz = hz * hz * (3 - 2 * hz)
       z = (a.tail_lift if f == 2 and a.tail_lift > 0 else a.lift) * np.clip(min(s, 1 - s) / 0.2, 0, 1)
       p = P[f] + hz * (tgt - P[f]) + np.array([0, 0, z])
-      yt = {j: yaw0[j] for j in stance}
-      yt[f] = yaw0[f] + hz * dyaw
-      xc, e = ik(pl, xc, P, f, p, c0 + s * (W - c0), self.z0, yt)
+      kd = {f: step_dir / max(1e-9, np.linalg.norm(step_dir))} if f != 2 and np.linalg.norm(step_dir) > 0.005 else None
+      xc, e = ik(pl, xc, P, f, p, c0 + s * (W - c0), self.z0, yaw_hold={j: yaw0[j] for j in stance},
+                 yaw_swing={f: yaw0[f] + hz * dyaw}, knee_dir=kd)
       xs.append(xc)
       err = max(err, e)
-    knee_in = -1e9
+    knee_in, knee_ang = -1e9, []
+    sd = step_dir / max(1e-9, np.linalg.norm(step_dir))
     for xq in xs:
       pl.set(pl.qpos(xq))
       knee_in = max(knee_in, knee_inward(pl.m, pl.d, f))
+      v = knee_vec(pl.m, pl.d, f)
+      if np.linalg.norm(v) > 1e-4:
+        knee_ang.append(np.degrees(np.arccos(np.clip(np.dot(v / np.linalg.norm(v), sd), -1, 1))))
+    knee_ang = f"{np.mean(knee_ang[-5:]):.0f}" if knee_ang else "-" 
     # three segments (up, across, down) so the ILC also corrects the lifted pose
     segs = [(f"{label}: lift", xs[:3], f), (f"{label}: carry while the CoM glides on", xs[3:12], f), (f"{label}: put down", xs[12:], f)]
     z_before = sim.rb.d.qpos[2]
@@ -341,7 +376,7 @@ class Walker:
     d = sim.rb.d
     yaw = np.degrees(CL.yaw_of(x2))
     print(f"step {k + 1:2d} foot {f + 1}: load before lift {' -> '.join(f'{100 * l:.0f}%' for l in loads)}, "
-          f"real margin {' -> '.join(f'{m:.0f}' for m in self.dbg)} mm, lift {1000 * h[0]:.0f} mm, landing error {land:.0f} mm, stance slip {slip:.0f} mm, foot yaw vs step {yaw_err:+.0f} deg, knee inward {knee_in:+.0f} mm, IK CoM error {1000 * err:.1f} mm, "
+          f"real margin {' -> '.join(f'{m:.0f}' for m in self.dbg)} mm, lift {1000 * h[0]:.0f} mm, landing error {land:.0f} mm, stance slip {slip:.0f} mm, foot yaw vs step {yaw_err:+.0f} deg, knee inward {knee_in:+.0f} mm, knee vs step {knee_ang} deg, IK CoM error {1000 * err:.1f} mm, "
           f"CoM x {1000 * (d.subtree_com[1][0] - self.x0):+.0f} y {1000 * d.subtree_com[1][1]:+.0f} mm, "
           f"yaw {yaw:+.1f}, tilt {self.tilt():.1f}", flush=True)
     return dict(load=loads[-1], lift=h[0], land=land, yaw=yaw, slip=slip)
@@ -413,6 +448,9 @@ def main():
   ap.add_argument("--cam-elev", type=float, default=-40.0, help="camera elevation (deg); -89: top view")
   ap.add_argument("--cam-az", type=float, default=None, help="camera azimuth (deg); 0 with --cam-elev -89: +x up")
   ap.add_argument("--land-png", action="store_true", help="save a frame after every landing")
+  ap.add_argument("--hold-stance-yaw", type=float, default=0.0, help="IK weight: planted feet keep their yaw")
+  ap.add_argument("--knee-w", type=float, default=0.0,
+                  help="IK weight pulling a front swing knee toward the step; >0 also forbids inward/backward knees")
   ap.add_argument("--speed", type=float, default=1.0, help="play every motion this many times faster")
   ap.add_argument("--duration", type=float, default=60.0, help="seconds of walking (sim time); 0: use --steps")
   ap.add_argument("--tries", type=int, default=2)
@@ -420,9 +458,11 @@ def main():
   ap.add_argument("--export", type=Path, default=None, help="write the played poses as a walk reference (JSON)")
   ap.add_argument("--out", type=Path, default=Path("logs/tri_walk"))
   args = ap.parse_args()
-  global STANCE_W, YAW_W
+  global STANCE_W, YAW_W, HOLD_W, KNEE_W
   STANCE_W = args.stance_weight
   YAW_W = args.foot_yaw_w
+  HOLD_W = args.hold_stance_yaw
+  KNEE_W = args.knee_w
   args.out.mkdir(parents=True, exist_ok=True)
   np.random.seed(0)
   CL.LEG_LABEL = {0: "1", 1: "2", 2: "3"}
