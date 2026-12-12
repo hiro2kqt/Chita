@@ -239,6 +239,8 @@ class Sim:
         if record and self.frames is not None:
           self.cam.lookat[:] = d.xpos[trunk]
           self.r.update_scene(d, self.cam)
+          if getattr(self, "decorate", None):  # extra markers (planned footholds, CoM path)
+            self.decorate(self.r.scene)
           im = Image.fromarray(self.r.render())
           dr = ImageDraw.Draw(im)
           z = rb.corners(foot)[:, 2].min() if foot is not None else 0.0
