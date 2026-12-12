@@ -86,7 +86,8 @@ def run(args, video):
   h_prev = robot.data.heading_w.clone()
   n_alive = torch.zeros(n, device=dev)
   yaw0 = robot.data.heading_w.clone()  # travel is measured in each robot's start frame
-  n_steps = min(term.T, int(env.max_episode_length) - 2) if getattr(term, "loop", False) else term.T
+  # a looping reference runs past its file: walk the whole episode
+  n_steps = int(env.max_episode_length) - 2 if getattr(term, "loop", False) else term.T
   for k in range(n_steps):
     with torch.no_grad():
       obs, _, dones, *_ = venv.step(policy(obs))
