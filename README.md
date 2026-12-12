@@ -147,6 +147,19 @@ moved out of this repo.
   Modes: forward (4/9 real lifts), nominal (6/9, ~7.5 cm), tuck (tuck the foot in,
   push the trunk, foot back out: 9/9 lifts, ~12 cm in 3 cycles, ~14 cm sideways drift).
   Feet are numbered in the video (1 left, 2 right, 3 tail). `knee_demo.py`, `tuck_demo.py`.
+- `scripts/tri_planner.py`: 2D footstep planner, a support triangle that rolls along the
+  heading (swing foot = the one farthest from its nominal place around the advanced
+  reference body; CoM moved into the two-foot support with a margin before each lift).
+  Footstep order 3-1-2 emerges by itself. CoM path / progress: 8x at 30 mm stride,
+  3.8x at 60 mm. Continuous mode: shortest CoM path through the safe regions, the foot
+  lifts as soon as the CoM is inside (one CoM motion per step, no stops).
+- **Checkpoint tri_walk m8** (`scripts/tri_walk_m8.py`, frozen; git tag `ckpt-tri-walk-m8`):
+  the continuous plan run closed loop in MuJoCo, 60 mm stride, 8 mm margin. First crawl
+  to finish 3 cycles (9 steps) without a fall: 107 mm forward, 1 mm drift, yaw -0.8 deg;
+  7/9 lifts 16-20 mm, the tail dragged on 2 steps. Measured foot load is useless as a lift
+  gate (13-20 % stays on the foot with the CoM 30 mm inside the support: flat plates and
+  stiff servos share load); the gate is the real CoM margin instead.
+  `scripts/tri_walk.py` continues from it (rubber soles, timed walks, reach-aware CoM).
 
 ### 0.1.0 (2026-12-10)
 

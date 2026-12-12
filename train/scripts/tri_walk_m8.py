@@ -1,0 +1,302 @@
+"""FROZEN CHECKPOINT tri_walk m8 (2026-12-12): the first rolling-triangle crawl that walked
+3 full cycles (9 steps) in MuJoCo without falling: 107 mm forward, 1 mm sideways drift,
+yaw -0.8 deg; 7/9 lifts >= 8 mm (the tail dragged on steps 4 and 7). Kept unchanged so
+the result can be reproduced; development continues in tri_walk.py.
+
+    uv run python scripts/tri_walk_m8.py --model ../robots/tripod/experiments/t_foot_ankle_light_noyaw/scene.xml
+
+Rolling-triangle crawl in MuJoCo: the continuous plan of tri_planner, run closed loop.
+
+Per step, from the simulated state (real soles, real whole-body CoM):
+  1. the reference body is advanced stride/3 along +x (heading held at 0);
+  2. the swing foot is the one farthest from its SPIDER place around the next
+     reference body, its target is that place;
+  3. the CoM waypoint W is chosen on the shortest path through the safe regions
+     (two-foot support, shrunk by the margin) of this step and the next two;
+  4. move: the CoM glides from where it is toward W with three feet down; the
+     foot lifts where the path enters the safe region (if the measured load on
+     it is still >= 10 % the CoM goes a few mm deeper first);
+  5. swing: the CoM keeps gliding to W while the foot follows an arc to its target.
+Poses are solved by IK on the planner copy (stance soles fixed and flat, CoM xy
+on the path, trunk height held, yaw toward 0), played on the position servos
+with ILC replays from a saved state, and recorded with the planned footholds
+(discs) and the CoM path (red: planned waypoints, pink: real) drawn on the floor.
+
+    uv run python scripts/tri_walk.py --model .../scene.xml [--stride 0.06] [--steps 9] [--margin 0.008]
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+import imageio
+import mujoco
+import numpy as np
+from scipy.optimize import minimize
+from scipy.spatial import ConvexHull
+
+sys.path.insert(0, str(Path(__file__).parent))
+import reach_keyframes as K  # noqa: E402
+import step_demo_cl as CL  # noqa: E402
+
+FEET = K.FEET
+COL = {0: (0.18, 0.44, 0.89, 0.8), 1: (0.07, 0.63, 0.48, 0.8), 2: (0.88, 0.07, 0.37, 0.8)}
+UNLOAD = 0.10
+
+
+def hull_margin(p, pts):
+  h = ConvexHull(pts)
+  return -max(h.equations[:, :2] @ p + h.equations[:, 2])
+
+
+def safe_grid(pts, m, n=40):
+  lo, hi = pts.min(0), pts.max(0)
+  g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], n), np.linspace(lo[1], hi[1], n)), -1).reshape(-1, 2)
+  h = ConvexHull(pts)
+  ok = (g @ h.equations[:, :2].T + h.equations[:, 2]).max(1) <= -m
+  return g[ok]
+
+
+def ik(pl, x_init, P, swing, swing_tgt, com_xy, z0):
+  """Pose with stance soles at P, swing sole at swing_tgt (None: planted at P), CoM xy on com_xy."""
+  stance = [i for i in range(3) if i != swing]
+  ref = x_init.copy()
+  tgt = P[swing] if swing_tgt is None else swing_tgt
+
+  def cost(x):
+    pl.set(pl.qpos(x))
+    S = pl.soles()
+    c = 3000 * np.sum((S[stance] - P[stance]) ** 2) + 3000 * np.sum((S[swing] - tgt) ** 2)
+    for i in stance:
+      c += 3000 * np.sum(pl.corners(i)[:, 2] ** 2)
+    z = pl.corners(swing)[:, 2]
+    if tgt[2] - P[swing][2] > 0.004:  # lifted: every corner clear of the floor
+      c += 3000 * np.sum(np.clip(tgt[2] - P[swing][2] - K.CLEAR_SLACK - z, 0, None) ** 2)
+    else:
+      c += 3000 * np.sum(z ** 2)
+    c += 3000 * np.sum((pl.com()[:2] - com_xy) ** 2)
+    c += 300 * (x[2] - z0) ** 2
+    c += 50 * max(0.0, np.linalg.norm(x[3:6]) - K.MAX_TILT) ** 2
+    c += 20.0 * x[5] ** 2
+    c += 200e-3 * np.sum((x[6:] - ref[6:]) ** 2)
+    return c
+
+  bounds = [(None, None)] * 3 + [(-0.6, 0.6)] * 3 + list(zip(pl.lo, pl.hi))
+  x = minimize(cost, x_init, method="L-BFGS-B", bounds=bounds, options={"maxiter": 4000}).x
+  pl.set(pl.qpos(x))
+  return x, float(np.linalg.norm(pl.com()[:2] - com_xy))
+
+
+class Walker:
+  def __init__(self, args):
+    self.a = args
+    self.pl = K.Robot(args.model)
+    self.sim = CL.Sim(args.model, record=True)
+    self.sim.decorate = self.decorate
+    self.sim.cam.distance, self.sim.cam.elevation = 0.8, -40
+    self.nom = self.pl.P0[:, :2] - self.pl.q0[0:2]   # SPIDER soles around the trunk
+    self.ref = self.sim.rb.d.qpos[0:2].copy()
+    self.z0 = self.sim.rb.d.qpos[2]
+    self.targets = []                                  # (foot, xy) planned footholds
+    self.plan_com = []                                 # planned CoM waypoints
+    self.trail = []                                    # real CoM
+    self.n_frames = 0
+
+  # ---- planning ------------------------------------------------------------
+  def outlines(self, x, P):
+    self.pl.set(self.pl.qpos(x))
+    return [self.pl.contact_points(f) for f in range(3)]
+
+  def next_step(self, P, ref):
+    want = ref + self.nom
+    dist = np.linalg.norm(P[:, :2] - want, axis=1)
+    dist[2] += 1e-4  # ties: tail first
+    f = int(np.argmax(dist))
+    return f, want[f]
+
+  def waypoint(self, com, P, out, ref, look=3):
+    """CoM waypoint of this step: shortest path through the next `look` safe regions."""
+    feet = P[:, :2].copy()
+    outl = [o.copy() for o in out]
+    regions, r = [], ref.copy()
+    for _ in range(look):
+      r = r + np.array([self.a.stride / 3, 0.0])
+      f, t = self.next_step(np.c_[feet, np.zeros(3)], r)
+      pts = np.vstack([outl[i] for i in range(3) if i != f])
+      G = safe_grid(pts, self.a.margin)
+      if not len(G):
+        break
+      regions.append(G)
+      outl[f] = outl[f] + (t - feet[f])
+      feet[f] = t
+    W = [com.copy() for _ in regions]
+
+    def near(G, a, b=None):
+      c = np.linalg.norm(G - a, axis=1) + (np.linalg.norm(G - b, axis=1) if b is not None else 0)
+      return G[np.argmin(c)]
+
+    for it in range(8):
+      for k, G in enumerate(regions):
+        W[k] = near(G, com if k == 0 else W[k - 1], W[k + 1] if k + 1 < len(W) else None)
+    return W[0], regions[0]
+
+  # ---- drawing -------------------------------------------------------------
+  def decorate(self, scn):
+    d = self.sim.rb.d
+    self.n_frames += 1
+    if self.n_frames % 5 == 0:
+      self.trail.append(d.subtree_com[1].copy())
+
+    def add(type_, size, pos, rgba):
+      if scn.ngeom >= scn.maxgeom:
+        return
+      g = scn.geoms[scn.ngeom]
+      mujoco.mjv_initGeom(g, type_, np.array(size, float), np.array(pos, float), np.eye(3).ravel(), np.array(rgba, np.float32))
+      scn.ngeom += 1
+
+    for f, t in self.targets:
+      add(mujoco.mjtGeom.mjGEOM_CYLINDER, [0.012, 0.0005, 0], [t[0], t[1], 0.0006], COL[f])
+    for w in self.plan_com:
+      add(mujoco.mjtGeom.mjGEOM_SPHERE, [0.004, 0, 0], [w[0], w[1], 0.002], (0.9, 0.05, 0.2, 1))
+    for p in self.trail[-400:]:
+      add(mujoco.mjtGeom.mjGEOM_SPHERE, [0.0025, 0, 0], [p[0], p[1], 0.001], (1.0, 0.5, 0.75, 0.9))
+
+  # ---- execution -----------------------------------------------------------
+  def play(self, segs, seconds, label):
+    sim = self.sim
+    saved = sim.state()
+    offsets = [np.zeros(sim.rb.m.nu) for _ in segs]
+    for _ in range(self.a.tries):
+      errs, _ = sim.play(segs, offsets, "", record=False, seconds=seconds, hold=0.05)
+      sim.restore(saved)
+      offsets = [o + e for o, e in zip(offsets, errs)]
+    fr = sim.frames
+    sim.frames = None  # the ILC tries above draw nothing; this one is recorded
+    sim.frames = fr
+    return sim.play(segs, offsets, label, record=True, seconds=seconds, hold=0.05)
+
+  def real_margin(self, stance):
+    x, P = CL.sim_xP(self.sim)
+    out = self.outlines(x, P)
+    return 1000 * hull_margin(self.sim.rb.d.subtree_com[1][:2], np.vstack([out[i] for i in stance]))
+
+  def tilt(self):
+    d = self.sim.rb.d
+    return np.degrees(np.arccos(np.clip(d.xmat[self.sim.rb.m.body("trunk_base").id][8], -1, 1)))
+
+  def step(self, k):
+    a, pl, sim = self.a, self.pl, self.sim
+    x, P = CL.sim_xP(sim)
+    com = sim.rb.d.subtree_com[1][:2].copy()
+    self.ref = self.ref + np.array([a.stride / 3, 0.0])
+    f, t = self.next_step(P, self.ref)
+    out = self.outlines(x, P)
+    W, G = self.waypoint(com, P, out, self.ref - np.array([a.stride / 3, 0.0]))
+    stance = [i for i in range(3) if i != f]
+    pts = np.vstack([out[i] for i in stance])
+    entry = com
+    for s in np.linspace(0, 1, 60):
+      q = com + s * (W - com)
+      if hull_margin(q, pts) >= a.margin:
+        entry = q
+        break
+    tgt = np.array([t[0], t[1], P[f][2]])
+    self.targets.append((f, tgt))
+    self.plan_com += [entry, W]
+    K.MAX_TILT = np.radians(20.0 if f == 2 else a.max_tilt)
+    label = f"step {k + 1}: foot {f + 1}"
+    # move: CoM toward the entry point, three feet down
+    xs, xc, err = [], x, 0.0
+    n = max(2, int(np.linalg.norm(entry - com) / 0.006))
+    for i in range(1, n + 1):
+      xc, e = ik(pl, xc, P, f, None, com + i / n * (entry - com), self.z0)
+      xs.append(xc)
+      err = max(err, e)
+    if np.linalg.norm(entry - com) > 1e-3:
+      self.play([(f"{label}: move the CoM, three feet down", xs, f)], 0.15 * n, label)
+    loads = [sim.foot_load(f)]
+    self.dbg = [self.real_margin(stance)]
+    deeper = entry
+    for extra in (0.004, 0.008, 0.012):  # real CoM short of the margin (servo sag): go deeper
+      if self.dbg[-1] >= 1000 * a.margin:
+        break
+      Gd = safe_grid(pts, a.margin + extra)
+      if not len(Gd):
+        break
+      deeper = Gd[np.argmin(np.linalg.norm(Gd - deeper, axis=1) + np.linalg.norm(Gd - W, axis=1))]
+      x, P = CL.sim_xP(sim)
+      xd, e = ik(pl, x, P, f, None, deeper, self.z0)
+      self.play([(f"{label}: unload foot {f + 1} (deeper)", [xd], f)], 0.5, label)
+      loads.append(sim.foot_load(f))
+      self.dbg.append(self.real_margin(stance))
+    # swing: CoM glides on to W while the foot arcs to its target
+    x, P = CL.sim_xP(sim)
+    c0 = sim.rb.d.subtree_com[1][:2].copy()
+    xs, xc = [], x
+    n = 15
+    for i in range(1, n + 1):
+      s = i / n
+      hz = np.clip((s - 0.2) / 0.6, 0, 1)
+      hz = hz * hz * (3 - 2 * hz)
+      z = a.lift * np.clip(min(s, 1 - s) / 0.2, 0, 1)
+      p = P[f] + hz * (tgt - P[f]) + np.array([0, 0, z])
+      xc, e = ik(pl, xc, P, f, p, c0 + s * (W - c0), self.z0)
+      xs.append(xc)
+      err = max(err, e)
+    # three segments (up, across, down) so the ILC also corrects the lifted pose
+    segs = [(f"{label}: lift", xs[:3], f), (f"{label}: carry while the CoM glides on", xs[3:12], f), (f"{label}: put down", xs[12:], f)]
+    _, hh = self.play(segs, a.swing / 3, label)
+    h = [max(hh)]
+    x2, P2 = CL.sim_xP(sim)
+    land = 1000 * np.linalg.norm(P2[f][:2] - tgt[:2])
+    d = sim.rb.d
+    yaw = np.degrees(CL.yaw_of(x2))
+    print(f"step {k + 1:2d} foot {f + 1}: load before lift {' -> '.join(f'{100 * l:.0f}%' for l in loads)}, "
+          f"real margin {' -> '.join(f'{m:.0f}' for m in self.dbg)} mm, lift {1000 * h[0]:.0f} mm, landing error {land:.0f} mm, IK CoM error {1000 * err:.1f} mm, "
+          f"CoM x {1000 * (d.subtree_com[1][0] - self.x0):+.0f} y {1000 * d.subtree_com[1][1]:+.0f} mm, "
+          f"yaw {yaw:+.1f}, tilt {self.tilt():.1f}", flush=True)
+    return dict(load=loads[-1], lift=h[0], land=land, yaw=yaw)
+
+  def run(self):
+    self.x0 = self.sim.rb.d.subtree_com[1][0]
+    log = []
+    for k in range(self.a.steps):
+      try:
+        log.append(self.step(k))
+      except Exception as e:  # noqa: BLE001
+        print(f"step {k + 1}: failed: {e}")
+        break
+      if self.tilt() > 45:
+        print("fell")
+        break
+    d = self.sim.rb.d
+    lifted = sum(1 for r in log if r["lift"] > 0.008)
+    print(f"summary: {len(log)} steps, {lifted} lifted >= 8 mm, CoM travelled "
+          f"{1000 * (d.subtree_com[1][0] - self.x0):.0f} mm along x, y {1000 * d.subtree_com[1][1]:+.0f} mm, "
+          f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}")
+    mp4 = self.a.out / f"tri_walk_{self.a.tag}.mp4"
+    imageio.mimwrite(mp4, self.sim.frames, fps=50, macro_block_size=1)
+    print(f"video {mp4}")
+
+
+def main():
+  ap = argparse.ArgumentParser()
+  ap.add_argument("--model", type=Path, required=True)
+  ap.add_argument("--stride", type=float, default=0.06, help="per cycle: each foot steps this far")
+  ap.add_argument("--steps", type=int, default=9)
+  ap.add_argument("--margin", type=float, default=0.008)
+  ap.add_argument("--lift", type=float, default=0.02)
+  ap.add_argument("--swing", type=float, default=1.5, help="seconds per swing")
+  ap.add_argument("--max-tilt", type=float, default=15.0)
+  ap.add_argument("--tries", type=int, default=2)
+  ap.add_argument("--tag", default="m8")
+  ap.add_argument("--out", type=Path, default=Path("logs/tri_walk"))
+  args = ap.parse_args()
+  args.out.mkdir(parents=True, exist_ok=True)
+  np.random.seed(0)
+  CL.LEG_LABEL = {0: "1", 1: "2", 2: "3"}
+  Walker(args).run()
+
+
+if __name__ == "__main__":
+  main()
