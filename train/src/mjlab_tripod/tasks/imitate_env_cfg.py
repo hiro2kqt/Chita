@@ -62,7 +62,8 @@ WALK_KEYFRAMES = os.environ.get(
   "WALK_KEYFRAMES", str(REPO / "robots/tripod/experiments/t_foot_ankle_light_noyaw/walk_keyframes.json"))
 
 
-def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False,
+                                     v4: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -106,4 +107,18 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     # and walk_heading compare against a fixed path from the env origin heading +x: a
     # robot spawned turned could not earn them. Spawn on the reference start pose.
     cfg.events["reset_base"].params["pose_range"].update({"x": (0.0, 0.0), "y": (0.0, 0.0), "yaw": (-0.05, 0.05)})
+  if v4:
+    # r38/r39: reference from tri_walk (stride 80, knee pull 0.3) looping one steady cycle, so
+    # episodes run past the reference; targets in each robot's spawn frame (random yaw kept,
+    # r36 beat r37); tail lifts pay double; knock-knee penalty; friction around the 1.3 soles;
+    # the actor only sees what the robot measures (no base linear velocity, no twist command).
+    walk = cfg.commands["walk"]
+    walk.loop, walk.spawn_frame = True, True
+    cfg.episode_length_s = 40.0
+    walk.resampling_time_range = (cfg.episode_length_s + 1.0, cfg.episode_length_s + 1.0)
+    cfg.rewards["walk_lift"].params["foot_weights"] = (1.0, 1.0, 2.0)
+    cfg.rewards["knee_inward"] = RewardTermCfg(func=walk_imitate.walk_knee_inward, weight=-0.5, params=cmd)
+    cfg.events["foot_friction"].params["ranges"] = (0.8, 1.6)
+    for term in ("base_lin_vel", "command"):
+      cfg.observations["actor"].terms.pop(term, None)
   return cfg

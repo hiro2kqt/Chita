@@ -54,7 +54,8 @@ def run(args, video):
   frames, lifted = [], False
   start = term.trunk_xy().clone()
   yaw0 = robot.data.heading_w.clone()  # travel is measured in each robot's start frame
-  for k in range(term.T):
+  n_steps = min(term.T, int(env.max_episode_length) - 2) if getattr(term, "loop", False) else term.T
+  for k in range(n_steps):
     with torch.no_grad():
       obs, _, dones, *_ = venv.step(policy(obs))
     fell |= dones.bool()
@@ -81,7 +82,7 @@ def run(args, video):
       dr = ImageDraw.Draw(im)
       dr.rectangle((0, 0, im.width, 46), fill=(0, 0, 0))
       xy = term.trunk_xy()[0] - start[0]
-      ref = term.XY[i[0]] - term.XY[0]
+      ref = term.ref_xy()[0] if hasattr(term, "ref_xy") else term.XY[i[0]] - term.XY[0]
       dr.multiline_text((8, 5), f"step foot: {FEET[fj] if fj < 3 else '-'} ({'UP' if up[0] else 'down'} in the reference)   "
                         f"t {k * env.step_dt:.1f} s\ntrunk x {100 * xy[0]:+.1f} cm (reference {100 * ref[0]:+.1f}), "
                         f"y {100 * xy[1]:+.1f} cm", fill=(255, 255, 255), spacing=5, font_size=15)
@@ -90,8 +91,8 @@ def run(args, video):
   d = term.trunk_xy() - start
   c, s_ = torch.cos(yaw0), torch.sin(yaw0)
   d = torch.stack([c * d[:, 0] + s_ * d[:, 1], -s_ * d[:, 0] + c * d[:, 1]], dim=1)
-  return dict(yaw0=yaw0, env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.XY[term._i()] - term.XY[0],
-              frames=frames, lifted=lifted, dt=env.step_dt, T=term.T, k=k)
+  return dict(yaw0=yaw0, env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.ref_xy() if hasattr(term, "ref_xy") else term.XY[term._i()] - term.XY[0],
+              frames=frames, lifted=lifted, dt=env.step_dt, T=n_steps, k=k)
 
 
 def main():

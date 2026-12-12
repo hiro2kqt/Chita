@@ -12,12 +12,19 @@ not only move its legs in place.
 Command vector (observed): phase (sin, cos over the whole reference), the
 reference joint positions of the actuated joints, the swing foot one-hot
 (4: left, right, rear, none) and whether it should be up (1).
+
+V4 options (WalkCommandCfg): loop=True repeats one steady three-step cycle of
+the reference after its first steps (the trunk target moves on by the cycle's
+travel each time), so episodes can be longer than the reference; the phase is
+then the cycle phase. spawn_frame=True expresses the trunk xy and heading
+targets in each robot's spawn frame (robots spawn at random yaw).
 """
 
 from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -41,7 +48,7 @@ def build_walk(path: Path, joint_names: list[str], dt: float):
   data = json.loads(Path(path).read_text())
   col = [data["joint_names"].index(n) for n in joint_names]
   segs = data["segments"]
-  Q, Z, G, XY, YAW, F, U = [], [], [], [], [], [], []
+  Q, Z, G, XY, YAW, F, U, S = [], [], [], [], [], [], [], []
   prev = np.array(segs[0]["waypoints"][0])
   x0 = prev[:2].copy()
   for s in segs:
@@ -58,8 +65,22 @@ def build_walk(path: Path, joint_names: list[str], dt: float):
       YAW.append(x[5])  # rotation vector z ~ yaw for a near-level trunk
       F.append(3 if s["foot"] is None else int(s["foot"]))
       U.append(bool(s["up"]) and (s["kind"] != "down" or k < 0.6 * n))
+      m = re.match(r"step (\d+):", s["phase"])
+      S.append(int(m.group(1)) if m else 0)
     prev = pts[-1]
-  return (np.array(Q), np.array(Z), np.array(G), np.array(XY), np.array(YAW), np.array(F), np.array(U))
+  return (np.array(Q), np.array(Z), np.array(G), np.array(XY), np.array(YAW), np.array(F), np.array(U),
+          np.array(S))
+
+
+def find_cycle(F: np.ndarray, S: np.ndarray, first: int) -> tuple[int, int]:
+  """Sample range [a, b) of the first three consecutive steps >= first with three different swing feet."""
+  steps = sorted(set(S.tolist()) - {0})
+  foot = {k: int(F[(S == k) & (F < 3)][0]) for k in steps if ((S == k) & (F < 3)).any()}
+  for k in steps:
+    if k >= first and all(j in foot for j in (k, k + 1, k + 2)) and (k + 3) in steps \
+        and len({foot[k], foot[k + 1], foot[k + 2]}) == 3:
+      return int(np.argmax(S == k)), int(np.argmax(S == k + 3))
+  raise ValueError(f"no three-step cycle from step {first}")
 
 
 class WalkCommand(CommandTerm):
@@ -69,7 +90,7 @@ class WalkCommand(CommandTerm):
     super().__init__(cfg, env)
     self.robot: Entity = env.scene[cfg.entity_name]
     jn = list(self.robot.joint_names)
-    Q, Z, G, XY, YAW, F, U = build_walk(Path(cfg.keyframes), jn, env.step_dt)
+    Q, Z, G, XY, YAW, F, U, S = build_walk(Path(cfg.keyframes), jn, env.step_dt)
     dev = self.device
     t = lambda a, dt=torch.float32: torch.tensor(a, dtype=dt, device=dev)
     self.Q, self.Z, self.G, self.XY, self.YAW = t(Q), t(Z), t(G), t(XY), t(YAW)
@@ -79,18 +100,57 @@ class WalkCommand(CommandTerm):
     from mjlab_tripod.robot import PASSIVE_JOINTS
     self.actuated = torch.tensor([i for i, n in enumerate(jn) if n not in set(PASSIVE_JOINTS)], device=dev)
     self.t = torch.zeros(self.num_envs, dtype=torch.long, device=dev)
+    self.loop = cfg.loop
+    if self.loop:
+      self.La, self.Lb = find_cycle(F, S, cfg.loop_from_step)
+      self.L = self.Lb - self.La
+      self.D = self.XY[self.Lb] - self.XY[self.La]  # trunk travel per cycle
+    self.spawn_frame = cfg.spawn_frame
+    self.p0 = torch.zeros(self.num_envs, 2, device=dev)
+    self.h0 = torch.zeros(self.num_envs, device=dev)
+    self.need0 = torch.ones(self.num_envs, dtype=torch.bool, device=dev)
     self.metrics["joint_err"] = torch.zeros(self.num_envs, device=dev)
     self.metrics["xy_err"] = torch.zeros(self.num_envs, device=dev)
 
   def _i(self):
-    return self.t.clamp(max=self.T - 1)
+    if not self.loop:
+      return self.t.clamp(max=self.T - 1)
+    return torch.where(self.t < self.Lb, self.t, self.La + torch.remainder(self.t - self.La, self.L))
+
+  def _cycles(self):
+    return torch.where(self.t < self.Lb, 0, torch.div(self.t - self.La, self.L, rounding_mode="floor"))
+
+  def heading(self):
+    q = self.robot.data.root_link_quat_w  # w, x, y, z
+    return torch.atan2(2 * (q[:, 0] * q[:, 3] + q[:, 1] * q[:, 2]), 1 - 2 * (q[:, 2] ** 2 + q[:, 3] ** 2))
+
+  def ref_xy(self):
+    """Reference trunk xy from the start (reference frame), looping cycles included."""
+    xy = self.XY[self._i()]
+    if self.loop:
+      xy = xy + self._cycles().float()[:, None] * self.D
+    return xy
+
+  def target_xy(self):
+    """Where the trunk should be, relative to the env origin."""
+    xy = self.ref_xy()
+    if not self.spawn_frame:
+      return xy
+    c, s = torch.cos(self.h0), torch.sin(self.h0)
+    return self.p0 + torch.stack((c * xy[:, 0] - s * xy[:, 1], s * xy[:, 0] + c * xy[:, 1]), dim=1)
+
+  def target_yaw(self):
+    return self.YAW[self._i()] + (self.h0 if self.spawn_frame else 0.0)
 
   def ref_q(self):
     return self.Q[self._i()]
 
   @property
   def command(self) -> torch.Tensor:
-    ph = 2 * math.pi * self.t.float() / self.T
+    if self.loop:
+      ph = 2 * math.pi * torch.remainder(self._i() - self.La, self.L).float() / self.L
+    else:
+      ph = 2 * math.pi * self.t.float() / self.T
     f1 = torch.nn.functional.one_hot(self.F[self._i()], 4).float()
     return torch.cat((torch.sin(ph)[:, None], torch.cos(ph)[:, None], self.ref_q()[:, self.actuated],
                       f1, self.U[self._i()].float()[:, None]), dim=1)
@@ -101,12 +161,18 @@ class WalkCommand(CommandTerm):
   def _update_metrics(self) -> None:
     q = self.robot.data.joint_pos[:, self.actuated]
     self.metrics["joint_err"] += (q - self.ref_q()[:, self.actuated]).abs().mean(dim=1) / self.T
-    self.metrics["xy_err"] += torch.norm(self.trunk_xy() - self.XY[self._i()], dim=1) / self.T
+    self.metrics["xy_err"] += torch.norm(self.trunk_xy() - self.target_xy(), dim=1) / self.T
 
   def _resample_command(self, env_ids: torch.Tensor) -> None:
     self.t[env_ids] = 0
+    self.need0[env_ids] = True
 
   def _update_command(self) -> None:
+    if self.need0.any():  # spawn frame: the pose right after the reset
+      rows = torch.nonzero(self.need0).squeeze(-1)
+      self.p0[rows] = self.trunk_xy()[rows]
+      self.h0[rows] = self.heading()[rows]
+      self.need0[rows] = False
     self.t += 1
 
 
@@ -114,6 +180,9 @@ class WalkCommand(CommandTerm):
 class WalkCommandCfg(CommandTermCfg):
   entity_name: str = "robot"
   keyframes: str = ""
+  loop: bool = False
+  loop_from_step: int = 6
+  spawn_frame: bool = False
 
   def build(self, env: ManagerBasedRlEnv) -> WalkCommand:
     return WalkCommand(self, env)
@@ -139,15 +208,14 @@ def walk_trunk(env: ManagerBasedRlEnv, command_name: str, z_std: float = 0.01, g
 def walk_position(env: ManagerBasedRlEnv, command_name: str, std: float = 0.03) -> torch.Tensor:
   """Trunk xy against the reference (relative to the env origin)."""
   term: WalkCommand = env.command_manager.get_term(command_name)
-  e = torch.sum(torch.square(term.trunk_xy() - term.XY[term._i()]), dim=1)
+  e = torch.sum(torch.square(term.trunk_xy() - term.target_xy()), dim=1)
   return torch.exp(-e / std**2)
 
 
 def walk_heading(env: ManagerBasedRlEnv, command_name: str, std: float = 0.1) -> torch.Tensor:
   term: WalkCommand = env.command_manager.get_term(command_name)
-  q = term.robot.data.root_link_quat_w  # w, x, y, z
-  yaw = torch.atan2(2 * (q[:, 0] * q[:, 3] + q[:, 1] * q[:, 2]), 1 - 2 * (q[:, 2] ** 2 + q[:, 3] ** 2))
-  e = torch.atan2(torch.sin(yaw - term.YAW[term._i()]), torch.cos(yaw - term.YAW[term._i()]))
+  d = term.heading() - term.target_yaw()
+  e = torch.atan2(torch.sin(d), torch.cos(d))
   return torch.exp(-torch.square(e) / std**2)
 
 
@@ -164,8 +232,9 @@ def walk_contacts(env: ManagerBasedRlEnv, command_name: str, sensor_name: str) -
   return (down == want).float().mean(dim=1)
 
 
-def walk_lift(env: ManagerBasedRlEnv, command_name: str, sensor_name: str, min_height: float = 0.01) -> torch.Tensor:
-  """1 when the reference has a foot up and that foot is really off the ground (>= min_height), else 0."""
+def walk_lift(env: ManagerBasedRlEnv, command_name: str, sensor_name: str, min_height: float = 0.01,
+              foot_weights: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> torch.Tensor:
+  """foot_weights[f] when the reference has foot f up and it is really off the ground (>= min_height), else 0."""
   term: WalkCommand = env.command_manager.get_term(command_name)
   sensor: ContactSensor = env.scene[sensor_name]
   i = term._i()
@@ -175,5 +244,26 @@ def walk_lift(env: ManagerBasedRlEnv, command_name: str, sensor_name: str, min_h
   if len(rows):
     heights = env.scene["foot_height_scan"].data.heights
     free = (sensor.data.found[rows, f[rows]] == 0) & (heights[rows, f[rows]] >= min_height)
-    out[rows] = free.float()
+    out[rows] = free.float() * torch.tensor(foot_weights, device=term.device)[f[rows]]
+  return out
+
+
+def walk_knee_inward(env: ManagerBasedRlEnv, command_name: str, tol: float = 0.005) -> torch.Tensor:
+  """(inward / tol)^2 summed over the two front legs: how far each knee sits toward the trunk
+  centre from its hip-ankle line (knock-knee); 0 when the knee is on the line or outward."""
+  term: WalkCommand = env.command_manager.get_term(command_name)
+  if not hasattr(term, "_knee_ids"):
+    names = [f"{s}_{b}" for s in ("left", "right") for b in ("thigh", "shank", "foot")] + ["trunk_base"]
+    term._knee_ids = torch.tensor(term.robot.find_bodies(names, preserve_order=True)[0], device=term.device)
+  pos = term.robot.data.body_link_pos_w[:, term._knee_ids]  # [B, 7, 3]
+  out = torch.zeros(term.num_envs, device=term.device)
+  for leg in range(2):
+    hip, knee, ank = pos[:, 3 * leg], pos[:, 3 * leg + 1], pos[:, 3 * leg + 2]
+    u = ank - hip
+    u = u / u.norm(dim=1, keepdim=True).clamp(min=1e-6)
+    off = (knee - hip) - ((knee - hip) * u).sum(dim=1, keepdim=True) * u
+    c = (pos[:, 6] - hip)[:, :2]
+    c = c / c.norm(dim=1, keepdim=True).clamp(min=1e-6)
+    inward = (off[:, :2] * c).sum(dim=1)
+    out += torch.square(torch.clamp(inward, min=0.0) / tol)
   return out
