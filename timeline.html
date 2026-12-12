@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Octo tripod timeline</title>
+<meta name="claude:search" content="A project timeline and changelog for a three-legged robot trained in MuJoCo: every version, training run and gait experiment in order, with its result. Read it as a dated list grouped by day, filter by kind of work, and see the key milestones on a strip at the top. Like a release history or a lab notebook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#a3a3a3);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#eee,#1f1f1f);--red:#e4002b;--chip:light-dark(#f4f4f4,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:10px solid var(--line)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 12px;max-width:20ch}
+.lede{max-width:66ch;color:var(--mute);margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;margin-top:28px;border-top:2px solid var(--line)}
+.fig{padding:14px 16px 6px 0;border-right:1px solid var(--soft)}
+.fig:last-child{border-right:0}
+.fig b{display:block;font-size:clamp(30px,4vw,44px);font-weight:800;font-stretch:112%;line-height:1}
+.fig b.r{color:var(--red)}
+.fig span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+/* milestone strip */
+.strip{margin-top:34px}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--line)}
+.day{position:relative;padding:10px 8px 0 0;border-right:1px solid var(--soft);min-height:150px}
+.day:last-child{border-right:0}
+.day h3{margin:0 0 10px;font-size:15px;font-weight:800}
+.ms{display:flex;gap:8px;align-items:flex-start;margin:0 0 9px;font-size:14px;line-height:1.3}
+.ms i{flex:none;width:10px;height:10px;margin-top:4px;background:var(--line)}
+.ms.r i{background:var(--red)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
+nav button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--line);color:var(--bg)}
+nav input{font:16px Archivo,sans-serif;min-height:44px;padding:0 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 180px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.count{color:var(--mute);font-size:14px}
+section.dayblock{margin-top:8px}
+.dhead{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr);gap:16px;border-top:10px solid var(--line);padding-top:12px;margin-top:36px}
+.dhead b{font-size:clamp(40px,6vw,64px);font-weight:800;font-stretch:112%;line-height:.9}
+.dhead div{align-self:end}
+.dhead h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+.dhead p{margin:4px 0 0;color:var(--mute)}
+.ent{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--soft)}
+.ent time{font-weight:800;font-size:20px;font-stretch:112%}
+.ent .tag{display:block;font-size:14px;color:var(--mute);font-weight:600;margin-top:2px}
+.ent h4{margin:0 0 4px;font-size:18px;line-height:1.3}
+.ent p{margin:0;max-width:75ch}
+.ent .res{margin-top:6px}
+.ent .res b{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:13px;padding:2px 8px;background:var(--chip);border:1px solid var(--soft)}
+.chip.ms1{background:var(--red);color:#fff;border-color:var(--red)}
+.chip.run{background:var(--line);color:var(--bg);border-color:var(--line)}
+.empty{padding:30px 0;color:var(--mute)}
+footer{border-top:2px solid var(--line);color:var(--mute);font-size:14px}
+@media(max-width:600px){.days{grid-template-columns:minmax(0,1fr)}.day{border-right:0;border-bottom:1px solid var(--soft);min-height:0;padding-bottom:6px}.ent,.dhead{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media(prefers-reduced-motion:no-preference){nav button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Three days from a still model to a walking tripod</h1>
+<p class="lede">The octo tripod (two main legs and a tail, 14 Feetech HD-1910 servos) in MuJoCo and mjlab: every version, training run and gait experiment in order, with what it showed. Times are local commit times; a ~ marks work dated from the session, not a commit. The newest work is at the bottom.</p>
+<div class="figs">
+<div class="fig"><b>89</b><span>commits, 2026-12-10 to 12-12</span></div>
+<div class="fig"><b>28</b><span>numbered RL runs r12–r39, after the vast and lean runs</span></div>
+<div class="fig"><b class="r">99%</b><span>tail lifts on cue, r38 at iteration 900</span></div>
+<div class="fig"><b>750 mm</b><span>best scripted walk in 60 s, no fall</span></div>
+</div>
+<div class="strip"><div class="days" id="strip"></div></div>
+</div></header>
+
+<nav><div class="wrap" id="filters">
+<button id="f-all" aria-pressed="true" data-k="all">All</button>
+<button id="f-ms" aria-pressed="false" data-k="ms">Milestones</button>
+<button id="f-rl" aria-pressed="false" data-k="rl">RL runs</button>
+<button id="f-gait" aria-pressed="false" data-k="gait">Scripted gait</button>
+<button id="f-hw" aria-pressed="false" data-k="hw">Robot model</button>
+<button id="f-tool" aria-pressed="false" data-k="tool">Tools</button>
+<input id="q" type="search" placeholder="Search runs, scripts, results" aria-label="Search">
+<span class="count" id="count"></span>
+</div></nav>
+
+<main class="band" style="padding-top:0"><div class="wrap" id="list"></div></main>
+
+<footer class="band"><div class="wrap">
+Sources: the repository's git history, the README changelog and train/RUNS.md. Results are simulation results (MuJoCo); nothing here has run on the real robot yet. Runs marked running were still training when this page was published.
+</div></footer>
+
+<script>
+{
+const DAYS = {
+  "2026-12-10": ["10", "Model and the first crawl policies", "Robot model 0.1.0, the mjlab package, crawl tasks v1 to v6 on rented GPUs."],
+  "2026-12-11": ["11", "Lean, reach and a tail that can balance", "Reward iterations r12 to r34, reach and key poses, the T-bar tail experiments, step demos."],
+  "2026-12-12": ["12", "A planned gait, then RL that follows it", "2D footstep planner, closed-loop crawl, walk imitation r35 to r39, gait sweeps."]
+};
+// k: ms milestone, rl run, gait scripted gait, hw robot model, tool tooling
+const E = [
+["2026-12-10","17:34","v0.1.0","Tripod robot model 0.1.0",["ms","hw"],"Body 110 x 80 x 36 mm, two 5-DoF main legs, 4-DoF tail, 14 HD-1910 servos, 765 g. Poses STAND and SPIDER.","Checks 11 pass, 1 warn: lifting one leg in the spider stance tips the body."],
+["2026-12-10","18:14","train/","mjlab training package and the crawl task",["tool"],"Mjlab-Crawl-Flat-Tripod: three-leg crawl on velocity commands; CPU smoke test, headless recorder. Microduck files moved out of the repo.",""],
+["2026-12-10","20:19","REMOTE.md","Training on rented GPUs",["tool"],"Kaggle T4 cells and a Vast.ai guide; TensorBoard as default logger.","RTX 5090: about 134k env-steps/s at 8192 envs."],
+["2026-12-10","20:31","vast_v1–v3","Crawl rewards v2 and v3",["rl"],"Tighter tracking, air-time pay, then xy-only tracking and a progress term.","v1 stood still; v2 stepped in place and spun; v3 vibrated its legs at 10–25 Hz."],
+["2026-12-10","21:12","vast_v4","Crawl v4: gait clock and anti-hop terms",["rl","ms"],"1.25 Hz clock, one leg up at a time, contact schedule reward.","Crawls forward, back and stops, about 0 falls; feet lifted only about 3 mm."],
+["2026-12-10","22:16","vast_v5","Crawl v5 fine-tune: turning",["rl"],"Yaw tracking weight 2, swing-height penalty.","Forward 99–102 %, arcs 104 %, turn in place left 43 % / right 18 %; feet about 4 mm."],
+["2026-12-10","23:36","vast_v6","Crawl v6: free leg order, lean deadband",["rl"],"Any leg order in the clock, trunk may lean up to 17 deg.","Fine-tune from v5 turns left 78 % / right 20 %; from scratch it plateaued with falls."],
+["2026-12-11","05:10","lean v1–v2","Lean task: walk while holding a trunk tilt",["rl"],"Commanded tilt up to 30 deg in any direction.","v2: 0 falls, lean error 1.1 deg at 15 deg and 2.0 deg at 30 deg."],
+["2026-12-11","09:41","r12–r13","Lean v3 fine-tunes",["rl"],"Every foot must step, foot slip costs 20x, yaw-rate error.","Heading twist halved (7.6 to 3.8 deg); one foot still skated."],
+["2026-12-11","10:20","r14–r18","Real steps, biped task, filtered targets",["rl"],"A step counts only if the foot rose at least 1 cm; biped on two legs with the tail up; low-pass joint targets.",""],
+["2026-12-11","11:17","r19–r24","Slow lean crawl variants",["rl"],"0.8 Hz clock, CoM over the stance feet, micro-hop cost, balanced-step pay.","Stood still, hovered a foot or slid the main feet with 20–30 ms bounces."],
+["2026-12-11","12:33","r25–r32","Reach task: shift the hips, lift one foot",["rl"],"No walking: balance on two feet and reach the third.","The robot never lifted a main foot: with the sphere tail tip the CoM margin is at most 7 mm."],
+["2026-12-11","14:39","t_foot","Tail with a T bar",["hw","ms"],"Rear T bar 70 x 12 mm on a yaw servo with a passive roll hinge.","Static CoM margin 14–25 mm for every foot (was at most 7 mm)."],
+["2026-12-11","14:13","reach_keyframes","Optimised key poses played on the servos",["tool","gait"],"Planted-feet key poses for shift, lift, reach.","3 cm lift: no fall; 5–7 cm: the CoM leaves the support."],
+["2026-12-11","16:32","r33","Imitation of key poses (t_foot)",["rl"],"Follow the key poses as a reference.","Rear foot lifts on cue 93–94 %; main feet about 20 % outward, 0 % inward."],
+["2026-12-11","20:14","noyaw","Tail with 5 servos (12 g ankle, no bar yaw)",["hw","ms"],"t_foot_ankle_light_noyaw: the model used from here on.","Scripted key poses lift all three feet 18–21 mm."],
+["2026-12-11","22:45","r34","Imitation on the 5-servo tail model",["rl"],"Same task on the new tail.","Rear 93–94 %, left outward 86 %, right outward 11 %, 0 falls."],
+["2026-12-11","21:17","step_demo_cl","Crawl from primitives, re-planned per step",["gait"],"Shift, lift, curl, extend, lean; closed loop from the simulated state.","Tuck mode: 9/9 lifts, about 12 cm in 3 cycles, 14 cm sideways drift."],
+["2026-12-12","00:17","tri_planner","2D rolling-triangle footstep planner",["gait","ms"],"Swing the foot farthest from its place; move the CoM into the two-foot support with a margin first. Continuous mode: one CoM motion per step.","Order 3-1-2 emerges by itself; CoM path is 3.8x the progress at 60 mm stride."],
+["2026-12-12","01:46","ckpt-tri-walk-m8","Checkpoint: first closed-loop crawl",["gait","ms"],"tri_walk_m8.py frozen, git tag; academic PDF of the planner maths.","9 steps without a fall, 107 mm forward, 7/9 lifts of 16–20 mm."],
+["2026-12-12","02:04","tri_walk 60 s","Rubber soles, timed walks, reach-aware CoM",["gait"],"Five 60 s variants on Vast.","No falls, about 280 mm; the tail drags (0–1 mm) after the first step."],
+["2026-12-12","02:04","r35","Walk imitation of the tri_walk reference",["rl"],"Joints, trunk, xy and heading, contacts against a 30 s reference.","Tracks the joints, only the tail lifts; about 2 cm of 12.4 cm."],
+["2026-12-12","03:03","r36","Walk imitation v2: real-lift reward",["rl","ms"],"Wider position term, pay when the reference foot is really up.","All 16 robots 10.6–13.1 cm of 12.4, drift 1.3 cm, every foot lifts 97–100 %, 0 falls."],
+["2026-12-12","06:24","r37","V3: spawn on the reference pose",["rl"],"Fixed spawn instead of random yaw; eval measured in each robot's start frame.","8.0 cm, drift 5.9 cm: worse than r36, random yaw kept."],
+["2026-12-12","~09:30","s90","90 mm stride",["gait"],"Same planner, longer steps.","437 mm in 60 s (277 at 60 mm), no fall; landing errors up to 33 mm."],
+["2026-12-12","~10:30","overlap, pre-shift","Lift while shifting the body",["gait"],"Lift at once, or after 10–70 % of the shift.","All fell: the foot cannot leave the floor while the CoM is outside the stance feet."],
+["2026-12-12","~11:00","lift-margin","Real CoM margin before a lift",["gait","ms"],"Sweep -5 to 16 mm at 90 mm stride.","10–12 mm best: 531–536 mm in 60 s, no fall; 0 and 14–16 mm fall."],
+["2026-12-12","~12:00","friction, slip","Grip and stance slip",["gait"],"Friction 2.0, elliptic cone, no ILC, IK stance weight x100; slip measured per step.","Stance feet slide 16–34 mm per step; friction 2.0 falls more often than 1.3."],
+["2026-12-12","13:36","foot-yaw","Swing foot turned to the step",["gait"],"Front feet point along the step, tail backward; planted feet hold their yaw.","Yaw within 6 deg and slip down to 10 mm, but lifts got worse."],
+["2026-12-12","14:08","knee-w","No knock-knee: knee pulled toward the step",["gait","ms"],"Soft pull of the front swing knee toward the step, hard limit against inward or backward knees.","Knee 1–9 deg off the step, never inward; stride 80 travels farther than 90."],
+["2026-12-12","14:41","k03 s80 x1.5","Speed sweep, stride 80, knee pull 0.3",["gait","ms"],"Every motion 1, 1.25, 1.5 and 2 times faster.","x1.5: 750 mm in 60 s (12.3 mm/s), drift 11 mm, no fall; x2 falls."],
+["2026-12-12","14:54","V4","Walk imitation V4",["rl","tool"],"Looping gait cycle (walks past the reference), spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8–1.6, no base velocity in the actor.",""],
+["2026-12-12","~15:30","r38","V4 on the stride 80 x1 reference (RTX 5090)",["rl","ms"],"4096 envs, 0.69 s per iteration on the 5090 (3.8x the 3060).","Iteration 900: 16/16 robots 25.7–29.1 cm in 38 s (reference 26.0), 0 falls, lifts 99/97/99 % including the tail."],
+["2026-12-12","~15:30","r38b, r39","V4: 8192 envs; the x1.5 reference",["rl"],"Running in parallel with r38.","Running."]
+];
+const KL = {ms:"Milestone",rl:"RL run",gait:"Scripted gait",hw:"Robot model",tool:"Tools"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const list = document.getElementById("list"), count = document.getElementById("count"), q = document.getElementById("q");
+let kind = "all";
+const sorted = E.map((e,i)=>({e,i})).sort((a,b)=> (a.e[0]+a.e[1]).localeCompare(b.e[0]+b.e[1]) || a.i-b.i).map(x=>x.e);
+
+document.getElementById("strip").innerHTML = Object.entries(DAYS).map(([d,[n,t]]) =>
+  `<div class="day"><h3>Dec ${n} · ${esc(t)}</h3>` +
+  sorted.filter(e=>e[0]===d && e[4].includes("ms")).map(e=>`<div class="ms${e[2]==="r38"||e[2]==="r36"?" r":""}"><i></i><span><b>${esc(e[2])}</b> ${esc(e[3])}</span></div>`).join("") + `</div>`).join("");
+
+function render(){
+  const s = q.value.trim().toLowerCase();
+  const rows = sorted.filter(e => (kind==="all" || e[4].includes(kind)) && (!s || e.join(" ").toLowerCase().includes(s)));
+  count.textContent = rows.length + " of " + E.length + " entries";
+  if(!rows.length){ list.innerHTML = '<p class="empty">No entry matches.</p>'; return; }
+  list.innerHTML = Object.entries(DAYS).map(([d,[n,t,sub]]) => {
+    const r = rows.filter(e=>e[0]===d);
+    if(!r.length) return "";
+    return `<section class="dayblock"><div class="dhead"><b>${n}</b><div><h2>Dec ${n}, 2026 · ${esc(t)}</h2><p>${esc(sub)}</p></div></div>` +
+      r.map(e => `<article class="ent"><div><time>${esc(e[1])}</time><span class="tag">${esc(e[2])}</span></div><div>
+        <h4>${esc(e[3])}</h4><p>${esc(e[5])}</p>${e[6]?`<p class="res"><b>Result.</b> ${esc(e[6])}</p>`:""}
+        <div class="chips">${e[4].map(k=>`<span class="chip ${k==="ms"?"ms1":k==="rl"?"run":""}">${KL[k]}</span>`).join("")}${e[6]==="Running."?'<span class="chip">running</span>':""}</div></div></article>`).join("") + `</section>`;
+  }).join("");
+}
+document.getElementById("filters").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if(!b) return;
+  kind = b.dataset.k;
+  for(const x of document.querySelectorAll("#filters button")) x.setAttribute("aria-pressed", String(x===b));
+  render();
+});
+q.addEventListener("input", render);
+render();
+}
+</script>
+</body>
+</html>

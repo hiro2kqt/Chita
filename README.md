@@ -39,6 +39,8 @@ moved out of this repo.
 
 ## Changelog
 
+Timeline of every version, run and experiment: [timeline.html](timeline.html) (open it in a browser).
+
 ### Unreleased
 
 - `train/`: mjlab package with the first task, `Mjlab-Crawl-Flat-Tripod` (3-leg
