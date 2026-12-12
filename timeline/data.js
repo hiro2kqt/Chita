@@ -1,5 +1,67 @@
 window.TIMELINE = [
 {
+"title": "RL V4 r39s: r39 + tail twist penalty",
+"when": "2026-12-12 18:54",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r39s",
+"what": "r39 exactly (x1.5 reference, 8192 envs, 1000 it) plus the same tail_twist term.",
+"res": "Tail twist 0.51 / 0.59 rad/s against r39's 0.59 / 0.52; still drifts right 11 cm like r39. Last checkpoint: falls 0/16, 41.7 cm forward of 37.3, drift 11.0 cm, joint error 0.048 rad, lifts left 97 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r39s_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 11.4 cm forward of 37.3, drift 1.0 cm, joint error 0.263 rad, lifts left 0 / right 0 / tail 40 %"
+},
+{
+"f": "r39s_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 44.5 cm forward of 37.3, drift 12.7 cm, joint error 0.066 rad, lifts left 97 / right 100 / tail 99 %"
+},
+{
+"f": "r39s_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 40.0 cm forward of 37.3, drift 4.9 cm, joint error 0.050 rad, lifts left 98 / right 100 / tail 100 %"
+},
+{
+"f": "r39s_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 41.7 cm forward of 37.3, drift 11.0 cm, joint error 0.048 rad, lifts left 97 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V4 r38s: r38 + tail twist penalty",
+"when": "2026-12-12 18:53",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r38s",
+"what": "r38 exactly (x1 reference, 4096 envs, 2000 it) plus tail_twist -0.05: squared speed of rear hip yaw, hip roll and T-bar roll, x1 with the tail foot down, x0.25 while it swings.",
+"res": "Tail twist 0.52 / 0.56 rad/s (down / swinging) against r38's 0.58 / 0.77; drift 1.3 cm (r38 3.3); travel and lifts unchanged. Last checkpoint: falls 0/16, 27.2 cm forward of 26.0, drift 1.3 cm, joint error 0.085 rad, lifts left 100 / right 97 / tail 98 %.",
+"clips": [
+{
+"f": "r38s_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 26.6 cm forward of 26.0, drift 4.1 cm, joint error 0.312 rad, lifts left 45 / right 60 / tail 99 %"
+},
+{
+"f": "r38s_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 24.3 cm forward of 26.0, drift 2.8 cm, joint error 0.131 rad, lifts left 99 / right 96 / tail 99 %"
+},
+{
+"f": "r38s_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, 26.8 cm forward of 26.0, drift 2.1 cm, joint error 0.099 rad, lifts left 100 / right 96 / tail 98 %"
+},
+{
+"f": "r38s_model_2000_walk.mp4",
+"cap": "iteration 2000: falls 0/16, 27.2 cm forward of 26.0, drift 1.3 cm, joint error 0.085 rad, lifts left 100 / right 97 / tail 98 %"
+}
+]
+}
+]
+},
+{
 "title": "RL V5 r41: uneven ground",
 "when": "2026-12-12 18:13",
 "kind": "RL",
