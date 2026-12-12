@@ -99,3 +99,18 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.3),
   runner_cls=VelocityOnPolicyRunner,
 )
+
+# r35: follow the rolling-triangle crawl of scripts/tri_walk.py --export (walk_imitate.py).
+# Registered only when its reference exists (WALK_KEYFRAMES).
+from pathlib import Path as _Path  # noqa: E402
+
+from .imitate_env_cfg import WALK_KEYFRAMES, tripod_walk_imitate_flat_env_cfg  # noqa: E402
+
+if _Path(WALK_KEYFRAMES).exists():
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.3),
+    runner_cls=VelocityOnPolicyRunner,
+  )

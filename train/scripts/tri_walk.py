@@ -100,6 +100,9 @@ class Walker:
     self.plan_com = []                                 # planned CoM waypoints
     self.trail = []                                    # real CoM
     self.n_frames = 0
+    x0 = np.concatenate([self.sim.rb.q0[0:3], [0, 0, 0], self.sim.rb.q0[7:]])
+    self.export = [{"phase": "stand", "kind": "move", "foot": None, "up": False, "secs": 0.5,
+                    "waypoints": [np.round(x0, 5).tolist()]}]
 
   # ---- planning ------------------------------------------------------------
   def outlines(self, x, P):
@@ -162,6 +165,12 @@ class Walker:
 
   # ---- execution -----------------------------------------------------------
   def play(self, segs, seconds, label):
+    for name, xs, foot in segs:  # reference for walk imitation (--export): planner poses, no ILC offsets
+      kind = next((k for k in ("lift", "carry", "put down", "unload", "move") if f": {k}" in name), "move")
+      self.export.append({"phase": name, "kind": {"put down": "down"}.get(kind, kind),
+                          "foot": None if kind in ("move", "unload") else int(foot),
+                          "up": kind in ("lift", "carry", "put down"), "secs": float(seconds),
+                          "waypoints": [np.round(x, 5).tolist() for x in xs]})
     sim = self.sim
     saved = sim.state()
     offsets = [np.zeros(sim.rb.m.nu) for _ in segs]
@@ -283,6 +292,15 @@ class Walker:
     print(f"summary: {self.sim.rb.d.time - t0:.0f} s walked, {len(log)} steps, {lifted} lifted >= 8 mm, CoM travelled "
           f"{1000 * (d.subtree_com[1][0] - self.x0):.0f} mm along x, y {1000 * d.subtree_com[1][1]:+.0f} mm, "
           f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}")
+    if self.a.export:
+      import json
+      m = self.pl.m
+      self.a.export.write_text(json.dumps({
+        "model": str(self.a.model), "x_layout": "base xyz (3), base rotation vector (3), joints",
+        "source": f"tri_walk.py tag {self.a.tag}", "joint_names": [m.joint(j).name for j in range(1, m.njnt)],
+        "segments": self.export}, indent=0))
+      print(f"reference {self.a.export}: {len(self.export)} segments, "
+            f"{sum(e['secs'] for e in self.export):.0f} s")
     mp4 = self.a.out / f"tri_walk_{self.a.tag}.mp4"
     imageio.mimwrite(mp4, self.sim.frames, fps=50, macro_block_size=1)
     print(f"video {mp4}")
@@ -302,6 +320,7 @@ def main():
   ap.add_argument("--duration", type=float, default=60.0, help="seconds of walking (sim time); 0: use --steps")
   ap.add_argument("--tries", type=int, default=2)
   ap.add_argument("--tag", default="m8")
+  ap.add_argument("--export", type=Path, default=None, help="write the played poses as a walk reference (JSON)")
   ap.add_argument("--out", type=Path, default=Path("logs/tri_walk"))
   args = ap.parse_args()
   args.out.mkdir(parents=True, exist_ok=True)

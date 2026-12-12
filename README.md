@@ -160,6 +160,15 @@ moved out of this repo.
   gate (13-20 % stays on the foot with the CoM 30 mm inside the support: flat plates and
   stiff servos share load); the gate is the real CoM margin instead.
   `scripts/tri_walk.py` continues from it (rubber soles, timed walks, reach-aware CoM).
+- `tri_walk.py` 60 s walks (Vast, rubber soles 1.3, reach-aware CoM, tilt 10/15 deg): no falls
+  in 5 variants, 16-17 steps, ~280 mm forward (208 mm at 45 mm stride), drift 5-28 mm;
+  main feet lift 14-19 mm every time, but after the first step the tail does not lift
+  (0-1 mm, dragged) even with the real CoM 10 mm inside the front-feet support.
+  `--export` writes the played poses as a walk reference.
+- `Mjlab-Imitate-Walk-Flat-Tripod` (`tasks/walk_imitate.py`, r35): imitate a `tri_walk.py`
+  reference (joints, trunk height and tilt, trunk xy and heading, contacts);
+  `scripts/eval_walk.py` reports travel, drift, falls and real lifts per foot, and records a
+  clip only if a foot really lifted.
 
 ### 0.1.0 (2026-12-10)
 

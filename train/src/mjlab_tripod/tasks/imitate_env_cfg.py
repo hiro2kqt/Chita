@@ -55,3 +55,42 @@ def tripod_imitate_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     params={"sensor_name": feet,
             "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
   return cfg
+
+
+# -- walk by imitation (walk_imitate.py): follow the tri_walk.py crawl --------------------
+WALK_KEYFRAMES = os.environ.get(
+  "WALK_KEYFRAMES", str(REPO / "robots/tripod/experiments/t_foot_ankle_light_noyaw/walk_keyframes.json"))
+
+
+def tripod_walk_imitate_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+  import json
+
+  from mjlab_tripod.tasks import walk_imitate
+
+  cfg = tripod_reach_flat_env_cfg(play=play)
+  cfg.commands.pop("reach")
+  traj_s = sum(s["secs"] for s in json.loads(Path(WALK_KEYFRAMES).read_text())["segments"])
+  cfg.commands["walk"] = walk_imitate.WalkCommandCfg(
+    resampling_time_range=(traj_s + 1.0, traj_s + 1.0), keyframes=WALK_KEYFRAMES)
+  cfg.episode_length_s = traj_s + 1.0
+
+  for group in ("actor", "critic"):
+    terms = cfg.observations[group].terms
+    terms.pop("reach_command", None)
+    terms["walk_command"] = ObservationTermCfg(func=mdp.generated_commands, params={"command_name": "walk"})
+
+  feet = "feet_ground_contact"
+  cfg.rewards.pop("reach", None)
+  cmd = {"command_name": "walk"}
+  cfg.rewards["walk_joints"] = RewardTermCfg(func=walk_imitate.walk_joints, weight=3.0, params={**cmd, "std": 0.2})
+  cfg.rewards["walk_trunk"] = RewardTermCfg(func=walk_imitate.walk_trunk, weight=1.0, params=cmd)
+  cfg.rewards["walk_position"] = RewardTermCfg(func=walk_imitate.walk_position, weight=2.0, params={**cmd, "std": 0.03})
+  cfg.rewards["walk_heading"] = RewardTermCfg(func=walk_imitate.walk_heading, weight=0.5, params=cmd)
+  cfg.rewards["walk_contacts"] = RewardTermCfg(
+    func=walk_imitate.walk_contacts, weight=1.0, params={**cmd, "sensor_name": feet})
+  cfg.rewards["stance_slip"] = RewardTermCfg(
+    func=imitate.stance_slip, weight=-20.0,
+    params={"sensor_name": feet,
+            "asset_cfg": SceneEntityCfg("robot", site_names=SOLE_SITES, preserve_order=True)})
+  cfg.rewards.pop("yaw_rate_error", None)  # the heading term covers it
+  return cfg

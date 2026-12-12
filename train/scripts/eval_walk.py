@@ -1,0 +1,126 @@
+"""How well does a walk-imitation checkpoint (Mjlab-Imitate-Walk-Flat-Tripod) walk?
+
+N robots run the whole reference from the start. Measured: forward trunk travel
+against the reference, sideways drift, falls, joint error, and per foot the
+share of its "up" steps with the foot really >= 1 cm off the ground. With
+--video, one robot is also recorded (camera on the side of the current swing
+foot), but only if some foot really lifted (the clip is skipped otherwise).
+
+    WALK_KEYFRAMES=... TRIPOD_MODEL=... uv run python scripts/eval_walk.py --checkpoint PATH [--robots 16] [--video]
+
+Writes <run>/eval/<ckpt>_walk.md (and <ckpt>_walk.mp4).
+"""
+
+import argparse
+import math
+from dataclasses import asdict
+from pathlib import Path
+
+import imageio
+import numpy as np
+import torch
+
+import mjlab_tripod.tasks  # noqa: F401
+from mjlab.envs import ManagerBasedRlEnv
+from mjlab.rl import RslRlVecEnvWrapper
+from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
+
+TASK = "Mjlab-Imitate-Walk-Flat-Tripod"
+FEET = ("left", "right", "rear")
+SIDE = {0: 70.0, 1: -70.0, 2: 180.0}  # camera azimuth offset (deg) facing each foot
+
+
+def run(args, video):
+  agent_cfg = load_rl_cfg(args.task)
+  env_cfg = load_env_cfg(args.task, play=True)
+  env_cfg.scene.num_envs = 1 if video else args.robots
+  if video:
+    env_cfg.viewer.width, env_cfg.viewer.height = 960, 640
+  env = ManagerBasedRlEnv(cfg=env_cfg, device=args.device, render_mode="rgb_array" if video else None)
+  venv = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+  runner = load_runner_cls(args.task)(venv, asdict(agent_cfg), device=args.device)
+  runner.load(str(args.checkpoint), load_cfg={"actor": True}, strict=True, map_location=args.device)
+  policy = runner.get_inference_policy(device=args.device)
+  term = env.command_manager.get_term("walk")
+  robot, sensor = env.scene["robot"], env.scene["feet_ground_contact"]
+  heights = env.scene["foot_height_scan"]
+  n, dev = env.num_envs, args.device
+  obs, _ = venv.reset()
+  term.t[:] = 0
+  fell = torch.zeros(n, dtype=torch.bool, device=dev)
+  err = torch.zeros(n, device=dev)
+  upw = torch.zeros(n, 3, device=dev)
+  upok = torch.zeros(n, 3, device=dev)
+  frames, lifted = [], False
+  start = term.trunk_xy().clone()
+  for k in range(term.T):
+    with torch.no_grad():
+      obs, _, dones, *_ = venv.step(policy(obs))
+    fell |= dones.bool()
+    if dones.any():
+      break
+    i = term._i()
+    q = robot.data.joint_pos[:, term.actuated]
+    err += (q - term.ref_q()[:, term.actuated]).abs().mean(dim=1)
+    f, up = term.F[i], term.U[i]
+    for j in range(3):
+      want = ((f == j) & up).float()
+      really = ((sensor.data.found[:, j] == 0) & (heights.data.heights[:, j] >= 0.01)).float()
+      upw[:, j] += want
+      upok[:, j] += want * really
+    if video:
+      from PIL import Image, ImageDraw
+      fj = int(f[0])
+      lifted |= bool(upok[0].sum() > 0)
+      env._offline_renderer._cam.azimuth = math.degrees(robot.data.heading_w[0].item()) + SIDE.get(fj, 120.0)
+      im = Image.fromarray(env.render())
+      dr = ImageDraw.Draw(im)
+      dr.rectangle((0, 0, im.width, 46), fill=(0, 0, 0))
+      xy = term.trunk_xy()[0] - start[0]
+      ref = term.XY[i[0]] - term.XY[0]
+      dr.multiline_text((8, 5), f"step foot: {FEET[fj] if fj < 3 else '-'} ({'UP' if up[0] else 'down'} in the reference)   "
+                        f"t {k * env.step_dt:.1f} s\ntrunk x {100 * xy[0]:+.1f} cm (reference {100 * ref[0]:+.1f}), "
+                        f"y {100 * xy[1]:+.1f} cm", fill=(255, 255, 255), spacing=5, font_size=15)
+      frames.append(np.asarray(im))
+  steps = max(1, k)
+  d = term.trunk_xy() - start
+  return dict(env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.XY[term._i()] - term.XY[0],
+              frames=frames, lifted=lifted, dt=env.step_dt, T=term.T, k=k)
+
+
+def main():
+  ap = argparse.ArgumentParser()
+  ap.add_argument("--task", default=TASK)
+  ap.add_argument("--checkpoint", type=Path, required=True)
+  ap.add_argument("--robots", type=int, default=16)
+  ap.add_argument("--video", action="store_true")
+  ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
+  args = ap.parse_args()
+  out = args.checkpoint.parent / "eval"
+  out.mkdir(exist_ok=True)
+  stem = args.checkpoint.stem
+  r = run(args, video=False)
+  ok = ~r["fell"]
+  share = lambda j: (100 * (r["upok"][ok, j] / r["upw"][ok, j].clamp(min=1)).mean().item()) if ok.any() else float("nan")
+  lines = [f"# Walk eval {args.checkpoint.parent.name}/{stem}", "",
+           f"{args.robots} robots, reference {r['T'] * r['dt']:.1f} s, stopped at {r['k'] * r['dt']:.1f} s.", "",
+           "| falls | forward (cm, ref) | drift y (cm) | joint error (rad) | left up | right up | rear up |",
+           "|---|---|---|---|---|---|---|",
+           f"| {int(r['fell'].sum())}/{args.robots} | {100 * r['d'][ok, 0].mean():.1f} ({100 * r['ref'][0, 0]:.1f}) | "
+           f"{100 * r['d'][ok, 1].abs().mean():.1f} | {r['err'][ok].mean():.3f} | {share(0):.0f}% | {share(1):.0f}% | {share(2):.0f}% |"
+           if ok.any() else f"| {int(r['fell'].sum())}/{args.robots} | - | - | - | - | - | - |"]
+  (out / f"{stem}_walk.md").write_text("\n".join(lines) + "\n")
+  print("\n".join(lines))
+  if args.video:
+    r["env"].close()
+    v = run(args, video=True)
+    if v["lifted"]:
+      mp4 = out / f"{stem}_walk.mp4"
+      imageio.mimwrite(mp4, v["frames"], fps=round(1 / v["dt"]), macro_block_size=1)
+      print(f"video {mp4}")
+    else:
+      print("no foot really lifted: no video")
+
+
+if __name__ == "__main__":
+  main()
