@@ -73,7 +73,10 @@ def run(args, video):
       from PIL import Image, ImageDraw
       fj = int(f[0])
       lifted |= bool(upok[0].sum() > 0)
-      env._offline_renderer._cam.azimuth = math.degrees(robot.data.heading_w[0].item()) + SIDE.get(fj, 120.0)
+      if args.fixed_cam is None:
+        env._offline_renderer._cam.azimuth = math.degrees(robot.data.heading_w[0].item()) + SIDE.get(fj, 120.0)
+      else:  # one view for the whole clip, relative to the start heading
+        env._offline_renderer._cam.azimuth = math.degrees(yaw0[0].item()) + args.fixed_cam
       im = Image.fromarray(env.render())
       dr = ImageDraw.Draw(im)
       dr.rectangle((0, 0, im.width, 46), fill=(0, 0, 0))
@@ -97,11 +100,19 @@ def main():
   ap.add_argument("--checkpoint", type=Path, required=True)
   ap.add_argument("--robots", type=int, default=16)
   ap.add_argument("--video", action="store_true")
+  ap.add_argument("--video-only", action="store_true", help="skip the N-robot table")
+  ap.add_argument("--fixed-cam", type=float, default=None, help="fixed camera azimuth (deg) from the start heading")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
   args = ap.parse_args()
   out = args.checkpoint.parent / "eval"
   out.mkdir(exist_ok=True)
   stem = args.checkpoint.stem
+  if args.video_only:
+    v = run(args, video=True)
+    mp4 = out / f"{stem}_walk_cam{'' if args.fixed_cam is None else int(args.fixed_cam)}.mp4"
+    imageio.mimwrite(mp4, v["frames"], fps=round(1 / v["dt"]), macro_block_size=1)
+    print(f"video {mp4}")
+    return
   r = run(args, video=False)
   ok = ~r["fell"]
   share = lambda j: (100 * (r["upok"][ok, j] / r["upw"][ok, j].clamp(min=1)).mean().item()) if ok.any() else float("nan")
