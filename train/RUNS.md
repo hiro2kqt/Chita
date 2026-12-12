@@ -56,3 +56,5 @@ Runs before r14 kept their old names (in brackets); their files are not renamed.
 | r39 | - | imitate walk v4, ref stride 80 x1.5 | scratch | 1000 (8192 envs, RTX 5090) | as r38b on the x1.5 reference. At 1000: 0/16 falls, 39.4 cm of 37.3, joint error 0.046, lifts L97 R100 tail100 %, but every robot drifts right 1-22 cm (mean 11.5) |
 | r40 | - | imitate walk v5, ref stride 80 x1.5 | scratch | 1000 (8192 envs, running) | r39 with the looped cycle straightened (r39 drifted right: the x1.5 cycle travels 11.5 mm sideways per loop) |
 | r41 | - | imitate walk v5 rough, ref x1.5 | r39 model_1000 | +500 (8192 envs, running) | uneven ground: a third flat, bumps up to 8 mm (2.5 cm grid), waves up to 1 cm; straightened loop |
+| r38s | - | imitate walk v4 + tail twist, ref x1 | scratch | 2000 (4096 envs, running) | r38 exactly, plus tail_twist -0.05: squared speed of rear_hip_yaw, rear_hip_roll, rear_foot_roll, x1 with the tail foot down, x0.25 while it swings (r38 twisted its tail) |
+| r39s | - | imitate walk v4 + tail twist, ref x1.5 | scratch | 1000 (8192 envs, running) | r39 exactly, plus the same tail_twist term |

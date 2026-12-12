@@ -51,6 +51,9 @@ def run(args, video):
   err = torch.zeros(n, device=dev)
   upw = torch.zeros(n, 3, device=dev)
   upok = torch.zeros(n, 3, device=dev)
+  tw_ids = torch.tensor(robot.find_joints(("rear_hip_yaw", "rear_hip_roll", "rear_foot_roll"), preserve_order=True)[0], device=dev)
+  tw_sum = torch.zeros(2, device=dev)  # summed squared twist speed: tail down, tail up
+  tw_cnt = torch.zeros(2, device=dev)
   frames, lifted = [], False
   start = term.trunk_xy().clone()
   yaw0 = robot.data.heading_w.clone()  # travel is measured in each robot's start frame
@@ -64,6 +67,11 @@ def run(args, video):
     i = term._i()
     q = robot.data.joint_pos[:, term.actuated]
     err += (q - term.ref_q()[:, term.actuated]).abs().mean(dim=1)
+    qd2 = (robot.data.joint_vel[:, tw_ids] ** 2).mean(dim=1)
+    tail_down = sensor.data.found[:, 2] > 0
+    for k, msk in enumerate((tail_down, ~tail_down)):
+      tw_sum[k] += qd2[msk].sum()
+      tw_cnt[k] += msk.sum()
     f, up = term.F[i], term.U[i]
     for j in range(3):
       want = ((f == j) & up).float()
@@ -92,7 +100,8 @@ def run(args, video):
   c, s_ = torch.cos(yaw0), torch.sin(yaw0)
   d = torch.stack([c * d[:, 0] + s_ * d[:, 1], -s_ * d[:, 0] + c * d[:, 1]], dim=1)
   return dict(yaw0=yaw0, env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.ref_xy() if hasattr(term, "ref_xy") else term.XY[term._i()] - term.XY[0],
-              frames=frames, lifted=lifted, dt=env.step_dt, T=n_steps, k=k)
+              frames=frames, lifted=lifted, dt=env.step_dt, T=n_steps, k=k,
+              twist=(tw_sum / tw_cnt.clamp(min=1)).sqrt().tolist())
 
 
 def main():
@@ -102,9 +111,12 @@ def main():
   ap.add_argument("--robots", type=int, default=16)
   ap.add_argument("--video", action="store_true")
   ap.add_argument("--video-only", action="store_true", help="skip the N-robot table")
-  ap.add_argument("--fixed-cam", type=float, default=None, help="fixed camera azimuth (deg) from the start heading")
+  ap.add_argument("--fixed-cam", type=float, default=60.0, help="fixed camera azimuth (deg) from the start heading")
+  ap.add_argument("--follow-foot", action="store_true", help="turn the camera to face each swing foot instead")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
   args = ap.parse_args()
+  if args.follow_foot:
+    args.fixed_cam = None
   out = args.checkpoint.parent / "eval"
   out.mkdir(exist_ok=True)
   stem = args.checkpoint.stem
@@ -124,6 +136,8 @@ def main():
            f"| {int(r['fell'].sum())}/{args.robots} | {100 * r['d'][ok, 0].mean():.1f} ({100 * r['ref'][0, 0]:.1f}) | "
            f"{100 * r['d'][ok, 1].abs().mean():.1f} | {r['err'][ok].mean():.3f} | {share(0):.0f}% | {share(1):.0f}% | {share(2):.0f}% |"
            if ok.any() else f"| {int(r['fell'].sum())}/{args.robots} | - | - | - | - | - | - |"]
+  lines += ["", f"Tail twist (rms speed of rear hip yaw, hip roll, T-bar roll): {r['twist'][0]:.2f} rad/s "
+            f"with the tail foot down, {r['twist'][1]:.2f} rad/s while it swings."]
   lines += ["", "Travel is in each robot's start frame. Per robot: start yaw (deg), forward / sideways (cm).", ""]
   lines += [" ".join(f"{math.degrees(a):+.0f}:{100 * x:+.1f}/{100 * y:+.1f}" for a, (x, y) in
                      zip(r["yaw0"].tolist(), r["d"].tolist()))]

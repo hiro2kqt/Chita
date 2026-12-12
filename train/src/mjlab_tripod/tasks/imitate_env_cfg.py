@@ -64,7 +64,7 @@ WALK_KEYFRAMES = os.environ.get(
 
 def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False,
                                      v4: bool = False, v5: bool = False,
-                                     rough: bool = False) -> ManagerBasedRlEnvCfg:
+                                     rough: bool = False, tail: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -126,6 +126,12 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     # r40: r39 drifted right because the looped x1.5 cycle travels 11.5 mm sideways per loop
     # (x1: 2.8 mm); the loop is straightened so the reference runs straight ahead.
     cfg.commands["walk"].loop_straight = True
+  if tail:
+    # r38s/r39s: r38 twisted its tail; the tail's yaw / roll joints pay for speed, 4x more
+    # while the tail foot is down than while it swings.
+    cfg.rewards["tail_twist"] = RewardTermCfg(
+      func=walk_imitate.tail_twist, weight=-0.05,
+      params={"sensor_name": feet, "stance_scale": 1.0, "swing_scale": 0.25})
   if rough:
     # r41: uneven ground sized to this robot (feet lift 1-2 cm, plates 60 x 34 mm): a third
     # flat, random bumps up to 8 mm on a 2.5 cm grid, gentle waves up to 1 cm.

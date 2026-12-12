@@ -275,3 +275,21 @@ def walk_knee_inward(env: ManagerBasedRlEnv, command_name: str, tol: float = 0.0
     inward = (off[:, :2] * c).sum(dim=1)
     out += torch.square(torch.clamp(inward, min=0.0) / tol)
   return out
+
+
+TAIL_TWIST_JOINTS = ("rear_hip_yaw", "rear_hip_roll", "rear_foot_roll")
+
+
+def tail_twist(env: ManagerBasedRlEnv, sensor_name: str, stance_scale: float = 1.0,
+               swing_scale: float = 0.25) -> torch.Tensor:
+  """Squared speed of the tail's twisting joints (hip yaw, hip roll, T-bar roll), weighted more
+  while the tail foot is on the ground (twisting there only wrings the body and slides the
+  foot) than while it swings (it has to change pose to step)."""
+  robot = env.scene["robot"]
+  if not hasattr(env, "_tail_twist_ids"):
+    env._tail_twist_ids = torch.tensor(robot.find_joints(TAIL_TWIST_JOINTS, preserve_order=True)[0],
+                                       device=env.device)
+  qd = robot.data.joint_vel[:, env._tail_twist_ids]
+  down = env.scene[sensor_name].data.found[:, 2] > 0
+  scale = torch.where(down, stance_scale, swing_scale)
+  return scale * torch.sum(torch.square(qd), dim=1)
