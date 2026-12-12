@@ -213,12 +213,12 @@ RL_RUNS = [
    RL / "2026-12-12_03-35-49_r36/eval", "Walks the reference: every robot 10.6-13.1 cm whatever its spawn yaw."),
   ("Walk imitation r37", "X", "r37", "V3: as r36 but spawned on the reference start pose, 3000 it.",
    RL / "2026-12-12_05-54-34_r37/eval", "Dragged the main feet early, lifts by 2000; travels less than r36 with a steady 6 cm drift to the right."),
-  ("RL V4 r38: stride 80 x1 reference", "V", "r38", "V4 on the tri_walk stride 80 x1 reference: looping cycle (walks past the reference), spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs, 2000 it on an RTX 5090.",
-   VID / "walk_imitate/r38", "Matches the reference travel with every foot lifting, tail included."),
+  ("RL V4 r38: stride 80 x1 reference", "X", "r38", "V4 on the tri_walk stride 80 x1 reference: looping cycle (walks past the reference), spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs, 2000 it on an RTX 5090.",
+   VID / "walk_imitate/r38", "Matches the reference travel with every foot lifting, tail included, but the tail leg twists a lot (user review: dropped)."),
   ("RL V4 r38b: 8192 envs", "V", "r38b", "As r38 with 8192 envs and 1000 it (same number of samples).",
    VID / "walk_imitate/r38b", "Learns faster than r38 per sample; travels 16 % farther than the reference."),
-  ("RL V4 r39: stride 80 x1.5 reference", "X", "r39", "As r38b on the x1.5 reference (8192 envs, 1000 it).",
-   VID / "walk_imitate/r39", "Fastest RL walk so far (about 10 mm/s), every foot lifts, but all 16 robots drift right by 1-22 cm."),
+  ("RL V4 r39: stride 80 x1.5 reference", "V", "r39", "As r38b on the x1.5 reference (8192 envs, 1000 it).",
+   VID / "walk_imitate/r39", "Best walk so far (user review): about 10 mm/s, every foot lifts. All 16 robots drift right 1-22 cm, traced to the looped x1.5 cycle travelling 11.5 mm sideways per loop (fixed in V5, r40)."),
 ]
 
 

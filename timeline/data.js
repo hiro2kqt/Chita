@@ -5,10 +5,10 @@ window.TIMELINE = [
 "kind": "RL",
 "versions": [
 {
-"v": "V",
+"v": "X",
 "name": "r38",
 "what": "V4 on the tri_walk stride 80 x1 reference: looping cycle (walks past the reference), spawn-frame targets, tail lift x2, knock-knee penalty, friction 0.8-1.6, no base velocity in the actor; 4096 envs, 2000 it on an RTX 5090.",
-"res": "Matches the reference travel with every foot lifting, tail included. Last checkpoint: falls 0/16, 26.1 cm forward of 26.0, drift 2.9 cm, joint error 0.088 rad, lifts left 100 / right 97 / tail 97 %.",
+"res": "Matches the reference travel with every foot lifting, tail included, but the tail leg twists a lot (user review: dropped). Last checkpoint: falls 0/16, 26.1 cm forward of 26.0, drift 2.9 cm, joint error 0.088 rad, lifts left 100 / right 97 / tail 97 %.",
 "clips": [
 {
 "f": "r38_model_500_walk.mp4",
@@ -40,10 +40,10 @@ window.TIMELINE = [
 "kind": "RL",
 "versions": [
 {
-"v": "X",
+"v": "V",
 "name": "r39",
 "what": "As r38b on the x1.5 reference (8192 envs, 1000 it).",
-"res": "Fastest RL walk so far (about 10 mm/s), every foot lifts, but all 16 robots drift right by 1-22 cm. Last checkpoint: falls 0/16, 39.4 cm forward of 37.3, drift 11.5 cm, joint error 0.046 rad, lifts left 97 / right 100 / tail 100 %.",
+"res": "Best walk so far (user review): about 10 mm/s, every foot lifts. All 16 robots drift right 1-22 cm, traced to the looped x1.5 cycle travelling 11.5 mm sideways per loop (fixed in V5, r40). Last checkpoint: falls 0/16, 39.4 cm forward of 37.3, drift 11.5 cm, joint error 0.046 rad, lifts left 97 / right 100 / tail 100 %.",
 "clips": [
 {
 "f": "r39_model_200_walk.mp4",
