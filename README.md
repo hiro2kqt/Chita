@@ -169,6 +169,10 @@ moved out of this repo.
   reference (joints, trunk height and tilt, trunk xy and heading, contacts);
   `scripts/eval_walk.py` reports travel, drift, falls and real lifts per foot, and records a
   clip only if a foot really lifted.
+- Walk imitation r35/r36 spawned robots at random yaw and +-20 cm (crawl reset) against a
+  fixed reference path, so position and heading rewards were not reachable for most robots.
+  `Mjlab-Imitate-Walk-V3-Flat-Tripod` spawns on the reference start pose; `eval_walk.py`
+  measures travel in each robot's start frame and lists every robot.
 
 ### 0.1.0 (2026-12-10)
 

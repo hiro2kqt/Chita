@@ -62,7 +62,7 @@ WALK_KEYFRAMES = os.environ.get(
   "WALK_KEYFRAMES", str(REPO / "robots/tripod/experiments/t_foot_ankle_light_noyaw/walk_keyframes.json"))
 
 
-def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -101,4 +101,9 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False) -> Ma
     cfg.rewards["walk_position"].params["std"] = 0.08
     cfg.rewards["walk_lift"] = RewardTermCfg(
       func=walk_imitate.walk_lift, weight=4.0, params={**cmd, "sensor_name": feet})
+  if v3:
+    # r37: r35/r36 inherited the crawl reset (xy +-20 cm, yaw +-pi), while walk_position
+    # and walk_heading compare against a fixed path from the env origin heading +x: a
+    # robot spawned turned could not earn them. Spawn on the reference start pose.
+    cfg.events["reset_base"].params["pose_range"].update({"x": (0.0, 0.0), "y": (0.0, 0.0), "yaw": (-0.05, 0.05)})
   return cfg

@@ -53,6 +53,7 @@ def run(args, video):
   upok = torch.zeros(n, 3, device=dev)
   frames, lifted = [], False
   start = term.trunk_xy().clone()
+  yaw0 = robot.data.heading_w.clone()  # travel is measured in each robot's start frame
   for k in range(term.T):
     with torch.no_grad():
       obs, _, dones, *_ = venv.step(policy(obs))
@@ -84,7 +85,9 @@ def run(args, video):
       frames.append(np.asarray(im))
   steps = max(1, k)
   d = term.trunk_xy() - start
-  return dict(env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.XY[term._i()] - term.XY[0],
+  c, s_ = torch.cos(yaw0), torch.sin(yaw0)
+  d = torch.stack([c * d[:, 0] + s_ * d[:, 1], -s_ * d[:, 0] + c * d[:, 1]], dim=1)
+  return dict(yaw0=yaw0, env=env, fell=fell, err=err / steps, upw=upw, upok=upok, d=d, ref=term.XY[term._i()] - term.XY[0],
               frames=frames, lifted=lifted, dt=env.step_dt, T=term.T, k=k)
 
 
@@ -109,6 +112,9 @@ def main():
            f"| {int(r['fell'].sum())}/{args.robots} | {100 * r['d'][ok, 0].mean():.1f} ({100 * r['ref'][0, 0]:.1f}) | "
            f"{100 * r['d'][ok, 1].abs().mean():.1f} | {r['err'][ok].mean():.3f} | {share(0):.0f}% | {share(1):.0f}% | {share(2):.0f}% |"
            if ok.any() else f"| {int(r['fell'].sum())}/{args.robots} | - | - | - | - | - | - |"]
+  lines += ["", "Travel is in each robot's start frame. Per robot: start yaw (deg), forward / sideways (cm).", ""]
+  lines += [" ".join(f"{math.degrees(a):+.0f}:{100 * x:+.1f}/{100 * y:+.1f}" for a, (x, y) in
+                     zip(r["yaw0"].tolist(), r["d"].tolist()))]
   (out / f"{stem}_walk.md").write_text("\n".join(lines) + "\n")
   print("\n".join(lines))
   if args.video:

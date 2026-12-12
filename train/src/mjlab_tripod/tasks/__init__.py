@@ -122,3 +122,11 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r37: V2 + spawn on the reference start pose (r35/r36 spawned at random yaw/xy)
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V3-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v3=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v3=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
