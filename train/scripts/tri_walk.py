@@ -107,7 +107,11 @@ class Walker:
   # ---- planning ------------------------------------------------------------
   def outlines(self, x, P):
     self.pl.set(self.pl.qpos(x))
-    return [self.pl.contact_points(f) for f in range(3)]
+    out = [self.pl.contact_points(f) for f in range(3)]
+    # the ankles are servos (kp 3): a plate tips about an edge long before it carries the
+    # weight there, so the usable support is smaller than the plate; shrink to the centre
+    k = self.a.outline_scale
+    return [o.mean(0) + k * (o - o.mean(0)) for o in out]
 
   def next_step(self, P, ref):
     want = ref + self.nom
@@ -315,6 +319,8 @@ def main():
   ap.add_argument("--margin", type=float, default=0.008)
   ap.add_argument("--lift", type=float, default=0.02)
   ap.add_argument("--tail-margin", type=float, default=0.0, help="margin before a tail lift (0: --margin)")
+  ap.add_argument("--outline-scale", type=float, default=1.0,
+                  help="shrink every foot outline about its centre (compliant ankles) when computing margins")
   ap.add_argument("--tail-lift", type=float, default=0.0, help="tail lift height (0: --lift)")
   ap.add_argument("--swing", type=float, default=1.5, help="seconds per swing")
   ap.add_argument("--max-tilt", type=float, default=10.0, help="deg, trunk tilt allowed (main feet)")
