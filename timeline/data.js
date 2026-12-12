@@ -1,5 +1,63 @@
 window.TIMELINE = [
 {
+"title": "RL V5 r41: uneven ground",
+"when": "2026-12-12 18:13",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r41",
+"what": "Fine-tuned from r39 for 500 it on uneven ground: a third flat, bumps up to 8 mm on a 2.5 cm grid, waves up to 1 cm; straightened loop.",
+"res": "On the same ground r39 lifts its feet 62-77 % and makes 32.9 cm with 3/16 falls; r41 lifts 92-98 % and makes 45-47 cm with 2/16 falls. Drift grows to 19.6 cm at 1499. Last checkpoint: falls 2/16, 44.8 cm forward of 37.3, drift 19.6 cm, joint error 0.071 rad, lifts left 92 / right 97 / tail 92 %.",
+"clips": [
+{
+"f": "r41_model_1300_walk.mp4",
+"cap": "iteration 1300: falls 2/16, 47.0 cm forward of 37.3, drift 11.3 cm, joint error 0.069 rad, lifts left 92 / right 98 / tail 98 %"
+},
+{
+"f": "r41_model_1499_walk.mp4",
+"cap": "iteration 1499: falls 2/16, 44.8 cm forward of 37.3, drift 19.6 cm, joint error 0.071 rad, lifts left 92 / right 97 / tail 92 %"
+},
+{
+"f": "r41_model_1499_walk_fall.mp4",
+"cap": "iteration 1499, a fall"
+}
+]
+}
+]
+},
+{
+"title": "RL V5 r40: straightened loop",
+"when": "2026-12-12 18:12",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r40",
+"what": "r39's setup (x1.5 reference, 8192 envs, 1000 it) with the looped cycle's sideways travel removed.",
+"res": "Drift halved (6.5 cm against r39's 11.5), still to the right; every foot lifts, 0 falls. Last checkpoint: falls 0/16, 34.7 cm forward of 37.3, drift 6.5 cm, joint error 0.047 rad, lifts left 95 / right 99 / tail 100 %.",
+"clips": [
+{
+"f": "r40_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 12.6 cm forward of 37.3, drift 4.4 cm, joint error 0.346 rad, lifts left 0 / right 0 / tail 98 %"
+},
+{
+"f": "r40_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 39.6 cm forward of 37.3, drift 9.6 cm, joint error 0.089 rad, lifts left 18 / right 99 / tail 100 %"
+},
+{
+"f": "r40_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 40.5 cm forward of 37.3, drift 6.2 cm, joint error 0.051 rad, lifts left 96 / right 98 / tail 100 %"
+},
+{
+"f": "r40_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 34.7 cm forward of 37.3, drift 6.5 cm, joint error 0.047 rad, lifts left 95 / right 99 / tail 100 %"
+}
+]
+}
+]
+},
+{
 "title": "RL V4 r38: stride 80 x1 reference",
 "when": "2026-12-12 16:45",
 "kind": "RL",

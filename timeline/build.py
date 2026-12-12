@@ -219,6 +219,10 @@ RL_RUNS = [
    VID / "walk_imitate/r38b", "Learns faster than r38 per sample; travels 16 % farther than the reference."),
   ("RL V4 r39: stride 80 x1.5 reference", "V", "r39", "As r38b on the x1.5 reference (8192 envs, 1000 it).",
    VID / "walk_imitate/r39", "Best walk so far (user review): about 10 mm/s, every foot lifts. All 16 robots drift right 1-22 cm, traced to the looped x1.5 cycle travelling 11.5 mm sideways per loop (fixed in V5, r40)."),
+  ("RL V5 r40: straightened loop", "V", "r40", "r39's setup (x1.5 reference, 8192 envs, 1000 it) with the looped cycle's sideways travel removed.",
+   VID / "walk_imitate/r40", "Drift halved (6.5 cm against r39's 11.5), still to the right; every foot lifts, 0 falls."),
+  ("RL V5 r41: uneven ground", "V", "r41", "Fine-tuned from r39 for 500 it on uneven ground: a third flat, bumps up to 8 mm on a 2.5 cm grid, waves up to 1 cm; straightened loop.",
+   VID / "walk_imitate/r41", "On the same ground r39 lifts its feet 62-77 % and makes 32.9 cm with 3/16 falls; r41 lifts 92-98 % and makes 45-47 cm with 2/16 falls. Drift grows to 19.6 cm at 1499."),
 ]
 
 
@@ -260,11 +264,12 @@ def main():
   # RL walk imitation
   for title, verdict, name, what, ev, note in RL_RUNS:
     clips, when, last = [], "", ""
-    for mp4 in sorted(ev.glob("model_*_walk.mp4"), key=it_of):
+    for mp4 in sorted(list(ev.glob("model_*_walk.mp4")) + list(ev.glob("model_*_walk_fall.mp4")), key=it_of):
       it = it_of(mp4)
       r = rl_md(ev / f"model_{it}_walk.md")
       last = r or last
-      clips.append({"f": encode(mp4, f"{name}_{mp4.stem}"), "cap": f"iteration {it}" + (f": {r}" if r else "")})
+      cap = f"iteration {it}, a fall" if mp4.stem.endswith("_fall") else f"iteration {it}" + (f": {r}" if r else "")
+      clips.append({"f": encode(mp4, f"{name}_{mp4.stem}"), "cap": cap})
       when = max(when, stamp(mp4))
     exps.append({"title": title, "when": when, "kind": "RL", "versions": [
       {"v": verdict, "name": name, "what": what, "res": note + (f" Last checkpoint: {last}." if last else ""), "clips": clips}]})
