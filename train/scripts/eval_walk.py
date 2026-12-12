@@ -54,7 +54,7 @@ def run(args, video):
   tw_ids = torch.tensor(robot.find_joints(("rear_hip_yaw", "rear_hip_roll", "rear_foot_roll"), preserve_order=True)[0], device=dev)
   tw_sum = torch.zeros(2, device=dev)  # summed squared twist speed: tail down, tail up
   tw_cnt = torch.zeros(2, device=dev)
-  frames, lifted = [], False
+  frames, frames_top, lifted = [], [], False
   start = term.trunk_xy().clone()
   d_last = torch.zeros(n, 2, device=dev)
   n_alive = torch.zeros(n, device=dev)
@@ -100,11 +100,19 @@ def run(args, video):
                         f"t {k * env.step_dt:.1f} s\ntrunk x {100 * xy[0]:+.1f} cm (reference {100 * ref[0]:+.1f}), "
                         f"y {100 * xy[1]:+.1f} cm", fill=(255, 255, 255), spacing=5, font_size=15)
       frames.append(np.asarray(im))
+      if args.top:  # same instant from above, walking direction (start heading) up
+        cam = env._offline_renderer._cam
+        az, el, dist = cam.azimuth, cam.elevation, cam.distance
+        cam.azimuth, cam.elevation = math.degrees(yaw0[0].item()), -89.9
+        imt = Image.fromarray(env.render())
+        ImageDraw.Draw(imt).text((8, 5), f"top view   t {k * env.step_dt:.1f} s", fill=(255, 255, 255), font_size=15)
+        frames_top.append(np.asarray(imt))
+        cam.azimuth, cam.elevation, cam.distance = az, el, dist
   d = d_last
   c, s_ = torch.cos(yaw0), torch.sin(yaw0)
   d = torch.stack([c * d[:, 0] + s_ * d[:, 1], -s_ * d[:, 0] + c * d[:, 1]], dim=1)
   return dict(yaw0=yaw0, env=env, fell=fell, err=err / n_alive.clamp(min=1), upw=upw, upok=upok, d=d, ref=term.ref_xy() if hasattr(term, "ref_xy") else term.XY[term._i()] - term.XY[0],
-              frames=frames, lifted=lifted, dt=env.step_dt, T=n_steps, k=k,
+              frames=frames, frames_top=frames_top, lifted=lifted, dt=env.step_dt, T=n_steps, k=k,
               twist=(tw_sum / tw_cnt.clamp(min=1)).sqrt().tolist())
 
 
@@ -115,6 +123,8 @@ def main():
   ap.add_argument("--robots", type=int, default=16)
   ap.add_argument("--video", action="store_true")
   ap.add_argument("--video-only", action="store_true", help="skip the N-robot table")
+  ap.add_argument("--top", action="store_true", help="also record a top view of the same run (_top.mp4)")
+  ap.add_argument("--want-fall", type=int, default=0, help="record single-robot clips until one falls (max attempts)")
   ap.add_argument("--fixed-cam", type=float, default=60.0, help="fixed camera azimuth (deg) from the start heading")
   ap.add_argument("--follow-foot", action="store_true", help="turn the camera to face each swing foot instead")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
@@ -124,11 +134,27 @@ def main():
   out = args.checkpoint.parent / "eval"
   out.mkdir(exist_ok=True)
   stem = args.checkpoint.stem
+  if args.want_fall:  # retry single-robot clips (random spawn each time) until one falls
+    for attempt in range(args.want_fall):
+      v = run(args, video=True)
+      v["env"].close()
+      print(f"attempt {attempt + 1}: fell {bool(v['fell'][0])} at {v['k'] * v['dt']:.1f} s", flush=True)
+      if bool(v["fell"][0]):
+        mp4 = out / f"{stem}_walk_fall.mp4"
+        imageio.mimwrite(mp4, v["frames"], fps=round(1 / v["dt"]), macro_block_size=1)
+        print(f"video {mp4}")
+        return
+    print("no fall in", args.want_fall, "attempts")
+    return
   if args.video_only:
     v = run(args, video=True)
     mp4 = out / f"{stem}_walk_cam{'' if args.fixed_cam is None else int(args.fixed_cam)}.mp4"
     imageio.mimwrite(mp4, v["frames"], fps=round(1 / v["dt"]), macro_block_size=1)
     print(f"video {mp4}")
+    if v["frames_top"]:
+      mp4 = out / f"{stem}_walk_top.mp4"
+      imageio.mimwrite(mp4, v["frames_top"], fps=round(1 / v["dt"]), macro_block_size=1)
+      print(f"video {mp4}")
     return
   r = run(args, video=False)
   ok = ~r["fell"]
