@@ -176,6 +176,12 @@ moved out of this repo.
   robot's start frame and lists every robot. `Mjlab-Imitate-Walk-V3-Flat-Tripod` (r37) also
   spawns on the reference start pose, so the position and heading rewards agree with it.
 
+- `tri_walk.py` 90 mm stride sweeps (60 s): lifting before the CoM is inside the stance
+  feet fails (`--overlap`, `--pre-shift` 0-70 %: falls, feet cannot leave the floor). The real
+  CoM margin before a lift (`--lift-margin`) is the useful knob: 10-12 mm best (531-536 mm,
+  no fall), 0 and 14-16 mm fall. Stance feet slide 16-34 mm per step on average; friction
+  2.0, an elliptic cone, no ILC or a 100x IK stance weight reduce it only partly.
+
 ### 0.1.0 (2026-12-10)
 
 First detailed tripod model.
