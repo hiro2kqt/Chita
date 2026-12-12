@@ -110,6 +110,17 @@ class WalkCommand(CommandTerm):
         self.D_side[1] = self.D[1]
         self.D = self.D - self.D_side
       self.dyaw = float(self.YAW[self.Lb] - self.YAW[self.La]) if cfg.loop_straight_yaw else 0.0
+      self.rotate = cfg.loop_rotate
+      if self.rotate:  # turning gaits: every loop starts where the last ended, turned by its heading change
+        th = float(self.YAW[self.Lb] - self.YAW[self.La])
+        K = 256
+        self.th_k = torch.arange(K, device=dev, dtype=torch.float32) * th
+        Pk = torch.zeros(K, 2, device=dev)
+        dx, dy = float(self.D[0]), float(self.D[1])
+        for k in range(1, K):
+          c, s_ = math.cos((k - 1) * th), math.sin((k - 1) * th)
+          Pk[k] = Pk[k - 1] + torch.tensor([c * dx - s_ * dy, s_ * dx + c * dy], device=dev)
+        self.P_k = Pk
     self.spawn_frame = cfg.spawn_frame
     self.p0 = torch.zeros(self.num_envs, 2, device=dev)
     self.h0 = torch.zeros(self.num_envs, device=dev)
@@ -133,6 +144,13 @@ class WalkCommand(CommandTerm):
     """Reference trunk xy from the start (reference frame), looping cycles included."""
     i = self._i()
     xy = self.XY[i]
+    if self.loop and self.rotate:
+      k = self._cycles().clamp(max=self.P_k.shape[0] - 1)
+      th = self.th_k[k]
+      rel = xy - self.XY[self.La]
+      c, s_ = torch.cos(th), torch.sin(th)
+      rot = torch.stack((c * rel[:, 0] - s_ * rel[:, 1], s_ * rel[:, 0] + c * rel[:, 1]), dim=1)
+      return torch.where((k > 0)[:, None], self.XY[self.La] + self.P_k[k] + rot, xy)
     if self.loop:
       # inside the cycle, take the sideways travel off linearly (0 at its start, all of it at its end)
       ramp = ((i - self.La).clamp(min=0).float() / self.L).clamp(max=1.0)
@@ -150,7 +168,9 @@ class WalkCommand(CommandTerm):
   def target_yaw(self):
     i = self._i()
     yaw = self.YAW[i]
-    if self.loop and self.dyaw:  # take the cycle's heading change off linearly, like its sideways travel
+    if self.loop and self.rotate:
+      yaw = yaw + self.th_k[self._cycles().clamp(max=self.th_k.shape[0] - 1)]
+    elif self.loop and self.dyaw:  # take the cycle's heading change off linearly, like its sideways travel
       yaw = yaw - ((i - self.La).clamp(min=0).float() / self.L).clamp(max=1.0) * self.dyaw
     return yaw + (self.h0 if self.spawn_frame else 0.0)
 
@@ -196,6 +216,7 @@ class WalkCommandCfg(CommandTermCfg):
   loop_from_step: int = 6
   loop_straight: bool = False
   loop_straight_yaw: bool = False
+  loop_rotate: bool = False
   spawn_frame: bool = False
 
   def build(self, env: ManagerBasedRlEnv) -> WalkCommand:
@@ -305,3 +326,12 @@ def tail_twist(env: ManagerBasedRlEnv, sensor_name: str, stance_scale: float = 1
   down = env.scene[sensor_name].data.found[:, 2] > 0
   scale = torch.where(down, stance_scale, swing_scale)
   return scale * torch.sum(torch.square(qd), dim=1)
+
+
+def walk_heading_sq(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
+  """Squared heading error (rad^2) against the reference: with a negative weight it pulls back
+  from any error, large or small (an exp() term with a narrow width goes flat once the error
+  is large, and r43's robots then turned 30 deg freely)."""
+  term: WalkCommand = env.command_manager.get_term(command_name)
+  d = term.heading() - term.target_yaw()
+  return torch.square(torch.atan2(torch.sin(d), torch.cos(d)))

@@ -82,6 +82,8 @@ def run(args, video):
   trail, goal = [], []  # trunk path and reference path (world), every 5 steps
   start = term.trunk_xy().clone()
   d_last = torch.zeros(n, 2, device=dev)
+  turned = torch.zeros(n, device=dev)  # unwrapped trunk heading change while alive
+  h_prev = robot.data.heading_w.clone()
   n_alive = torch.zeros(n, device=dev)
   yaw0 = robot.data.heading_w.clone()  # travel is measured in each robot's start frame
   n_steps = min(term.T, int(env.max_episode_length) - 2) if getattr(term, "loop", False) else term.T
@@ -93,6 +95,9 @@ def run(args, video):
     if not alive.any():
       break
     d_last[alive] = (term.trunk_xy() - start)[alive]
+    dh = torch.remainder(robot.data.heading_w - h_prev + math.pi, 2 * math.pi) - math.pi
+    turned += torch.where(alive, dh, torch.zeros_like(dh))
+    h_prev = robot.data.heading_w.clone()
     n_alive += alive.float()
     i = term._i()
     q = robot.data.joint_pos[:, term.actuated]
@@ -148,7 +153,8 @@ def run(args, video):
   d = torch.stack([c * d[:, 0] + s_ * d[:, 1], -s_ * d[:, 0] + c * d[:, 1]], dim=1)
   return dict(yaw0=yaw0, env=env, fell=fell, err=err / n_alive.clamp(min=1), upw=upw, upok=upok, d=d, ref=term.ref_xy() if hasattr(term, "ref_xy") else term.XY[term._i()] - term.XY[0],
               frames=frames, frames_top=frames_top, lifted=lifted, dt=env.step_dt, T=n_steps, k=k,
-              twist=(tw_sum / tw_cnt.clamp(min=1)).sqrt().tolist())
+              twist=(tw_sum / tw_cnt.clamp(min=1)).sqrt().tolist(), turned=turned,
+              ref_turn=float((term.target_yaw() - (term.h0 if getattr(term, "spawn_frame", False) else 0))[0]) if hasattr(term, "target_yaw") else 0.0)
 
 
 def main():
@@ -202,6 +208,9 @@ def main():
            f"| {int(r['fell'].sum())}/{args.robots} | {100 * r['d'][ok, 0].mean():.1f} ({100 * r['ref'][0, 0]:.1f}) | "
            f"{100 * r['d'][ok, 1].abs().mean():.1f} | {r['err'][ok].mean():.3f} | {share(0):.0f}% | {share(1):.0f}% | {share(2):.0f}% |"
            if ok.any() else f"| {int(r['fell'].sum())}/{args.robots} | - | - | - | - | - | - |"]
+  lines += ["", f"Trunk turned {math.degrees(r['turned'][ok].mean()):+.0f} deg on average "
+            f"(min {math.degrees(r['turned'][ok].min()):+.0f}, max {math.degrees(r['turned'][ok].max()):+.0f}; "
+            f"reference {math.degrees(r['ref_turn']):+.0f} deg)." if ok.any() else "Trunk turn: no robot finished."]
   lines += ["", f"Tail twist (rms speed of rear hip yaw, hip roll, T-bar roll): {r['twist'][0]:.2f} rad/s "
             f"with the tail foot down, {r['twist'][1]:.2f} rad/s while it swings."]
   lines += ["", "Travel is in each robot's start frame. Per robot: start yaw (deg), forward / sideways (cm).", ""]

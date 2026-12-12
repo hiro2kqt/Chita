@@ -65,7 +65,8 @@ WALK_KEYFRAMES = os.environ.get(
 def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: bool = False,
                                      v4: bool = False, v5: bool = False,
                                      rough: bool = False, tail: bool = False,
-                                     straight: bool = False) -> ManagerBasedRlEnvCfg:
+                                     straight: bool = False, heading: bool = False,
+                                     spin: bool = False, heading_sq: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -133,6 +134,19 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     cfg.commands["walk"].loop_straight = True
     cfg.commands["walk"].loop_straight_yaw = True
     cfg.rewards["walk_position"].params["lat_std"] = 0.03
+  if spin:
+    # r44/r45: spin in place (tri_walk --turn reference): each loop turns on by the cycle's
+    # heading change instead of moving ahead; the trunk stays near its spawn point.
+    cfg.commands["walk"].loop_rotate = True
+  if heading_sq:
+    # r46: every robot so far turned 20-40 deg right over 38 s (that is the drift); a squared
+    # heading-error cost keeps a gradient however large the error is.
+    cfg.rewards["heading_sq"] = RewardTermCfg(func=walk_imitate.walk_heading_sq, weight=-2.0, params=dict(cmd))
+  if heading:
+    # r43: r42 still drifted 9 cm; the heading term was weak (0.5, std 0.1 rad): weight 3,
+    # std 0.05 rad (3 deg), so a slow yaw creep costs.
+    cfg.rewards["walk_heading"].weight = 3.0
+    cfg.rewards["walk_heading"].params = {**cfg.rewards["walk_heading"].params, "std": 0.05}  # own dict: shared with walk_trunk
   if tail:
     # r38s/r39s: r38 twisted its tail; the tail's yaw / roll joints pay for speed, 4x more
     # while the tail foot is down than while it swings.

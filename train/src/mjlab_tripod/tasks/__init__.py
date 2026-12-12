@@ -122,6 +122,30 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r46: V6 + squared heading-error cost
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V8-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, v5=True, straight=True, heading_sq=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True, heading_sq=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
+  # r44/r45: spin in place, V4 with a rotating loop + strong heading term
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Spin-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, spin=True, heading=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, spin=True, heading=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
+  # r43: V6 + strong heading term
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V7-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, v5=True, straight=True, heading=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True, heading=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
   # r42: V5 + loop heading straightened + tight sideways position term
   register_mjlab_task(
     task_id="Mjlab-Imitate-Walk-V6-Flat-Tripod",
