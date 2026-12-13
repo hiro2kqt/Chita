@@ -32,6 +32,8 @@ TASK = "Mjlab-Crawl-Flat-Tripod"
 SCENARIOS = [
   ("forward 0.12", 6, 0.12, 0.0, 0.0),
   ("forward 0.20", 6, 0.20, 0.0, 0.0),
+  ("forward 0.30", 6, 0.30, 0.0, 0.0),
+  ("forward 0.35", 6, 0.35, 0.0, 0.0),
   ("backward 0.08", 6, -0.08, 0.0, 0.0),
   ("sideways 0.05", 6, 0.0, 0.05, 0.0),
   ("turn left 0.5", 6, 0.0, 0.0, 0.5),
