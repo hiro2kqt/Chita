@@ -1,5 +1,145 @@
 window.TIMELINE = [
 {
+"title": "RL omni r58: eight directions, body heading held",
+"when": "2026-12-13 10:38",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r58",
+"what": "New MultiWalkCommand: one tri_walk --dir reference per 45 deg (135/270/315 mirrored), one per episode, travel direction observed. 1000 it from scratch.",
+"res": "Random directions: 0/16 falls, 22-40 cm in 40 s (6-10 mm/s), trunk +2 deg. Direction 0: 23.6 of 26.1 cm, drift 2.8 cm. Slow because the direction references are x1. Last checkpoint: falls 0/16, 0.4 cm forward of 30.5, drift 16.9 cm, joint error 0.240 rad, lifts left 80 / right 86 / tail 99 %.",
+"clips": [
+{
+"f": "r58_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 2.2 cm forward of -3.8, drift 15.3 cm, joint error 0.392 rad, lifts left 68 / right 58 / tail 99 %"
+},
+{
+"f": "r58_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 0.4 cm forward of 30.5, drift 16.9 cm, joint error 0.240 rad, lifts left 80 / right 86 / tail 99 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V11 r59: uneven ground",
+"when": "2026-12-13 09:36",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r59",
+"what": "r56 checkpoint 1200 fine-tuned 500 it on uneven ground (bumps up to 8 mm), RunPod A4500.",
+"res": "Best at 1500: 0/16, 66.6 cm (~17 mm/s), drift 4.5 cm, trunk +1 deg, lifts 95/93/93 %. Other checkpoints 0-3 falls. Last checkpoint: falls 0/16, 59.0 cm forward of 70.8, drift 10.4 cm, joint error 0.104 rad, lifts left 90 / right 87 / tail 85 %.",
+"clips": [
+{
+"f": "r59_model_1300_walk.mp4",
+"cap": "iteration 1300: falls 3/16, 78.8 cm forward of 70.8, drift 4.2 cm, joint error 0.104 rad, lifts left 94 / right 96 / tail 89 %"
+},
+{
+"f": "r59_model_1400_walk.mp4",
+"cap": "iteration 1400: falls 2/16, 63.4 cm forward of 70.8, drift 5.0 cm, joint error 0.104 rad, lifts left 86 / right 87 / tail 85 %"
+},
+{
+"f": "r59_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, 66.6 cm forward of 70.8, drift 4.5 cm, joint error 0.098 rad, lifts left 95 / right 93 / tail 93 %"
+},
+{
+"f": "r59_model_1600_walk.mp4",
+"cap": "iteration 1600: falls 3/16, 56.5 cm forward of 69.3, drift 7.7 cm, joint error 0.106 rad, lifts left 79 / right 78 / tail 86 %"
+},
+{
+"f": "r59_model_1699_walk.mp4",
+"cap": "iteration 1699: falls 0/16, 59.0 cm forward of 70.8, drift 10.4 cm, joint error 0.104 rad, lifts left 90 / right 87 / tail 85 %"
+}
+]
+}
+]
+},
+{
+"title": "Biped r57: two legs, tail up",
+"when": "2026-12-13 08:55",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "r57",
+"what": "Velocity-command biped task on the 5-servo tail model, 1500 it from scratch, RunPod A4500. Each clip: one command, 16 robots.",
+"res": "0 falls in every scenario. Forward command 0.20 m/s -> 0.210 m/s measured (0.12 -> 0.160); backward and sideways overshoot (sideways 0.05 -> 0.265, heading drifts 20 deg); turns 0.68-0.73 rad/s for 0.5.",
+"clips": [
+{
+"f": "r57_r57_1_forward_0_12.mp4",
+"cap": "r57 1 forward 0.12"
+},
+{
+"f": "r57_r57_2_forward_0_20.mp4",
+"cap": "r57 2 forward 0.20"
+},
+{
+"f": "r57_r57_3_backward_0_08.mp4",
+"cap": "r57 3 backward 0.08"
+},
+{
+"f": "r57_r57_4_sideways_0_05.mp4",
+"cap": "r57 4 sideways 0.05"
+},
+{
+"f": "r57_r57_5_turn_left_0_5.mp4",
+"cap": "r57 5 turn left 0.5"
+},
+{
+"f": "r57_r57_6_turn_right_0_5.mp4",
+"cap": "r57 6 turn right 0.5"
+},
+{
+"f": "r57_r57_7_arc_0_10_and_0_4.mp4",
+"cap": "r57 7 arc 0.10 and 0.4"
+},
+{
+"f": "r57_r57_8_stand.mp4",
+"cap": "r57 8 stand"
+}
+]
+}
+]
+},
+{
+"title": "RL V11 r56: squared sideways cost",
+"when": "2026-12-13 04:12",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r56",
+"what": "r55 + lateral_sq -50 (sideways error across the walk, squared), 500 it on Vast RTX 2060S.",
+"res": "Best at 1200: 0/16, 77.3 cm in 40 s (~19 mm/s), drift 6.2 cm (r55 11), trunk +2 deg, right foot lifts 100 % (r55 58 %). Last checkpoint: falls 0/16, 74.8 cm forward of 70.8, drift 10.4 cm, joint error 0.076 rad, lifts left 96 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r56_model_1100_walk.mp4",
+"cap": "iteration 1100: falls 0/16, 74.1 cm forward of 70.8, drift 13.7 cm, joint error 0.114 rad, lifts left 96 / right 58 / tail 100 %"
+},
+{
+"f": "r56_model_1200_walk.mp4",
+"cap": "iteration 1200: falls 0/16, 77.3 cm forward of 70.8, drift 6.2 cm, joint error 0.088 rad, lifts left 98 / right 100 / tail 100 %"
+},
+{
+"f": "r56_model_1300_walk.mp4",
+"cap": "iteration 1300: falls 0/16, 69.0 cm forward of 70.8, drift 16.0 cm, joint error 0.082 rad, lifts left 98 / right 100 / tail 100 %"
+},
+{
+"f": "r56_model_1400_walk.mp4",
+"cap": "iteration 1400: falls 0/16, 76.0 cm forward of 70.8, drift 8.8 cm, joint error 0.077 rad, lifts left 100 / right 100 / tail 100 %"
+},
+{
+"f": "r56_model_1499_walk.mp4",
+"cap": "iteration 1499: falls 0/16, 74.8 cm forward of 70.8, drift 10.4 cm, joint error 0.076 rad, lifts left 96 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
 "title": "RL V10 r54/r55: heading error observed",
 "when": "2026-12-13 02:34",
 "kind": "RL",

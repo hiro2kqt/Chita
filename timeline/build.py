@@ -15,6 +15,7 @@ OUT = HERE / "v"
 VID = Path("/mnt/ssd1/octo/videos")
 BAK = Path("/mnt/ssd1/octo/vast_3060_backup")
 BAK5 = Path("/mnt/ssd1/octo/vast_5090_backup")
+CKPT = Path("/mnt/ssd1/octo/checkpoints")   # kept runs: <name>/eval
 TW = BAK / "tri_walk"           # tri_walk clips and logs from the 3060 machine
 TW5 = BAK5 / "tri_walk"         # and from the 5090 machine (turning, directions, paths)
 TW_TITLED = VID / "tri_walk/all/titled"
@@ -164,6 +165,8 @@ TW_VERDICT_X = {"dbg", "exptest", "smoke", "lm-5_s90",  # lm-5: no fall but drag
 
 # ---- RL eval tables ------------------------------------------------------------------
 def rl_eval_dir(name: str) -> Path:
+  if (CKPT / name / "eval").exists():
+    return CKPT / name / "eval"
   for base in (BAK5 / "rsl_rl/tripod_crawl", BAK / "rsl_rl/tripod_crawl"):
     hits = sorted(base.glob(f"*_{name}/eval"))
     if hits:
@@ -189,6 +192,10 @@ def it_of(p: Path) -> int:
 
 # ---- older work: hand-written versions --------------------------------------------------
 OLD = [
+  ("Biped r57: two legs, tail up", "2026-12-13", [
+    ("V", "r57", "Velocity-command biped task on the 5-servo tail model, 1500 it from scratch, RunPod A4500. Each clip: one command, 16 robots.",
+     "0 falls in every scenario. Forward command 0.20 m/s -> 0.210 m/s measured (0.12 -> 0.160); backward and sideways overshoot (sideways 0.05 -> 0.265, heading drifts 20 deg); turns 0.68-0.73 rad/s for 0.5.",
+     sorted(Path("/mnt/ssd1/octo/videos_r57/titled").glob("*.mp4")))]),
   ("Crawl v1-v3", "2026-12-10", [
     ("X", "crawl v1", "Velocity crawl, mjlab defaults (8192 envs, 240 it).", "Learned to stand still: standing scored 57 % of tracking.", [VID/"v1_model_200.mp4"]),
     ("X", "crawl v2", "Tighter tracking, air-time reward, entropy 0.02.", "Stepped in place and spun for air-time pay.", sorted(VID.glob("v2_model_*.mp4"), key=it_of)),
@@ -284,6 +291,12 @@ RL_RUNS = [
    rl_eval_dir("r52"), "r52 at 1900: about 17 mm/s, drift 5 cm, trunk -9 deg; later checkpoints turn more."),
   ("RL V10 r54/r55: heading error observed", "V", "r55", "The policy sees its heading error (IMU yaw since the start minus the plan) as (sin, cos). r55: reference x1.6.",
    rl_eval_dir("r55"), "Heading held: every robot within 1-2 deg of the reference. About 20 mm/s, but it crabs 11 cm to the left."),
+  ("RL V11 r56: squared sideways cost", "V", "r56", "r55 + lateral_sq -50 (sideways error across the walk, squared), 500 it on Vast RTX 2060S.",
+   rl_eval_dir("r56"), "Best at 1200: 0/16, 77.3 cm in 40 s (~19 mm/s), drift 6.2 cm (r55 11), trunk +2 deg, right foot lifts 100 % (r55 58 %)."),
+  ("RL V11 r59: uneven ground", "V", "r59", "r56 checkpoint 1200 fine-tuned 500 it on uneven ground (bumps up to 8 mm), RunPod A4500.",
+   rl_eval_dir("r59"), "Best at 1500: 0/16, 66.6 cm (~17 mm/s), drift 4.5 cm, trunk +1 deg, lifts 95/93/93 %. Other checkpoints 0-3 falls."),
+  ("RL omni r58: eight directions, body heading held", "V", "r58", "New MultiWalkCommand: one tri_walk --dir reference per 45 deg (135/270/315 mirrored), one per episode, travel direction observed. 1000 it from scratch.",
+   rl_eval_dir("r58"), "Random directions: 0/16 falls, 22-40 cm in 40 s (6-10 mm/s), trunk +2 deg. Direction 0: 23.6 of 26.1 cm, drift 2.8 cm. Slow because the direction references are x1."),
 ]
 
 
