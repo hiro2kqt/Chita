@@ -192,6 +192,10 @@ def it_of(p: Path) -> int:
 
 # ---- older work: hand-written versions --------------------------------------------------
 OLD = [
+  ("Biped r63: faster two-leg walk", "2026-12-13 12:40", [
+    ("V", "r63", "r57 fine-tuned 800 it with forward commands up to 0.35 m/s from the start (r57 never reached its 0.20 stage). Each clip: one command, 16 robots.",
+     "0 falls in all 10 scenarios. Forward 0.30 -> 0.304 m/s, 0.35 -> 0.345 m/s; backward and sideways still overshoot (sideways 0.05 -> 0.206).",
+     sorted(Path("/mnt/ssd1/octo/videos_r63/titled").glob("*.mp4"), key=lambda p: int(p.stem.split("_")[1])))]),
   ("Biped r57: two legs, tail up", "2026-12-13", [
     ("V", "r57", "Velocity-command biped task on the 5-servo tail model, 1500 it from scratch, RunPod A4500. Each clip: one command, 16 robots.",
      "0 falls in every scenario. Forward command 0.20 m/s -> 0.210 m/s measured (0.12 -> 0.160); backward and sideways overshoot (sideways 0.05 -> 0.265, heading drifts 20 deg); turns 0.68-0.73 rad/s for 0.5.",
@@ -299,6 +303,8 @@ RL_RUNS = [
    rl_eval_dir("r58"), "Random directions: 0/16 falls, 22-40 cm in 40 s (6-10 mm/s), trunk +2 deg. Direction 0: 23.6 of 26.1 cm, drift 2.8 cm. Slow because the direction references are x1."),
   ("RL omni r60: references x1.6", "V", "r60", "r58 fine-tuned 600 it on the direction references time-scaled x1.6.",
    rl_eval_dir("r60"), "Random directions: 0/16, mean 51.5 cm in 40 s (~13 mm/s), trunk +1 deg, lifts 90/98/100 %."),
+  ("RL omni r62: loop start fixed", "V", "r62", "r61 fine-tuned 600 it after picking a better looped cycle in the 0, 45 and 315 references (loop_from_step).",
+   rl_eval_dir("r62"), "Best at 2499: 0 falls and >= 90 % lifts in all 8 directions, 16.6-28.7 mm/s (mean 21.2), mean 3.8 deg off course."),
   ("RL omni r61: references x2.4", "V", "r61", "r60 fine-tuned 600 it on the direction references time-scaled x2.4 (tri_walk x1.5 falls in 5 of 8 directions).",
    rl_eval_dir("r61"), "Best at 1900: 0/16 in every direction, ~20 mm/s on average; sideways/backward 25-29 mm/s, forward 16 mm/s (6 deg right); forward diagonals 45/315 only 5-9 mm/s, one front foot lifts 16 %."),
 ]

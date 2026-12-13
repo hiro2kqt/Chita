@@ -244,6 +244,11 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
   with a 6 deg rightward bias; the forward diagonals (45, 315) only 5-9 mm/s because one front
   foot barely lifts in that reference. `eval_dirs.sh` (RunPod) evaluates a checkpoint per direction.
 - Biped r57 (two legs, tail up, velocity commands): 0 falls, 0.21 m/s forward.
+- r62: the omni task looped a bad cycle in some references (45/315: right/left foot lifting 2 mm;
+  0: heading -13 deg). A JSON `loop_from_step` now picks the cycle (`scripts/ref_cycles.py` lists
+  them). r62 (from r61): 0 falls and >= 90 % lifts in all 8 directions, 16.6-28.7 mm/s (mean
+  21.2, r61 18.5 with a 4.8 mm/s direction), mean 3.8 deg off course.
+- Biped r63 (r57 fine-tuned with forward commands up to 0.35 m/s): 0.345 m/s forward, 0 falls.
 - Timeline page: poster thumbnails for every clip; clips load as they scroll into view.
 
 ### 0.1.0 (2026-12-10)

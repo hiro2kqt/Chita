@@ -1,5 +1,95 @@
 window.TIMELINE = [
 {
+"title": "Biped r63: faster two-leg walk",
+"when": "2026-12-13 13:56",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "r63",
+"what": "r57 fine-tuned 800 it with forward commands up to 0.35 m/s from the start (r57 never reached its 0.20 stage). Each clip: one command, 16 robots.",
+"res": "0 falls in all 10 scenarios. Forward 0.30 -> 0.304 m/s, 0.35 -> 0.345 m/s; backward and sideways still overshoot (sideways 0.05 -> 0.206).",
+"clips": [
+{
+"f": "r63_r63_1_forward_0_12.mp4",
+"cap": "r63 1 forward 0.12"
+},
+{
+"f": "r63_r63_2_forward_0_20.mp4",
+"cap": "r63 2 forward 0.20"
+},
+{
+"f": "r63_r63_3_forward_0_30.mp4",
+"cap": "r63 3 forward 0.30"
+},
+{
+"f": "r63_r63_4_forward_0_35.mp4",
+"cap": "r63 4 forward 0.35"
+},
+{
+"f": "r63_r63_5_backward_0_08.mp4",
+"cap": "r63 5 backward 0.08"
+},
+{
+"f": "r63_r63_6_sideways_0_05.mp4",
+"cap": "r63 6 sideways 0.05"
+},
+{
+"f": "r63_r63_7_turn_left_0_5.mp4",
+"cap": "r63 7 turn left 0.5"
+},
+{
+"f": "r63_r63_8_turn_right_0_5.mp4",
+"cap": "r63 8 turn right 0.5"
+},
+{
+"f": "r63_r63_9_arc_0_10_and_0_4.mp4",
+"cap": "r63 9 arc 0.10 and 0.4"
+},
+{
+"f": "r63_r63_10_stand.mp4",
+"cap": "r63 10 stand"
+}
+]
+}
+]
+},
+{
+"title": "RL omni r62: loop start fixed",
+"when": "2026-12-13 13:21",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r62",
+"what": "r61 fine-tuned 600 it after picking a better looped cycle in the 0, 45 and 315 references (loop_from_step).",
+"res": "Best at 2499: 0 falls and >= 90 % lifts in all 8 directions, 16.6-28.7 mm/s (mean 21.2), mean 3.8 deg off course. Last checkpoint: falls 0/16, 21.9 cm forward of -42.6, drift 37.9 cm, joint error 0.164 rad, lifts left 99 / right 97 / tail 100 %.",
+"clips": [
+{
+"f": "r62_model_2100_walk.mp4",
+"cap": "iteration 2100: falls 0/16, 9.4 cm forward of -5.0, drift 63.9 cm, joint error 0.153 rad, lifts left 99 / right 97 / tail 99 %"
+},
+{
+"f": "r62_model_2200_walk.mp4",
+"cap": "iteration 2200"
+},
+{
+"f": "r62_model_2300_walk.mp4",
+"cap": "iteration 2300: falls 0/16, -52.6 cm forward of -82.5, drift 32.6 cm, joint error 0.131 rad, lifts left 99 / right 98 / tail 100 %"
+},
+{
+"f": "r62_model_2400_walk.mp4",
+"cap": "iteration 2400: falls 0/16, 21.9 cm forward of -42.6, drift 37.9 cm, joint error 0.164 rad, lifts left 99 / right 97 / tail 100 %"
+},
+{
+"f": "r62_model_2499_walk.mp4",
+"cap": "iteration 2499"
+}
+]
+}
+]
+},
+{
 "title": "RL omni r60: references x1.6",
 "when": "2026-12-13 11:48",
 "kind": "RL",
