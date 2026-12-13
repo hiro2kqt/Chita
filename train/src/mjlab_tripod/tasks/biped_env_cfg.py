@@ -43,6 +43,7 @@ BIPED_JOINTS = {
   ".*_hip_yaw": 0.0, ".*_hip_roll": 0.0,
   "(left|right)_hip_pitch": 0.0, "(left|right)_knee": 0.7, "(left|right)_ankle_pitch": -0.7,
   "rear_hip_pitch": -2.0, "rear_knee": 0.65,
+  "rear_foot_roll": 0.0,  # only on the 5-servo tail models (regex matches nothing otherwise)
 }
 
 LIN_X = (-0.08, 0.12)

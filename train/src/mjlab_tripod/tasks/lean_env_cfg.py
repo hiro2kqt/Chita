@@ -101,7 +101,7 @@ def tripod_lean_flat_env_cfg(play: bool = False, finetune: bool = False,
   # under the body like a post, the other folded out). A loose pull back toward
   # the SPIDER stance; a 15 deg lean needs only 0.1-0.5 rad joint changes.
   cfg.rewards["pose"].weight = 0.2
-  hips = r".*_hip_(yaw|roll)"
+  hips = r".*_(hip_yaw|hip_roll|foot_roll)"  # foot_roll: the 5-servo tail (t_foot_ankle models)
   legs = r".*_(hip_pitch|knee|ankle_pitch)"
   for mode in ("std_standing", "std_walking", "std_running"):
     cfg.rewards["pose"].params[mode] = {hips: 0.5, legs: 0.6 if mode == "std_standing" else 0.8}

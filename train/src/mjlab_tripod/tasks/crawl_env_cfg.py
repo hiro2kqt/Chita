@@ -161,7 +161,7 @@ def tripod_crawl_flat_env_cfg(play: bool = False, finetune: bool = False) -> Man
     func=crawl_rewards.feet_airborne, weight=-1.0, params=feet)
   cfg.rewards["base_vertical_vel"] = RewardTermCfg(func=crawl_rewards.base_vertical_vel, weight=-5.0)
   # Posture: stay near the SPIDER stance; looser while moving.
-  hips = r".*_hip_(yaw|roll)"
+  hips = r".*_(hip_yaw|hip_roll|foot_roll)"  # foot_roll: the 5-servo tail (t_foot_ankle models)
   legs = r".*_(hip_pitch|knee|ankle_pitch)"
   cfg.rewards["pose"].params["std_standing"] = {hips: 0.1, legs: 0.15}
   cfg.rewards["pose"].params["std_walking"] = {hips: 0.5, legs: 0.8}  # v6: was 0.3 / 0.5
