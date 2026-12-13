@@ -306,6 +306,12 @@ def encode(src: Path, name: str) -> str:
     subprocess.run(["nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src), "-an",
                     "-vf", "scale=360:-2,fps=20", "-c:v", "libx264", "-crf", "33", "-preset", "veryfast",
                     "-threads", "2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dst)], check=True)
+  jpg = dst.with_suffix(".jpg")  # poster: a frame from the middle of the clip
+  if not jpg.exists() or jpg.stat().st_mtime < dst.stat().st_mtime:
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(dst)],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-ss", f"{dur / 2:.2f}", "-i", str(dst),
+                    "-frames:v", "1", "-q:v", "5", str(jpg)], check=True)
   return dst.name
 
 

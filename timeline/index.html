@@ -85,7 +85,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const list = document.getElementById("list"), side = document.getElementById("side"), nEl = document.getElementById("n");
 const fmt = w => { const [d, t] = w.split(" "); const [, m, dd] = d.split("-"); return `Dec ${+dd} · ${t}`; };
 let filt = "all";
-const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const v = e.target; if (!v.src) { v.src = v.dataset.src; } io.unobserve(v); } }, {rootMargin: "400px"});
+const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const v = e.target; if (!v.src) { v.preload = "auto"; v.src = v.dataset.src; v.load(); } io.unobserve(v); } }, {rootMargin: "400px"});
 
 function render() {
   let nv = 0, nc = 0;
@@ -96,7 +96,7 @@ function render() {
     return `<section class="exp" id="e${i}"><h2>${esc(e.title)}</h2><p class="meta">${esc(fmt(e.when))} · ${esc(e.kind)}</p>` +
       vs.map(v => { nc += v.clips.length; return `<div class="ver"><div class="vh"><span class="b ${v.v}">${v.v}</span><span class="vn">${esc(v.name)}</span></div>` +
         (v.what ? `<p><b>Changed.</b> ${esc(v.what)}</p>` : "") + (v.res ? `<p><b>Result.</b> ${esc(v.res)}</p>` : "") +
-        (v.clips.length ? `<div class="clips">${v.clips.map(c => `<figure><video data-src="v/${esc(c.f)}" controls muted loop playsinline preload="none"></video>${c.cap ? `<figcaption>${esc(c.cap)}</figcaption>` : ""}</figure>`).join("")}</div>` : "") +
+        (v.clips.length ? `<div class="clips">${v.clips.map(c => `<figure><video data-src="v/${esc(c.f)}" poster="v/${esc(c.f.replace(/\.mp4$/, ".jpg"))}" controls muted loop playsinline preload="none"></video>${c.cap ? `<figcaption>${esc(c.cap)}</figcaption>` : ""}</figure>`).join("")}</div>` : "") +
         `</div>`; }).join("") + `</section>`;
   }).join("") || '<p class="meta">Nothing matches.</p>';
   nEl.textContent = `${nv} versions · ${nc} clips`;

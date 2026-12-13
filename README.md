@@ -232,6 +232,15 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
 - Biped, crawl and lean tasks run on the 5-servo tail model (joint patterns include
   `rear_foot_roll`); r57 trains the biped (two legs, tail up) for speed.
 - `timeline/` lists every experiment and clip with V/X verdicts (`python timeline/build.py`).
+- r56 (V11, squared sideways cost): 0/16, ~19 mm/s, drift 6.2 cm, all feet lift; r59 (r56 on
+  uneven ground): 0/16, ~17 mm/s, drift 4.5 cm.
+- Omnidirectional RL: `tasks/walk_multi.py` (MultiWalkCommand) loads one looping reference per
+  travel direction and picks one per episode; the policy observes the direction. r58 (8
+  directions, x1 references): 0/16, 6-10 mm/s, body heading held. tri_walk cannot walk most
+  directions at x1.5 (5 of 8 fall), so speed comes from time-scaling the x1 references in RL
+  (r60 x1.6, r61 x2.4).
+- Biped r57 (two legs, tail up, velocity commands): 0 falls, 0.21 m/s forward.
+- Timeline page: poster thumbnails for every clip; clips load as they scroll into view.
 
 ### 0.1.0 (2026-12-10)
 
