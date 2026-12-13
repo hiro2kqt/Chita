@@ -192,7 +192,7 @@ def it_of(p: Path) -> int:
 
 # ---- older work: hand-written versions --------------------------------------------------
 OLD = [
-  ("Biped r63: faster two-leg walk", "2026-12-13 12:40", [
+  ("Biped r63: faster two-leg walk", "2026-12-13", [
     ("V", "r63", "r57 fine-tuned 800 it with forward commands up to 0.35 m/s from the start (r57 never reached its 0.20 stage). Each clip: one command, 16 robots.",
      "0 falls in all 10 scenarios. Forward 0.30 -> 0.304 m/s, 0.35 -> 0.345 m/s; backward and sideways still overshoot (sideways 0.05 -> 0.206).",
      sorted(Path("/mnt/ssd1/octo/videos_r63/titled").glob("*.mp4"), key=lambda p: int(p.stem.split("_")[1])))]),
