@@ -56,7 +56,9 @@ YAW_LATE = (-0.8, 0.8)
 LIN_X_FAST = (-0.15, 0.35)
 
 
-def tripod_biped_flat_env_cfg(play: bool = False, fast: bool = False) -> ManagerBasedRlEnvCfg:
+def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0) -> ManagerBasedRlEnvCfg:
+  """fast: top forward command in m/s from the start (0: the r57 curriculum). The gait clock stays
+  at GAIT_FREQ, so a faster command means longer strides."""
   cfg = tripod_crawl_flat_env_cfg(play=play)
 
   # -- robot: start in the two-leg keyframe (also the action offset and pose target)
@@ -80,10 +82,11 @@ def tripod_biped_flat_env_cfg(play: bool = False, fast: bool = False) -> Manager
        "ang_vel_z": YAW_LATE},
     ]
   if fast:
-    twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = LIN_X_FAST, LIN_Y_LATE, YAW_LATE
+    lx = (LIN_X_FAST[0], fast)
+    twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = lx, LIN_Y_LATE, YAW_LATE
     if not play:
       cfg.curriculum["command_vel"].params["velocity_stages"] = [
-        {"step": 0, "lin_vel_x": LIN_X_FAST, "lin_vel_y": LIN_Y_LATE, "ang_vel_z": YAW_LATE}]
+        {"step": 0, "lin_vel_x": lx, "lin_vel_y": LIN_Y_LATE, "ang_vel_z": YAW_LATE}]
 
   # -- rewards
   feet = cfg.rewards["foot_slip"].params["sensor_name"]

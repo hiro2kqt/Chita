@@ -50,11 +50,19 @@ from .biped_env_cfg import tripod_biped_flat_env_cfg  # noqa: E402
 
 register_mjlab_task(
   task_id="Mjlab-Biped-Fast-Flat-Tripod",  # r63: forward commands up to 0.35 m/s
-  env_cfg=tripod_biped_flat_env_cfg(fast=True),
-  play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=True),
+  env_cfg=tripod_biped_flat_env_cfg(fast=0.35),
+  play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=0.35),
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
   runner_cls=VelocityOnPolicyRunner,
 )
+for _v, _tag in ((0.6, "06"), (0.8, "08")):  # r64, r65: forward commands up to 0.6 / 0.8 m/s
+  register_mjlab_task(
+    task_id=f"Mjlab-Biped-Fast{_tag}-Flat-Tripod",
+    env_cfg=tripod_biped_flat_env_cfg(fast=_v),
+    play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=_v),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+    runner_cls=VelocityOnPolicyRunner,
+  )
 
 register_mjlab_task(
   task_id="Mjlab-Biped-Flat-Tripod",
