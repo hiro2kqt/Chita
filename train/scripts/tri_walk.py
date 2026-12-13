@@ -163,7 +163,8 @@ class Walker:
       self.sim.cam.distance = args.cam_dist
     self.nom = self.pl.P0[:, :2] - self.pl.q0[0:2]   # SPIDER soles around the trunk
     self.ref = self.sim.rb.d.qpos[0:2].copy()
-    self.psi = 0.0  # reference heading (rad), turned by --turn per cycle
+    self.psi = 0.0  # heading this step plans with (rad)
+    self.psi_plan = 0.0  # planned heading, turned by --turn per cycle
     self.k = 0
     self.legs = [(float(d), int(n)) for d, n in (p.split(":") for p in args.legs.split(","))] if args.legs else []
     self.start_xy = self.sim.rb.d.subtree_com[1][:2].copy()
@@ -320,8 +321,13 @@ class Walker:
     P_start = P.copy()
     yaw0 = [foot_yaw(sim.rb.m, sim.rb.d, i) for i in range(3)]  # held while planted
     com = sim.rb.d.subtree_com[1][:2].copy()
-    ref0, psi0 = self.ref.copy(), self.psi
-    self.ref, self.psi = self.advance(self.ref, self.psi)
+    ref0, psi0 = self.ref.copy(), self.psi_plan
+    self.ref, self.psi_plan = self.advance(self.ref, self.psi_plan)
+    self.psi = self.psi_plan
+    if a.heading_fb:  # plan this step from the real trunk heading, steering back at most heading_fb deg
+      lim = np.radians(a.heading_fb)
+      err = (self.psi_plan - self.yaw_total + np.pi) % (2 * np.pi) - np.pi
+      self.psi = self.yaw_total + np.clip(err, -lim, lim)
     global TRUNK_YAW
     TRUNK_YAW = self.psi
     f, t = self.next_step(P, self.ref)
@@ -459,7 +465,7 @@ class Walker:
           f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}, "
           f"stance slip mean {np.mean([r['slip'] for r in log]) if log else 0:.1f} mm, "
           f"speed {1000 * (d.subtree_com[1][0] - self.x0) / max(1e-6, self.sim.rb.d.time - t0):.1f} mm/s, "
-          f"reference turned {np.degrees(self.psi):.0f} deg, trunk turned {np.degrees(self.yaw_total):.0f} deg, "
+          f"reference turned {np.degrees(self.psi_plan):.0f} deg, trunk turned {np.degrees(self.yaw_total):.0f} deg, "
           f"end {1000 * np.linalg.norm(d.subtree_com[1][:2] - self.start_xy):.0f} mm from the start")
     if self.a.export:
       import json
@@ -514,6 +520,8 @@ def main():
   ap.add_argument("--turn", type=float, default=0.0, help="deg the reference turns per cycle (3 steps); stride 0 spins in place")
   ap.add_argument("--dir", type=float, default=0.0, help="travel direction (deg) relative to the body: 90 = left, 180 = back")
   ap.add_argument("--legs", default="", help="path plan 'dir:steps,...', e.g. '0:9,120:9,240:9' (a triangle); overrides --duration")
+  ap.add_argument("--heading-fb", type=float, default=0.0,
+                  help="deg: plan each step from the measured trunk heading, steering back to the plan by at most this much per step (0: open loop)")
   ap.add_argument("--speed", type=float, default=1.0, help="play every motion this many times faster")
   ap.add_argument("--duration", type=float, default=60.0, help="seconds of walking (sim time); 0: use --steps")
   ap.add_argument("--tries", type=int, default=2)

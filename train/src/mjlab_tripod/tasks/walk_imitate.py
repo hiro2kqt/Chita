@@ -337,3 +337,12 @@ def walk_heading_sq(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
   term: WalkCommand = env.command_manager.get_term(command_name)
   d = term.heading() - term.target_yaw()
   return torch.square(torch.atan2(torch.sin(d), torch.cos(d)))
+
+
+def walk_heading_obs(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
+  """Observation: heading error against the reference as (sin, cos). On the robot this is the IMU
+  yaw since the walk started minus the planned heading; without it the policy cannot tell how far
+  it has turned, and every walk drifted 10-70 deg."""
+  term: WalkCommand = env.command_manager.get_term(command_name)
+  d = term.heading() - term.target_yaw()
+  return torch.stack((torch.sin(d), torch.cos(d)), dim=1)

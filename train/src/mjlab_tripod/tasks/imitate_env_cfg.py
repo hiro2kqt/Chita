@@ -67,7 +67,7 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
                                      rough: bool = False, tail: bool = False,
                                      straight: bool = False, heading: bool = False,
                                      spin: bool = False, heading_sq: bool = False,
-                                     loose_joints: bool = False) -> ManagerBasedRlEnvCfg:
+                                     loose_joints: bool = False, heading_obs: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -139,6 +139,11 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     # r44/r45: spin in place (tri_walk --turn reference): each loop turns on by the cycle's
     # heading change instead of moving ahead; the trunk stays near its spawn point.
     cfg.commands["walk"].loop_rotate = True
+  if heading_obs:
+    # r54/r55: the policy sees its heading error (IMU yaw since the start minus the plan).
+    for group in ("actor", "critic"):
+      cfg.observations[group].terms["heading_err"] = ObservationTermCfg(
+        func=walk_imitate.walk_heading_obs, params={"command_name": "walk"})
   if loose_joints:
     # r47: policies track the reference joints to ~0.05 rad and keep turning 20-40 deg; the
     # joint term (3, std 0.2) gets looser (1, std 0.3) so heading and position can win.
