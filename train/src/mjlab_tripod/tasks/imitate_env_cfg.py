@@ -68,7 +68,7 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
                                      straight: bool = False, heading: bool = False,
                                      spin: bool = False, heading_sq: bool = False,
                                      loose_joints: bool = False, heading_obs: bool = False,
-                                     lat_sq: bool = False) -> ManagerBasedRlEnvCfg:
+                                     lat_sq: bool = False, omni: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -140,6 +140,14 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     # r44/r45: spin in place (tri_walk --turn reference): each loop turns on by the cycle's
     # heading change instead of moving ahead; the trunk stays near its spawn point.
     cfg.commands["walk"].loop_rotate = True
+  if omni:
+    # r58: walk in any direction with the body heading held: one tri_walk --dir reference per
+    # direction (WALK_OMNI, comma-separated), one picked at random per episode.
+    from mjlab_tripod.tasks.walk_multi import MultiWalkCommandCfg
+    exp = Path(WALK_KEYFRAMES).parent
+    keys = os.environ.get("WALK_OMNI", ",".join(str(exp / f"walk_omni_{d}.json") for d in range(0, 360, 45)))
+    cfg.episode_length_s = 40.0
+    cfg.commands["walk"] = MultiWalkCommandCfg(resampling_time_range=(41.0, 41.0), keyframes=keys)
   if lat_sq:
     # r56: r54/r55 held their heading but crabbed 11 cm left; a squared sideways cost (-50:
     # 0.5 per step at 10 cm) pulls back at any offset.

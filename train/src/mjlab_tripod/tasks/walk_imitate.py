@@ -250,7 +250,8 @@ def walk_position(env: ManagerBasedRlEnv, command_name: str, std: float = 0.03,
   d = term.trunk_xy() - term.target_xy()
   if lat_std is None:
     return torch.exp(-torch.sum(torch.square(d), dim=1) / std**2)
-  c, s = torch.cos(term.h0), torch.sin(term.h0)
+  a = term.travel_angle() if hasattr(term, "travel_angle") else term.h0  # along / across the travel
+  c, s = torch.cos(a), torch.sin(a)
   fwd, lat = c * d[:, 0] + s * d[:, 1], -s * d[:, 0] + c * d[:, 1]
   return torch.exp(-torch.square(fwd) / std**2 - torch.square(lat) / lat_std**2)
 
@@ -354,5 +355,6 @@ def walk_lateral_sq(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
   steady 11 cm crab to the left)."""
   term: WalkCommand = env.command_manager.get_term(command_name)
   d = term.trunk_xy() - term.target_xy()
-  c, s = torch.cos(term.h0), torch.sin(term.h0)
+  a = term.travel_angle() if hasattr(term, "travel_angle") else term.h0  # across the travel direction
+  c, s = torch.cos(a), torch.sin(a)
   return torch.square(-s * d[:, 0] + c * d[:, 1])
