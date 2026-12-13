@@ -237,7 +237,8 @@ class Sim:
         if foot is not None:
           h = max(h, rb.corners(foot)[:, 2].min())
         if record and self.frames is not None:
-          self.cam.lookat[:] = d.xpos[trunk]
+          fl = getattr(self, "fixed_lookat", None)  # a still camera (whole path in view) or one that follows
+          self.cam.lookat[:] = d.xpos[trunk] if fl is None else fl
           self.r.update_scene(d, self.cam)
           if getattr(self, "decorate", None):  # extra markers (planned footholds, CoM path)
             self.decorate(self.r.scene)

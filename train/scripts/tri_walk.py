@@ -156,9 +156,17 @@ class Walker:
     self.sim.cam.distance, self.sim.cam.elevation = 0.8, args.cam_elev
     if args.cam_az is not None:
       self.sim.cam.azimuth = args.cam_az
+    if args.cam_fixed:  # still camera aimed at start + (dx, dy), whole path in view
+      dx, dy = (float(v) for v in args.cam_fixed.split(","))
+      q = self.sim.rb.d.qpos
+      self.sim.fixed_lookat = np.array([q[0] + dx, q[1] + dy, 0.03])
+      self.sim.cam.distance = args.cam_dist
     self.nom = self.pl.P0[:, :2] - self.pl.q0[0:2]   # SPIDER soles around the trunk
     self.ref = self.sim.rb.d.qpos[0:2].copy()
     self.psi = 0.0  # reference heading (rad), turned by --turn per cycle
+    self.k = 0
+    self.legs = [(float(d), int(n)) for d, n in (p.split(":") for p in args.legs.split(","))] if args.legs else []
+    self.start_xy = self.sim.rb.d.subtree_com[1][:2].copy()
     self.yaw_total, self.yaw_prev = 0.0, 0.0
     self.z0 = self.sim.rb.d.qpos[2]
     self.targets = []                                  # (foot, xy) planned footholds
@@ -182,10 +190,23 @@ class Walker:
     c, s_ = np.cos(psi), np.sin(psi)
     return np.array([[c, -s_], [s_, c]])
 
-  def advance(self, ref, psi):
-    """One step of the SE(2) reference (2D planner): turn by turn/3, then move stride/3 along it."""
+  def walk_dir(self, k):
+    """Travel direction (deg, relative to the body) for step k: --dir, or the --legs plan."""
+    if not self.legs:
+      return self.a.dir
+    n = 0
+    for d, steps in self.legs:
+      n += steps
+      if k < n:
+        return d
+    return self.legs[-1][0]
+
+  def advance(self, ref, psi, k=None):
+    """One step of the SE(2) reference (2D planner): turn by turn/3, then move stride/3 along the
+    travel direction (body heading + --dir: sideways or backward without turning the body)."""
+    k = self.k if k is None else k
     psi = psi + np.radians(self.a.turn) / 3
-    return ref + self.rot(psi) @ np.array([self.a.stride / 3, 0.0]), psi
+    return ref + self.rot(psi + np.radians(self.walk_dir(k))) @ np.array([self.a.stride / 3, 0.0]), psi
 
   def next_step(self, P, ref, psi=None):
     psi = self.psi if psi is None else psi
@@ -200,8 +221,8 @@ class Walker:
     feet = P[:, :2].copy()
     outl = [o.copy() for o in out]
     regions, r, ps = [], ref.copy(), psi
-    for _ in range(look):
-      r, ps = self.advance(r, ps)
+    for j in range(look):
+      r, ps = self.advance(r, ps, self.k + j)
       f, t = self.next_step(np.c_[feet, np.zeros(3)], r, ps)
       pts = np.vstack([outl[i] for i in range(3) if i != f])
       G = safe_grid(pts, self.a.margin)
@@ -242,8 +263,18 @@ class Walker:
       add(mujoco.mjtGeom.mjGEOM_CYLINDER, [0.012, 0.0005, 0], [t[0], t[1], 0.0006], COL[f])
     for w in self.plan_com:
       add(mujoco.mjtGeom.mjGEOM_SPHERE, [0.004, 0, 0], [w[0], w[1], 0.002], (0.9, 0.05, 0.2, 1))
-    for p in self.trail[-400:]:
-      add(mujoco.mjtGeom.mjGEOM_SPHERE, [0.0025, 0, 0], [p[0], p[1], 0.001], (1.0, 0.5, 0.75, 0.9))
+    if self.a.cam_fixed:  # still camera: the whole trunk path as a bold line (every 2nd sample)
+      tr = self.trail[::2]
+      for p0, p1 in zip(tr[:-1], tr[1:]):
+        if scn.ngeom >= scn.maxgeom:
+          break
+        g = scn.geoms[scn.ngeom]
+        mujoco.mjv_initGeom(g, mujoco.mjtGeom.mjGEOM_CAPSULE, np.zeros(3), np.zeros(3), np.zeros(9), np.array((0.95, 0.1, 0.45, 1), np.float32))
+        mujoco.mjv_connector(g, mujoco.mjtGeom.mjGEOM_CAPSULE, 0.004, np.r_[p0[:2], 0.003], np.r_[p1[:2], 0.003])
+        scn.ngeom += 1
+    else:
+      for p in self.trail[-400:]:
+        add(mujoco.mjtGeom.mjGEOM_SPHERE, [0.0025, 0, 0], [p[0], p[1], 0.001], (1.0, 0.5, 0.75, 0.9))
 
   # ---- execution -----------------------------------------------------------
   def play(self, segs, seconds, label):
@@ -283,6 +314,7 @@ class Walker:
     return np.degrees(np.arccos(np.clip(d.xmat[self.sim.rb.m.body("trunk_base").id][8], -1, 1)))
 
   def step(self, k):
+    self.k = k
     a, pl, sim = self.a, self.pl, self.sim
     x, P = CL.sim_xP(sim)
     P_start = P.copy()
@@ -407,7 +439,10 @@ class Walker:
     log = []
     t0 = self.sim.rb.d.time
     for k in range(10 ** 6):
-      if (self.a.duration > 0 and self.sim.rb.d.time - t0 >= self.a.duration) or (self.a.duration <= 0 and k >= self.a.steps):
+      total = sum(n for _, n in self.legs) if self.legs else None
+      if total is not None and k >= total:
+        break
+      if total is None and ((self.a.duration > 0 and self.sim.rb.d.time - t0 >= self.a.duration) or (self.a.duration <= 0 and k >= self.a.steps)):
         break
       try:
         log.append(self.step(k))
@@ -424,7 +459,8 @@ class Walker:
           f"yaw {np.degrees(CL.yaw_of(CL.x_from_sim(d))):+.1f} deg, fell {self.tilt() > 45}, "
           f"stance slip mean {np.mean([r['slip'] for r in log]) if log else 0:.1f} mm, "
           f"speed {1000 * (d.subtree_com[1][0] - self.x0) / max(1e-6, self.sim.rb.d.time - t0):.1f} mm/s, "
-          f"reference turned {np.degrees(self.psi):.0f} deg, trunk turned {np.degrees(self.yaw_total):.0f} deg")
+          f"reference turned {np.degrees(self.psi):.0f} deg, trunk turned {np.degrees(self.yaw_total):.0f} deg, "
+          f"end {1000 * np.linalg.norm(d.subtree_com[1][:2] - self.start_xy):.0f} mm from the start")
     if self.a.export:
       import json
       m = self.pl.m
@@ -469,11 +505,15 @@ def main():
                   help="IK weight on foot yaw: swing foot turns to the step direction (rear: backward), planted feet hold theirs")
   ap.add_argument("--cam-elev", type=float, default=-40.0, help="camera elevation (deg); -89: top view")
   ap.add_argument("--cam-az", type=float, default=None, help="camera azimuth (deg); 0 with --cam-elev -89: +x up")
+  ap.add_argument("--cam-fixed", default="", help="'dx,dy' (m): still camera aimed at the start + (dx, dy); draws the whole path")
+  ap.add_argument("--cam-dist", type=float, default=0.8, help="camera distance (m) with --cam-fixed")
   ap.add_argument("--land-png", action="store_true", help="save a frame after every landing")
   ap.add_argument("--hold-stance-yaw", type=float, default=0.0, help="IK weight: planted feet keep their yaw")
   ap.add_argument("--knee-w", type=float, default=0.0,
                   help="IK weight pulling a front swing knee toward the step; >0 also forbids inward/backward knees")
   ap.add_argument("--turn", type=float, default=0.0, help="deg the reference turns per cycle (3 steps); stride 0 spins in place")
+  ap.add_argument("--dir", type=float, default=0.0, help="travel direction (deg) relative to the body: 90 = left, 180 = back")
+  ap.add_argument("--legs", default="", help="path plan 'dir:steps,...', e.g. '0:9,120:9,240:9' (a triangle); overrides --duration")
   ap.add_argument("--speed", type=float, default=1.0, help="play every motion this many times faster")
   ap.add_argument("--duration", type=float, default=60.0, help="seconds of walking (sim time); 0: use --steps")
   ap.add_argument("--tries", type=int, default=2)
