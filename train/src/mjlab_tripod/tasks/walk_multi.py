@@ -5,7 +5,9 @@ trunk travels at an angle to it) and gives every robot one of them at random at 
 time arrays of all references are concatenated, so the walk_imitate reward terms index them as
 usual through ``_i()``, which returns a position in the concatenated arrays.
 
-Each reference loops one steady block of steps (``loop_steps`` in its JSON, default 3). Its travel
+Each reference loops one steady block of steps (``loop_steps`` in its JSON, default 3), starting
+at ``loop_from_step`` in its JSON if given (pick a cycle where every foot lifts and the travel is
+on course: r61's 45 deg loop had the right foot lifting 2 mm, its 0 deg loop headed -13 deg). Its travel
 direction is ``travel_dir`` in the JSON (degrees from the body heading), else the direction of
 the block's own travel; ``loop_straight`` removes the block's travel across that direction, and
 its heading change, as WalkCommand does for straight walks.
@@ -48,7 +50,7 @@ class MultiWalkCommand(CommandTerm):
     for p in paths:
       Q, Z, G, XY, YAW, F, U, S = build_walk(p, jn, env.step_dt)
       meta = json.loads(p.read_text())
-      a, b = find_cycle(F, S, cfg.loop_from_step, int(meta.get("loop_steps", 3)))
+      a, b = find_cycle(F, S, int(meta.get("loop_from_step", cfg.loop_from_step)), int(meta.get("loop_steps", 3)))
       d = XY[b] - XY[a]
       ang = math.radians(meta["travel_dir"]) if "travel_dir" in meta else math.atan2(d[1], d[0])
       u = (math.cos(ang), math.sin(ang))
