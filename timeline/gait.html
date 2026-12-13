@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tripod rolling triangle gait</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--band:#0b1f4b;--panel:light-dark(#fff,#0e1a3c);--ink:light-dark(#0b1f4b,#e8ecf7);--mut:light-dark(#5a6788,#9aa6c6);--acc:#e0115f;--grid:light-dark(#e3e8f3,#1b2a52);--line:light-dark(#c9d2e6,#2a3b68)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:22px 20px 18px}
+header div{max-width:1240px;margin:auto}
+header a.back{color:#c8d3ef;font-size:14px;text-decoration:none;display:inline-block;margin-bottom:8px}
+header a.back:hover{color:#fff;text-decoration:underline}
+h1{font:700 clamp(28px,4.5vw,44px)/1.05 "Red Hat Display",sans-serif;margin:0 0 6px}
+header p{margin:0;color:#c8d3ef;max-width:70ch}
+main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:10px;padding:14px}
+#view{width:100%;height:min(62vh,560px);display:block;border-radius:8px;background:var(--panel)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut);margin-top:12px}
+label b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1;padding:0 8px;font-size:14px}.seg button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin-top:8px}
+.stat span:nth-child(odd){color:var(--mut)}
+.big{font:700 26px "Red Hat Display",sans-serif;color:var(--acc)}
+#phase{font-size:15px;margin-top:6px}
+#steps{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#steps i{font-style:normal;font-size:13px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:var(--grid)}
+#steps i.on{background:var(--acc);color:#fff}
+small{color:var(--mut);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div>
+<a class="back" href="index.html">← Timeline</a>
+<h1>Rolling support triangle: one foot at a time</h1>
+<p>Top view of the tripod. The body glides over the other two feet, the free foot lifts as soon as the CoM is safely inside their support and steps to where the triangle, rolled forward along the heading, wants it. Feet: 1 left, 2 right, 3 tail.</p>
+</div></header>
+<main>
+<section class="card">
+<svg id="view" role="img" aria-label="Top view of the tripod walking"></svg>
+<div class="row">
+<button id="play" class="main">Play</button>
+<button id="back">Step back</button>
+<button id="next">Step forward</button>
+<button id="reset">Restart</button>
+</div>
+<div id="phase"></div>
+<div id="steps"></div>
+<small>Geometry only, no physics: model sizes from the tripod with the T-bar tail. Robot drawn at the planner's CoM; rings mark where each foot lifted.</small>
+</section>
+<aside class="card">
+<div class="big" id="dist">0 mm</div><small>travelled along the path</small>
+<div class="stat" id="stat"></div>
+<label>Stride per cycle <b id="vStride"></b><input id="stride" type="range" min="0" max="90" step="5" value="60"></label>
+<label>CoM margin before a lift <b id="vMargin"></b><input id="margin" type="range" min="3" max="20" step="1" value="8"></label>
+<label>Turn per cycle <b id="vTurn"></b><input id="turn" type="range" min="-90" max="90" step="5" value="0"></label>
+<div class="seg"><button id="pStraight">straight</button><button id="pCurve">curve 30°</button><button id="pSpin">spin in place</button></div>
+<label>Heading <b id="vHead"></b><input id="head" type="range" min="-60" max="60" step="5" value="0"></label>
+<label>Speed <b id="vSpeed"></b><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+<label>How the CoM moves</label>
+<div class="seg"><button id="mFlow" aria-pressed="true">continuous</button><button id="mDir" aria-pressed="false">stop, then step</button><button id="mCent" aria-pressed="false">via centre</button></div>
+</aside>
+</main>
+<script>
+{
+const NOM=[[0.051,0.103],[0.051,-0.103],[-0.114,0]],HIP=[[0.018,0.034],[0.018,-0.034],[-0.04,0]];
+const REACH=[0.05,0.13],PLATE=[0.06,0.034],TBAR=[0.012,0.07],LBL=['1','2','3'],COL=['#2f6fe4','#13a17a','#e0115f'];
+const S={turn:0,fail:null,stride:0.06,margin:0.008,head:0,speed:1,mode:"flow",t:0,T:0,play:false,plan:[]};
+const $=id=>document.getElementById(id),svg=$('view');
+const rot=(a,[x,y])=>[Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]);
+const lerp=(a,b,u)=>add(a,mul(sub(b,a),u));
+function outline(f,p,yaw){const ang=yaw+Math.atan2(NOM[f][1],NOM[f][0]),[L,W]=f<2?PLATE:TBAR;
+ return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>add(p,rot(ang,[sx*L/2,sy*W/2])))}
+function hull(pts){const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const lo=[],up=[];for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+ for(const q of p.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+ return lo.slice(0,-1).concat(up.slice(0,-1))}
+function margin(q,h){let m=1e9;for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length],e=sub(b,a),n=[-e[1],e[0]],l=len(n);m=Math.min(m,((q[0]-a[0])*n[0]+(q[1]-a[1])*n[1])/l)}return m}
+const wnom=(b,f)=>add([b[0],b[1]],rot(b[2],NOM[f])),whip=(b,f)=>add([b[0],b[1]],rot(b[2],HIP[f]));
+const reach=(b,f,p)=>{const r=len(sub(p,whip(b,f)));return r>=REACH[0]&&r<=REACH[1]};
+function clampReach(b,f,p){const h=whip(b,f),v=sub(p,h),r=len(v),r2=Math.min(Math.max(r,REACH[0]+0.005),REACH[1]-0.005);return add(h,mul(v,r2/Math.max(r,1e-9)))}
+function bestShift(com,feet,st,yaw,m){const pts=st.flatMap(f=>outline(f,feet[f],yaw)),h=hull(pts);
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);let best=null,bd=1e9;
+ for(let i=0;i<=56;i++)for(let j=0;j<=56;j++){const q=[x0+(x1-x0)*i/56,y0+(y1-y0)*j/56];if(margin(q,h)<m)continue;
+  if(!st.every(f=>reach([q[0],q[1],yaw],f,feet[f])))continue;const d=len(sub(q,com));if(d<bd){bd=d;best=q}}
+ return best&&{p:best,m:margin(best,h),h}}
+function region(feet,st,yaw,m,fy){const pts=st.flatMap(f=>outline(f,feet[f],fy[f])),h=hull(pts);
+ const ok=q=>margin(q,h)>=m&&st.every(f=>reach([q[0],q[1],yaw],f,feet[f]));
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),G=[];
+ for(let i=0;i<=44;i++)for(let j=0;j<=44;j++){const q=[x0+(x1-x0)*i/44,y0+(y1-y0)*j/44];if(ok(q))G.push(q)}
+ return {G,h,ok}}
+const nearest=(G,a,b)=>{let best=G[0],bd=1e9;for(const q of G){const c=len(sub(q,a))+(b?len(sub(q,b)):0);if(c<bd){bd=c;best=q}}return best};
+const V=0.05,SWING=1.0;
+// footholds first (they do not depend on the CoM path), then the CoM path for the chosen mode
+// reference body: a planar pose that advances stride/3 and turns turn/3 per step (SE(2) twist)
+function plan(n){const y0=S.head*Math.PI/180,dps=S.turn*Math.PI/180/3;let ref=[0,0],psi=y0,feet=[0,1,2].map(f=>wnom([0,0,y0],f)),fy=[y0,y0,y0];const P=[];S.fail=null;
+ for(let k=0;k<n;k++){const pm=psi+dps/2,rn=add(ref,mul([Math.cos(pm),Math.sin(pm)],S.stride/3)),pn=psi+dps,want=[0,1,2].map(f=>wnom([rn[0],rn[1],pn],f));
+  let f=0,dm=-1;for(let i=0;i<3;i++){const dd=len(sub(feet[i],want[i]))+(i===2?1e-4:0);if(dd>dm){dm=dd;f=i}}
+  const st=[0,1,2].filter(i=>i!==f),R=region(feet,st,psi,S.margin,fy);if(!R.G.length){S.fail=k;break}
+  const fa=feet.slice();fa[f]=clampReach([rn[0],rn[1],pn],f,want[f]);const fya=fy.slice();fya[f]=pn;
+  P.push({f,fb:feet,fa,fyb:fy,fya,yb:psi,ya:pn,rn,R,cen:mul(fa.reduce(add,[0,0]),1/3),step:len(sub(fa[f],feet[f]))});feet=fa;fy=fya;ref=rn;psi=pn}
+ let c=[0,0];
+ if(S.mode==='flow'){ // shortest CoM path through the safe regions, then lift as soon as the path enters one
+  const W=P.map(()=>c);for(let k=0;k<P.length;k++)W[k]=nearest(P[k].R.G,k?W[k-1]:c);
+  for(let it=0;it<10;it++)for(let k=0;k<P.length;k++)W[k]=nearest(P[k].R.G,k?W[k-1]:c,W[k+1]);
+  P.forEach((s,k)=>{let e=c;for(let i=0;i<=80;i++){const q=lerp(c,W[k],i/80);if(s.R.ok(q)){e=q;break}}
+   s.lift=e;s.m=margin(e,s.R.h);s.ph=[];
+   if(len(sub(e,c))>1e-4)s.ph.push({a:c,b:e,sw:0,dur:len(sub(e,c))/V,txt:'move the CoM, three feet down'});
+   s.ph.push({a:e,b:W[k],sw:1,dur:Math.max(len(sub(W[k],e))/V,SWING),txt:'foot '+LBL[s.f]+' steps while the CoM keeps moving'});c=W[k]})}
+ else P.forEach(s=>{const sh=nearest(s.R.G,c);s.lift=sh;s.m=margin(sh,s.R.h);
+  s.ph=[{a:c,b:sh,sw:0,dur:1,txt:'shift weight onto '+[0,1,2].filter(i=>i!==s.f).map(i=>LBL[i]).join(' + ')},{a:sh,b:sh,sw:1,dur:1.2,txt:'lift foot '+LBL[s.f]+' and step'}];
+  if(S.mode==='centre'){s.ph.push({a:sh,b:s.cen,sw:0,dur:0.6,txt:'back to the centre of the new triangle'});c=s.cen}else c=sh});
+ let t=0;P.forEach(s=>{s.t0=t;s.dur=s.ph.reduce((a,p)=>a+p.dur,0);t+=s.dur;s.stops=S.mode==='flow'?1:s.ph.length});S.T=t;return P}
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function state(t){const P=S.plan;if(!P.length)return null;t=Math.min(t,S.T);let k=P.findIndex(s=>t<s.t0+s.dur);if(k<0)k=P.length-1;
+ const s=P[k];let u=t-s.t0,feet=s.fb.slice(),com=s.ph[0].a,lift=0,txt='',trail=[];
+ for(const p of s.ph){if(u>=p.dur){trail.push(p.b);u-=p.dur;com=p.b;if(p.sw)feet=s.fa.slice();txt=p.txt;continue}
+  const e=S.mode==='flow'?u/p.dur:ease(u/p.dur);com=lerp(p.a,p.b,e);txt=p.txt;
+  if(p.sw){const g=ease(u/p.dur);feet[s.f]=lerp(s.fb[s.f],s.fa[s.f],g);lift=Math.sin(Math.PI*g)}break}
+ if(t>=S.T)feet=s.fa.slice();
+ const fr=Math.min(1,Math.max(0,(t-s.t0)/s.dur)),fy=s.fyb.slice(),done=feet[s.f]===s.fa[s.f];
+ if(done)fy[s.f]=s.fya[s.f];else{const g=len(sub(feet[s.f],s.fb[s.f]))/Math.max(1e-9,len(sub(s.fa[s.f],s.fb[s.f])));fy[s.f]=s.fyb[s.f]+g*(s.fya[s.f]-s.fyb[s.f])}
+ return {k,s,com,feet,lift,ph:txt,trail,fr,fy,yaw:s.yb+fr*(s.ya-s.yb)}}
+function draw(){const w=svg.clientWidth,h=svg.clientHeight;if(!w)return;const st=state(S.t);if(!st)return;
+ const yaw=st.yaw,sc=Math.min(w,h)/0.42,cx=st.com[0],cy=st.com[1];
+ const X=p=>(w/2+(p[0]-cx)*sc).toFixed(1),Y=p=>(h/2-(p[1]-cy)*sc).toFixed(1),pt=p=>X(p)+','+Y(p),poly=a=>a.map(pt).join(' ');
+ let g='';const d=[Math.cos(yaw),Math.sin(yaw)];
+ for(let i=-10;i<=40;i++){const x=Math.round(cx/0.05)*0.05+(i-10)*0.05;g+=`<line x1="${X([x,0])}" y1="0" x2="${X([x,0])}" y2="${h}" stroke="var(--grid)"/>`}
+ for(let i=-6;i<=6;i++){const y=Math.round(cy/0.05)*0.05+i*0.05;g+=`<line x1="0" y1="${Y([0,y])}" x2="${w}" y2="${Y([0,y])}" stroke="var(--grid)"/>`}
+ const P=S.plan;
+ g+=`<polyline points="${poly([[0,0],...P.map(s=>s.rn)])}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 6"/>`;
+ const P_=P,path=[P[0].ph[0].a];let pl=0;
+ for(let i=0;i<st.k;i++){g+=`<polygon points="${poly(P[i].fa)}" fill="none" stroke="var(--line)"/>`;for(const p of P[i].ph)path.push(p.b);
+  g+=`<circle cx="${X(P[i].lift)}" cy="${Y(P[i].lift)}" r="4" fill="none" stroke="var(--acc)" stroke-width="2"/>`}
+ path.push(...st.trail,st.com);for(let i=1;i<path.length;i++)pl+=len(sub(path[i],path[i-1]));
+ g+=`<polyline points="${poly(path)}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ const sw=st.s.f,stance=[0,1,2].filter(i=>i!==sw);g+=`<polygon points="${poly(hull(stance.flatMap(f=>outline(f,st.feet[f],st.fy[f]))))}" fill="#13a17a" fill-opacity=".18" stroke="#13a17a" stroke-width="1.5"/>`;
+ const body=[[-0.05,-0.037],[0.045,-0.037],[0.045,0.037],[-0.05,0.037]].map(p=>add(st.com,rot(yaw,p)));
+ for(let f=0;f<3;f++){const hp=add(st.com,rot(yaw,HIP[f]));g+=`<line x1="${X(hp)}" y1="${Y(hp)}" x2="${X(st.feet[f])}" y2="${Y(st.feet[f])}" stroke="${f===sw&&st.lift>0?COL[f]:'var(--ink)'}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`}
+ g+=`<polygon points="${poly(body)}" fill="var(--band)" stroke="#fff" stroke-width="1.5" opacity=".92"/>`;
+ g+=`<polygon points="${poly([add(st.com,rot(yaw,[0.045,0])),add(st.com,rot(yaw,[0.025,0.015])),add(st.com,rot(yaw,[0.025,-0.015]))])}" fill="#fff"/>`;
+ for(let f=0;f<3;f++){const up=f===sw?st.lift:0,o=outline(f,st.feet[f],st.fy[f]);
+  if(up>0)g+=`<polygon points="${poly(o)}" fill="#000" opacity=".15" transform="translate(${8*up},${8*up})"/>`;
+  g+=`<polygon points="${poly(o)}" fill="${COL[f]}" stroke="#fff" stroke-width="1.5" transform="${up>0?`translate(${-6*up},${-6*up})`:''}"/>`;
+  const c=st.feet[f];g+=`<circle cx="${+X(c)-6*up}" cy="${+Y(c)-6*up}" r="11" fill="gold" stroke="#000"/><text x="${+X(c)-6*up}" y="${+Y(c)-6*up+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#000">${LBL[f]}</text>`}
+ g+=`<circle cx="${X(st.com)}" cy="${Y(st.com)}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2"/>`;
+ svg.innerHTML=g;
+ $('phase').textContent=`Step ${st.k+1} of ${P.length}: ${st.ph}`;
+ $('steps').innerHTML=P.map((s,i)=>`<i class="${i===st.k?'on':''}">${LBL[s.f]}</i>`).join('');
+ const prog=(st.k+st.fr)*S.stride/3;$('dist').textContent=Math.round(prog*1000)+' mm';
+ const allL=P.reduce((a,s)=>a+s.ph.reduce((b,p)=>b+len(sub(p.b,p.a)),0),0),allP=P.length*S.stride/3;
+ const turned=Math.round((st.yaw-S.head*Math.PI/180)*180/Math.PI);
+ $('stat').innerHTML=[['moving foot',LBL[sw]],['margin at the lift',Math.round(st.s.m*1000)+' mm'],['step length',Math.round(st.s.step*1000)+' mm'],
+  ['CoM moves per step',st.s.stops>1?st.s.stops+', stopping between':'1, never stops'],['CoM path / progress',allP>1e-6?(allL/allP).toFixed(1)+'×':'–'],['turned so far',turned+'°'],['plan',S.fail===null?P.length+' steps':'stopped after '+S.fail+' steps: turn too sharp for the reach'],['time for '+P.length+' steps',S.T.toFixed(1)+' s'],
+  ['order',P.slice(0,st.k+1).map(s=>LBL[s.f]).join(' → ')]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}
+const stepAt=t=>{const P=S.plan;let k=P.findIndex(s=>t<s.t0+s.dur-1e-6);return k<0?P.length:k};
+function rebuild(){const k=stepAt(S.t);S.plan=plan(18);S.t=k<S.plan.length?S.plan[k].t0:S.T;
+ $('vStride').textContent=Math.round(S.stride*1000)+' mm';$('vMargin').textContent=Math.round(S.margin*1000)+' mm';$('vHead').textContent=S.head+'°';$('vTurn').textContent=S.turn+'° per cycle';$('vSpeed').textContent=S.speed+'×';draw()}
+let last=0;function tick(ts){if(S.play){const dt=Math.min(0.05,(ts-last)/1000);S.t+=dt*S.speed;if(S.t>=S.T){S.t=S.T;S.play=false;$('play').textContent='Play'}draw()}last=ts;requestAnimationFrame(tick)}
+const stop=()=>{S.play=false;$('play').textContent='Play'};
+$('play').onclick=()=>{if(S.t>=S.T)S.t=0;S.play=!S.play;$('play').textContent=S.play?'Pause':'Play'};
+$('next').onclick=()=>{stop();const k=stepAt(S.t)+1;S.t=k<S.plan.length?S.plan[k].t0:S.T;draw()};
+$('back').onclick=()=>{stop();const k=stepAt(S.t),s=S.plan[k];S.t=s&&S.t>s.t0+1e-6?s.t0:(k>0?S.plan[k-1].t0:0);draw()};
+$('reset').onclick=()=>{S.t=0;draw()};
+$('stride').oninput=e=>{S.stride=e.target.value/1000;rebuild()};$('margin').oninput=e=>{S.margin=e.target.value/1000;rebuild()};
+$('head').oninput=e=>{S.head=+e.target.value;rebuild()};
+$('turn').oninput=e=>{S.turn=+e.target.value;S.t=0;rebuild()};
+const preset=(st,tu)=>{S.stride=st;S.turn=tu;$('stride').value=st*1000;$('turn').value=tu;S.t=0;rebuild()};
+$('pStraight').onclick=()=>preset(0.06,0);$('pCurve').onclick=()=>preset(0.06,30);$('pSpin').onclick=()=>preset(0,60);$('speed').oninput=e=>{S.speed=+e.target.value;rebuild()};
+const MODES={mFlow:'flow',mDir:'direct',mCent:'centre'};
+const mode=m=>{S.mode=m;for(const id in MODES)$(id).setAttribute('aria-pressed',MODES[id]===m);S.t=0;rebuild()};
+for(const id in MODES)$(id).onclick=()=>mode(MODES[id]);
+const ro=new ResizeObserver(draw);ro.observe(svg);
+rebuild();S.play=!matchMedia('(prefers-reduced-motion:reduce)').matches;$('play').textContent=S.play?'Pause':'Play';requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
