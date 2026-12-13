@@ -1,5 +1,75 @@
 window.TIMELINE = [
 {
+"title": "RL omni r60: references x1.6",
+"when": "2026-12-13 11:48",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r60",
+"what": "r58 fine-tuned 600 it on the direction references time-scaled x1.6.",
+"res": "Random directions: 0/16, mean 51.5 cm in 40 s (~13 mm/s), trunk +1 deg, lifts 90/98/100 %. Last checkpoint: falls 0/16, -9.5 cm forward of -7.7, drift 30.6 cm, joint error 0.153 rad, lifts left 90 / right 98 / tail 100 %.",
+"clips": [
+{
+"f": "r60_model_1200_walk.mp4",
+"cap": "iteration 1200: falls 0/16, -14.9 cm forward of -7.7, drift 29.3 cm, joint error 0.202 rad, lifts left 91 / right 88 / tail 99 %"
+},
+{
+"f": "r60_model_1300_walk.mp4",
+"cap": "iteration 1300: falls 0/16, 9.2 cm forward of 50.7, drift 28.5 cm, joint error 0.261 rad, lifts left 87 / right 84 / tail 100 %"
+},
+{
+"f": "r60_model_1400_walk.mp4",
+"cap": "iteration 1400: falls 0/16, -13.7 cm forward of -27.6, drift 29.5 cm, joint error 0.225 rad, lifts left 86 / right 89 / tail 100 %"
+},
+{
+"f": "r60_model_1500_walk.mp4",
+"cap": "iteration 1500: falls 0/16, 7.5 cm forward of 52.9, drift 29.0 cm, joint error 0.368 rad, lifts left 79 / right 79 / tail 99 %"
+},
+{
+"f": "r60_model_1599_walk.mp4",
+"cap": "iteration 1599: falls 0/16, -9.5 cm forward of -7.7, drift 30.6 cm, joint error 0.153 rad, lifts left 90 / right 98 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL omni r61: references x2.4",
+"when": "2026-12-13 11:48",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r61",
+"what": "r60 fine-tuned 600 it on the direction references time-scaled x2.4 (tri_walk x1.5 falls in 5 of 8 directions).",
+"res": "Best at 1900: 0/16 in every direction, ~20 mm/s on average; sideways/backward 25-29 mm/s, forward 16 mm/s (6 deg right); forward diagonals 45/315 only 5-9 mm/s, one front foot lifts 16 %. Last checkpoint: falls 0/16, -19.1 cm forward of -82.5, drift 34.9 cm, joint error 0.313 rad, lifts left 89 / right 83 / tail 99 %.",
+"clips": [
+{
+"f": "r61_model_1800_walk.mp4",
+"cap": "iteration 1800: falls 0/16, -29.0 cm forward of -5.0, drift 45.5 cm, joint error 0.184 rad, lifts left 94 / right 94 / tail 99 %"
+},
+{
+"f": "r61_model_1900_walk.mp4",
+"cap": "iteration 1900"
+},
+{
+"f": "r61_model_2000_walk.mp4",
+"cap": "iteration 2000: falls 0/16, -17.1 cm forward of -42.6, drift 39.3 cm, joint error 0.357 rad, lifts left 72 / right 92 / tail 99 %"
+},
+{
+"f": "r61_model_2100_walk.mp4",
+"cap": "iteration 2100: falls 0/16, -23.5 cm forward of -42.6, drift 34.5 cm, joint error 0.225 rad, lifts left 93 / right 88 / tail 99 %"
+},
+{
+"f": "r61_model_2198_walk.mp4",
+"cap": "iteration 2198: falls 0/16, -19.1 cm forward of -82.5, drift 34.9 cm, joint error 0.313 rad, lifts left 89 / right 83 / tail 99 %"
+}
+]
+}
+]
+},
+{
 "title": "RL omni r58: eight directions, body heading held",
 "when": "2026-12-13 10:38",
 "kind": "RL",

@@ -297,6 +297,10 @@ RL_RUNS = [
    rl_eval_dir("r59"), "Best at 1500: 0/16, 66.6 cm (~17 mm/s), drift 4.5 cm, trunk +1 deg, lifts 95/93/93 %. Other checkpoints 0-3 falls."),
   ("RL omni r58: eight directions, body heading held", "V", "r58", "New MultiWalkCommand: one tri_walk --dir reference per 45 deg (135/270/315 mirrored), one per episode, travel direction observed. 1000 it from scratch.",
    rl_eval_dir("r58"), "Random directions: 0/16 falls, 22-40 cm in 40 s (6-10 mm/s), trunk +2 deg. Direction 0: 23.6 of 26.1 cm, drift 2.8 cm. Slow because the direction references are x1."),
+  ("RL omni r60: references x1.6", "V", "r60", "r58 fine-tuned 600 it on the direction references time-scaled x1.6.",
+   rl_eval_dir("r60"), "Random directions: 0/16, mean 51.5 cm in 40 s (~13 mm/s), trunk +1 deg, lifts 90/98/100 %."),
+  ("RL omni r61: references x2.4", "V", "r61", "r60 fine-tuned 600 it on the direction references time-scaled x2.4 (tri_walk x1.5 falls in 5 of 8 directions).",
+   rl_eval_dir("r61"), "Best at 1900: 0/16 in every direction, ~20 mm/s on average; sideways/backward 25-29 mm/s, forward 16 mm/s (6 deg right); forward diagonals 45/315 only 5-9 mm/s, one front foot lifts 16 %."),
 ]
 
 
