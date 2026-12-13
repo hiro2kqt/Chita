@@ -14,7 +14,9 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "v"
 VID = Path("/mnt/ssd1/octo/videos")
 BAK = Path("/mnt/ssd1/octo/vast_3060_backup")
-TW = BAK / "tri_walk"           # every tri_walk clip and log (superset of videos/tri_walk/all)
+BAK5 = Path("/mnt/ssd1/octo/vast_5090_backup")
+TW = BAK / "tri_walk"           # tri_walk clips and logs from the 3060 machine
+TW5 = BAK5 / "tri_walk"         # and from the 5090 machine (turning, directions, paths)
 TW_TITLED = VID / "tri_walk/all/titled"
 RL = BAK / "rsl_rl/tripod_crawl"
 
@@ -42,6 +44,13 @@ def tw_params(tag: str) -> str:
   m = re.match(r"pre(\d+)_s90", tag)
   if m:
     return f"Stride 90 mm, shift the body {m[1]} % of the way with three feet down, the rest during the swing, 60 s."
+  m = re.match(r"dir(\d+)", tag)
+  if m:
+    return f"Stride 60 mm, travel direction {m[1]} deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s."
+  m = re.match(r"spin(_cw)?(\d+)(_x15)?", tag)
+  if m:
+    return (f"Spin in place {'clockwise' if m[1] else 'counter-clockwise'}, {m[2]} deg per three-step cycle"
+            f"{', every motion 1.5x faster' if m[3] else ''}, lift margin 12 mm, knee pull 0.3, 60 s.")
   fixed = {
     "m8": "Stride 60 mm, margin 8 mm, 9 steps, no rubber: the frozen checkpoint script.",
     "m8_repro": "The m8 checkpoint rerun on Vast to check it reproduces bit for bit.",
@@ -76,12 +85,28 @@ def tw_params(tag: str) -> str:
     "sw300k_60": "IK weight on planted feet x100, 60 s.",
     "sw300k_g_60": "IK weight x100, friction 2.0, elliptic cone, 60 s.",
     "ref_s80_x1": "Export of the stride 80 mm, knee 0.3, x1 walk: the reference for RL r38.",
+    "ref_spin_ccw": "Export of the 30 deg/cycle counter-clockwise spin: the reference for RL r44.",
+    "ref_spin_cw": "Export of the 30 deg/cycle clockwise spin: the reference for RL r45.",
+    "curve30_s80": "Stride 80 mm while turning 30 deg per cycle (curved walk), 60 s.",
+    "tri_left": "Triangle 0 -> 120 -> 240 deg, 9 steps per side (about 180 mm), body heading fixed.",
+    "tri_left_top": "Same triangle, top view.",
+    "tri_right_top": "Triangle 0 -> 240 -> 120 deg, top view.",
+    "tri_still": "Triangle 0 -> 120 -> 240 deg, still high camera with the path drawn.",
+    "tri3_still": "Triangle with 540 mm sides (27 steps each), still camera, open-loop heading.",
+    "tri3fb_still": "Triangle with 540 mm sides, each step planned from the measured trunk heading (--heading-fb 5), ILC 1 try.",
+    "circle": "Full circle: travel direction 0 -> 330 deg in 30 deg steps, 3 steps each, body heading fixed.",
+    "circle_top": "Same circle, top view.",
+    "circle_still": "Same circle, still high camera.",
   }
   return fixed.get(tag, "")
 
 
+def tw_file(name: str) -> Path:
+  return TW5 / name if (TW5 / name).exists() else TW / name
+
+
 def tw_result(tag: str):
-  log = TW / f"{tag}.log"
+  log = tw_file(f"{tag}.log")
   if not log.exists():
     return "", False
   txt = log.read_text(errors="replace")
@@ -108,6 +133,10 @@ def tw_result(tag: str):
 
 
 TW_EXPS = [  # (prefix regex, title, verdict rule or fixed)
+  (r"tri3fb_", "Large triangle, planned from the measured heading"),
+  (r"(tri3_still|tri_still|tri_left|tri_right|circle)", "Paths with the body heading fixed (triangle, circle)"),
+  (r"dir\d", "Eight travel directions, body heading fixed"),
+  (r"(spin|curve|ref_spin)", "Turning: spin in place and curved walks"),
   (r"ref_s80_x1$", "Reference export for RL V4"),
   (r"k03s80_", "Speed sweep, stride 80, knee pull 0.3"),
   (r"kn80_", "Knee direction, stride 80"),
@@ -134,6 +163,14 @@ TW_VERDICT_X = {"dbg", "exptest", "smoke", "lm-5_s90",  # lm-5: no fall but drag
                 "o1_s05", "o2_s03", "o3_s05_tilt15"}  # margin was not the cause
 
 # ---- RL eval tables ------------------------------------------------------------------
+def rl_eval_dir(name: str) -> Path:
+  for base in (BAK5 / "rsl_rl/tripod_crawl", BAK / "rsl_rl/tripod_crawl"):
+    hits = sorted(base.glob(f"*_{name}/eval"))
+    if hits:
+      return hits[-1]
+  return VID / f"walk_imitate/{name}"
+
+
 def rl_md(md: Path) -> str:
   if not md.exists():
     return ""
@@ -227,6 +264,26 @@ RL_RUNS = [
    VID / "walk_imitate/r40", "Drift halved (6.5 cm against r39's 11.5), still to the right; every foot lifts, 0 falls."),
   ("RL V5 r41: uneven ground", "V", "r41", "Fine-tuned from r39 for 500 it on uneven ground: a third flat, bumps up to 8 mm on a 2.5 cm grid, waves up to 1 cm; straightened loop.",
    VID / "walk_imitate/r41", "On the same ground r39 lifts its feet 62-77 % and makes 32.9 cm with 3/16 falls; r41 lifts 92-98 % and makes 45-47 cm with 2/16 falls. Drift grows to 19.6 cm at 1499."),
+  ("RL V6/V7 r42, r43: heading terms", "X", "r43", "r42: loop heading change removed, sideways width 3 cm; r43: heading weight 3, std 0.05 rad.",
+   rl_eval_dir("r43"), "Still turns -30 deg over 38 s: a narrow exp() heading term goes flat once the error is large."),
+  ("RL spin r44: counter-clockwise", "V", "r44", "Spin-in-place imitation of tri_walk's 30 deg/cycle spin, rotating loop, 8192 envs, 1000 it.",
+   rl_eval_dir("r44"), "Turns +134 deg in 40 s (reference +129), 0 falls, every foot lifts."),
+  ("RL spin r45/r45b: clockwise", "X", "r45b", "Same for the clockwise reference (r45b: +500 it).",
+   rl_eval_dir("r45b"), "Only -61 deg of -129: the clockwise reference drifted 50 mm per cycle and the narrow heading term went flat."),
+  ("RL V8 r46: squared heading cost", "X", "r46", "V6 + heading_sq -2.0.",
+   rl_eval_dir("r46"), "Still turns -37 deg."),
+  ("RL V9 r47: loose joint tracking", "V", "r47", "V8 + joint tracking loosened (weight 1, std 0.3).",
+   rl_eval_dir("r47"), "Drift 2.9 cm, trunk -5 deg on average (-31..+13)."),
+  ("RL spin r48: clockwise on the mirrored reference", "V", "r48", "Spin-V2 (squared heading cost) on the counter-clockwise reference mirrored left/right.",
+   rl_eval_dir("r48"), "Turns -134 deg (reference -129), 0 falls: both directions now match."),
+  ("RL r49: symmetrised reference from scratch", "X", "r49", "V8 on the symmetrised x1.5 reference (a cycle followed by its mirror), from scratch.",
+   rl_eval_dir("r49"), "Over 40 s: trunk -47 deg, drift 9.9 cm."),
+  ("RL r50: r39 on the symmetrised reference", "V", "r50", "r39 fine-tuned 500 it on the symmetrised reference.",
+   rl_eval_dir("r50"), "Drift 3.5 cm, trunk -12 deg (r39 -21) at the same speed as r39 (about 11 mm/s)."),
+  ("RL r51/r52: faster references", "V", "r52", "r51: reference x1.3 from r39; r52: reference x1.6 from r50.",
+   rl_eval_dir("r52"), "r52 at 1900: about 17 mm/s, drift 5 cm, trunk -9 deg; later checkpoints turn more."),
+  ("RL V10 r54/r55: heading error observed", "V", "r55", "The policy sees its heading error (IMU yaw since the start minus the plan) as (sin, cos). r55: reference x1.6.",
+   rl_eval_dir("r55"), "Heading held: every robot within 1-2 deg of the reference. About 20 mm/s, but it crabs 11 cm to the left."),
 ]
 
 
@@ -248,7 +305,7 @@ def main():
   OUT.mkdir(exist_ok=True)
   exps = []
   # tri_walk
-  tags = sorted(p.stem.removeprefix("tri_walk_") for p in TW.glob("tri_walk_*.mp4"))
+  tags = sorted({p.stem.removeprefix("tri_walk_") for d in (TW, TW5) for p in d.glob("tri_walk_*.mp4")} - {"camtest"})
   for rx, title in TW_EXPS:
     mine = [t for t in tags if re.match(rx, t)]
     tags = [t for t in tags if t not in mine]
@@ -258,10 +315,10 @@ def main():
     for t in mine:
       src = TW_TITLED / f"tri_walk_{t}.mp4"
       if not src.exists():
-        src = TW / f"tri_walk_{t}.mp4"
+        src = tw_file(f"tri_walk_{t}.mp4")
       res, ok = tw_result(t)
       v = "V" if (t in TW_VERDICT_V or (ok and t not in TW_VERDICT_X)) else "X"
-      when = max(when, stamp(TW / f"tri_walk_{t}.mp4"))
+      when = max(when, stamp(tw_file(f"tri_walk_{t}.mp4")))
       vers.append({"v": v, "name": t, "what": tw_params(t), "res": res,
                    "clips": [{"f": encode(src, f"tw_{t}"), "cap": ""}]})
     exps.append({"title": title, "when": when, "kind": "Scripted gait (tri_walk.py)", "versions": vers})

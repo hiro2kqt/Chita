@@ -1,5 +1,687 @@
 window.TIMELINE = [
 {
+"title": "RL V10 r54/r55: heading error observed",
+"when": "2026-12-13 02:34",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r55",
+"what": "The policy sees its heading error (IMU yaw since the start minus the plan) as (sin, cos). r55: reference x1.6.",
+"res": "Heading held: every robot within 1-2 deg of the reference. About 20 mm/s, but it crabs 11 cm to the left. Last checkpoint: falls 0/16, 78.7 cm forward of 70.8, drift 11.0 cm, joint error 0.114 rad, lifts left 98 / right 58 / tail 100 %.",
+"clips": [
+{
+"f": "r55_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 67.4 cm forward of 70.8, drift 13.0 cm, joint error 0.203 rad, lifts left 99 / right 58 / tail 100 %"
+},
+{
+"f": "r55_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 72.6 cm forward of 70.8, drift 6.0 cm, joint error 0.128 rad, lifts left 100 / right 58 / tail 99 %"
+},
+{
+"f": "r55_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 78.7 cm forward of 70.8, drift 11.0 cm, joint error 0.114 rad, lifts left 98 / right 58 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "Large triangle, planned from the measured heading",
+"when": "2026-12-13 02:20",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "tri3fb_still",
+"what": "Triangle with 540 mm sides, each step planned from the measured trunk heading (--heading-fb 5), ILC 1 try.",
+"res": "no fall, 252 s; 81 steps; -17 mm forward (-0.1 mm/s); 49/81 lifts >= 8 mm; drift +2 mm; yaw +3.0 deg; stance slip 18.7 mm/step; tail lifts 16, 0, 0, 0, 0, 1, 0, 0 ... mm.",
+"clips": [
+{
+"f": "tw_tri3fb_still.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Paths with the body heading fixed (triangle, circle)",
+"when": "2026-12-13 01:35",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "circle",
+"what": "Full circle: travel direction 0 -> 330 deg in 30 deg steps, 3 steps each, body heading fixed.",
+"res": "no fall, 119 s; 36 steps; -41 mm forward (-0.3 mm/s); 26/36 lifts >= 8 mm; drift -3 mm; yaw -1.3 deg; stance slip 16.6 mm/step; tail lifts 16, 1, 3, 16, 8, 1, 1, 1 ... mm.",
+"clips": [
+{
+"f": "tw_circle.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "circle_still",
+"what": "Same circle, still high camera.",
+"res": "no fall, 119 s; 36 steps; -41 mm forward (-0.3 mm/s); 26/36 lifts >= 8 mm; drift -3 mm; yaw -1.3 deg; stance slip 16.6 mm/step; tail lifts 16, 1, 3, 16, 8, 1, 1, 1 ... mm.",
+"clips": [
+{
+"f": "tw_circle_still.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "circle_top",
+"what": "Same circle, top view.",
+"res": "no fall, 119 s; 36 steps; -41 mm forward (-0.3 mm/s); 26/36 lifts >= 8 mm; drift -3 mm; yaw -1.3 deg; stance slip 16.6 mm/step; tail lifts 16, 1, 3, 16, 8, 1, 1, 1 ... mm.",
+"clips": [
+{
+"f": "tw_circle_top.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "tri3_still",
+"what": "Triangle with 540 mm sides (27 steps each), still camera, open-loop heading.",
+"res": "fell after 190 s; 60 steps; 156 mm forward (0.8 mm/s); 44/60 lifts >= 8 mm; drift +300 mm; yaw +13.9 deg; stance slip 16.6 mm/step; tail lifts 16, 1, 0, 0, 0, 1, 0, 0 ... mm.",
+"clips": [
+{
+"f": "tw_tri3_still.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "tri_left",
+"what": "Triangle 0 -> 120 -> 240 deg, 9 steps per side (about 180 mm), body heading fixed.",
+"res": "no fall, 83 s; 27 steps; -18 mm forward (-0.2 mm/s); 18/27 lifts >= 8 mm; drift -7 mm; yaw +2.9 deg; stance slip 16.1 mm/step; tail lifts 16, 1, 0, 16, 3, 4, 1, 2 ... mm.",
+"clips": [
+{
+"f": "tw_tri_left.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "tri_left_top",
+"what": "Same triangle, top view.",
+"res": "no fall, 83 s; 27 steps; -18 mm forward (-0.2 mm/s); 18/27 lifts >= 8 mm; drift -7 mm; yaw +2.9 deg; stance slip 16.1 mm/step; tail lifts 16, 1, 0, 16, 3, 4, 1, 2 ... mm.",
+"clips": [
+{
+"f": "tw_tri_left_top.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "tri_right_top",
+"what": "Triangle 0 -> 240 -> 120 deg, top view.",
+"res": "no fall, 82 s; 27 steps; -33 mm forward (-0.4 mm/s); 21/27 lifts >= 8 mm; drift -29 mm; yaw -2.9 deg; stance slip 14.1 mm/step; tail lifts 16, 1, 0, 1, 2, 16, 10, 17 mm.",
+"clips": [
+{
+"f": "tw_tri_right_top.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "tri_still",
+"what": "Triangle 0 -> 120 -> 240 deg, still high camera with the path drawn.",
+"res": "no fall, 83 s; 27 steps; -18 mm forward (-0.2 mm/s); 18/27 lifts >= 8 mm; drift -7 mm; yaw +2.9 deg; stance slip 16.1 mm/step; tail lifts 16, 1, 0, 16, 3, 4, 1, 2 ... mm.",
+"clips": [
+{
+"f": "tw_tri_still.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "Eight travel directions, body heading fixed",
+"when": "2026-12-13 00:38",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "V",
+"name": "dir0",
+"what": "Stride 60 mm, travel direction 0 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 13 steps; 256 mm forward (6.1 mm/s); 9/13 lifts >= 8 mm; drift -19 mm; yaw -0.0 deg; stance slip 12.0 mm/step; tail lifts 16, 1, 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_dir0.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir120",
+"what": "Stride 60 mm, travel direction 120 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 13 steps; -154 mm forward (-3.7 mm/s); 9/13 lifts >= 8 mm; drift +201 mm; yaw -2.2 deg; stance slip 18.3 mm/step; tail lifts 2, 3, 8, 1 mm.",
+"clips": [
+{
+"f": "tw_dir120.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir180",
+"what": "Stride 60 mm, travel direction 180 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 12 steps; -177 mm forward (-4.3 mm/s); 6/12 lifts >= 8 mm; drift -9 mm; yaw +1.3 deg; stance slip 16.6 mm/step; tail lifts 1, 5, 2, 4, 5 mm.",
+"clips": [
+{
+"f": "tw_dir180.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir240",
+"what": "Stride 60 mm, travel direction 240 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 13 steps; -144 mm forward (-3.5 mm/s); 9/13 lifts >= 8 mm; drift -213 mm; yaw +1.7 deg; stance slip 18.4 mm/step; tail lifts 1, 1, 16, 2 mm.",
+"clips": [
+{
+"f": "tw_dir240.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir270",
+"what": "Stride 60 mm, travel direction 270 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 12 steps; -27 mm forward (-0.7 mm/s); 8/12 lifts >= 8 mm; drift -176 mm; yaw +2.1 deg; stance slip 17.5 mm/step; tail lifts 0, 1, 1, 0 mm.",
+"clips": [
+{
+"f": "tw_dir270.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir300",
+"what": "Stride 60 mm, travel direction 300 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 41 s; 13 steps; 115 mm forward (2.8 mm/s); 9/13 lifts >= 8 mm; drift -158 mm; yaw -0.5 deg; stance slip 13.5 mm/step; tail lifts 14, 2, 5, 3 mm.",
+"clips": [
+{
+"f": "tw_dir300.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir60",
+"what": "Stride 60 mm, travel direction 60 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 14 steps; 139 mm forward (3.3 mm/s); 11/14 lifts >= 8 mm; drift +200 mm; yaw -1.0 deg; stance slip 18.5 mm/step; tail lifts 14, 2, 16, 1, 9 mm.",
+"clips": [
+{
+"f": "tw_dir60.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "dir90",
+"what": "Stride 60 mm, travel direction 90 deg from the body heading (body does not turn), lift margin 12 mm, knee pull 0.3, 40 s.",
+"res": "no fall, 42 s; 13 steps; 33 mm forward (0.8 mm/s); 9/13 lifts >= 8 mm; drift +213 mm; yaw -0.5 deg; stance slip 21.3 mm/step; tail lifts 2, 1, 12, 7 mm.",
+"clips": [
+{
+"f": "tw_dir90.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
+"title": "RL r51/r52: faster references",
+"when": "2026-12-13 00:37",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r52",
+"what": "r51: reference x1.3 from r39; r52: reference x1.6 from r50.",
+"res": "r52 at 1900: about 17 mm/s, drift 5 cm, trunk -9 deg; later checkpoints turn more. Last checkpoint: falls 0/16, 67.6 cm forward of 70.8, drift 14.2 cm, joint error 0.068 rad, lifts left 99 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r52_model_1800_walk.mp4",
+"cap": "iteration 1800: falls 0/16, 64.0 cm forward of 70.8, drift 9.1 cm, joint error 0.075 rad, lifts left 95 / right 100 / tail 100 %"
+},
+{
+"f": "r52_model_1900_walk.mp4",
+"cap": "iteration 1900: falls 0/16, 68.0 cm forward of 70.8, drift 5.0 cm, joint error 0.071 rad, lifts left 99 / right 100 / tail 100 %"
+},
+{
+"f": "r52_model_1998_walk.mp4",
+"cap": "iteration 1998: falls 0/16, 67.6 cm forward of 70.8, drift 14.2 cm, joint error 0.068 rad, lifts left 99 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL spin r48: clockwise on the mirrored reference",
+"when": "2026-12-13 00:02",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r48",
+"what": "Spin-V2 (squared heading cost) on the counter-clockwise reference mirrored left/right.",
+"res": "Turns -134 deg (reference -129), 0 falls: both directions now match. Last checkpoint: falls 0/16, -3.0 cm forward of -0.5, drift 9.3 cm, joint error 0.051 rad, lifts left 97 / right 98 / tail 100 %.",
+"clips": [
+{
+"f": "r48_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 0.9 cm forward of -0.5, drift 7.1 cm, joint error 0.292 rad, lifts left 0 / right 5 / tail 49 %"
+},
+{
+"f": "r48_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, -0.7 cm forward of -0.5, drift 9.2 cm, joint error 0.082 rad, lifts left 96 / right 25 / tail 97 %"
+},
+{
+"f": "r48_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, -2.9 cm forward of -0.5, drift 6.8 cm, joint error 0.055 rad, lifts left 97 / right 95 / tail 100 %"
+},
+{
+"f": "r48_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, -3.0 cm forward of -0.5, drift 9.3 cm, joint error 0.051 rad, lifts left 97 / right 98 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL r49: symmetrised reference from scratch",
+"when": "2026-12-13 00:01",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r49",
+"what": "V8 on the symmetrised x1.5 reference (a cycle followed by its mirror), from scratch.",
+"res": "Over 40 s: trunk -47 deg, drift 9.9 cm. Last checkpoint: falls 0/16, 35.8 cm forward of 37.6, drift 9.9 cm, joint error 0.093 rad, lifts left 100 / right 95 / tail 100 %.",
+"clips": [
+{
+"f": "r49_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 9.8 cm forward of 26.5, drift 3.3 cm, joint error 0.295 rad, lifts left 0 / right 0 / tail 95 %"
+},
+{
+"f": "r49_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 21.7 cm forward of 26.5, drift 2.6 cm, joint error 0.207 rad, lifts left 23 / right 79 / tail 98 %"
+},
+{
+"f": "r49_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 32.0 cm forward of 26.5, drift 7.7 cm, joint error 0.129 rad, lifts left 99 / right 80 / tail 100 %"
+},
+{
+"f": "r49_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 35.8 cm forward of 37.6, drift 9.9 cm, joint error 0.093 rad, lifts left 100 / right 95 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL r50: r39 on the symmetrised reference",
+"when": "2026-12-12 23:46",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r50",
+"what": "r39 fine-tuned 500 it on the symmetrised reference.",
+"res": "Drift 3.5 cm, trunk -12 deg (r39 -21) at the same speed as r39 (about 11 mm/s). Last checkpoint: falls 0/16, 44.7 cm forward of 37.6, drift 3.5 cm, joint error 0.062 rad, lifts left 98 / right 100 / tail 99 %.",
+"clips": [
+{
+"f": "r50_model_1300_walk.mp4",
+"cap": "iteration 1300: falls 0/16, 25.7 cm forward of 26.5, drift 5.5 cm, joint error 0.086 rad, lifts left 96 / right 100 / tail 100 %"
+},
+{
+"f": "r50_model_1400_walk.mp4",
+"cap": "iteration 1400: falls 0/16, 24.0 cm forward of 26.5, drift 5.1 cm, joint error 0.070 rad, lifts left 96 / right 100 / tail 98 %"
+},
+{
+"f": "r50_model_1499_walk.mp4",
+"cap": "iteration 1499: falls 0/16, 44.7 cm forward of 37.6, drift 3.5 cm, joint error 0.062 rad, lifts left 98 / right 100 / tail 99 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V9 r47: loose joint tracking",
+"when": "2026-12-12 23:15",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r47",
+"what": "V8 + joint tracking loosened (weight 1, std 0.3).",
+"res": "Drift 2.9 cm, trunk -5 deg on average (-31..+13). Last checkpoint: falls 0/16, 41.6 cm forward of 37.3, drift 2.9 cm, joint error 0.105 rad, lifts left 93 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r47_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 6.2 cm forward of 37.3, drift 7.5 cm, joint error 0.291 rad, lifts left 0 / right 98 / tail 86 %"
+},
+{
+"f": "r47_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 49.8 cm forward of 37.3, drift 19.4 cm, joint error 0.253 rad, lifts left 91 / right 99 / tail 100 %"
+},
+{
+"f": "r47_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 36.4 cm forward of 37.3, drift 4.2 cm, joint error 0.139 rad, lifts left 100 / right 100 / tail 100 %"
+},
+{
+"f": "r47_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 41.6 cm forward of 37.3, drift 2.9 cm, joint error 0.105 rad, lifts left 93 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL spin r45/r45b: clockwise",
+"when": "2026-12-12 22:52",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r45b",
+"what": "Same for the clockwise reference (r45b: +500 it).",
+"res": "Only -61 deg of -129: the clockwise reference drifted 50 mm per cycle and the narrow heading term went flat. Last checkpoint: falls 0/16, 1.7 cm forward of 10.2, drift 7.3 cm, joint error 0.058 rad, lifts left 98 / right 99 / tail 99 %.",
+"clips": [
+{
+"f": "r45b_model_1300_walk.mp4",
+"cap": "iteration 1300: falls 0/16, 3.7 cm forward of 10.2, drift 6.8 cm, joint error 0.067 rad, lifts left 98 / right 98 / tail 100 %"
+},
+{
+"f": "r45b_model_1400_walk.mp4",
+"cap": "iteration 1400: falls 0/16, 4.1 cm forward of 10.2, drift 7.1 cm, joint error 0.061 rad, lifts left 99 / right 99 / tail 99 %"
+},
+{
+"f": "r45b_model_1499_walk.mp4",
+"cap": "iteration 1499: falls 0/16, 1.7 cm forward of 10.2, drift 7.3 cm, joint error 0.058 rad, lifts left 98 / right 99 / tail 99 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V8 r46: squared heading cost",
+"when": "2026-12-12 22:16",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r46",
+"what": "V6 + heading_sq -2.0.",
+"res": "Still turns -37 deg. Last checkpoint: falls 0/16, 36.3 cm forward of 37.3, drift 6.8 cm, joint error 0.050 rad, lifts left 100 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r46_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 13.5 cm forward of 37.3, drift 2.3 cm, joint error 0.277 rad, lifts left 0 / right 93 / tail 99 %"
+},
+{
+"f": "r46_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 31.4 cm forward of 37.3, drift 5.3 cm, joint error 0.152 rad, lifts left 82 / right 100 / tail 100 %"
+},
+{
+"f": "r46_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 39.4 cm forward of 37.3, drift 19.1 cm, joint error 0.060 rad, lifts left 94 / right 100 / tail 100 %"
+},
+{
+"f": "r46_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 36.3 cm forward of 37.3, drift 6.8 cm, joint error 0.050 rad, lifts left 100 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL spin r44: counter-clockwise",
+"when": "2026-12-12 22:03",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r44",
+"what": "Spin-in-place imitation of tri_walk's 30 deg/cycle spin, rotating loop, 8192 envs, 1000 it.",
+"res": "Turns +134 deg in 40 s (reference +129), 0 falls, every foot lifts. Last checkpoint: falls 0/16, -4.1 cm forward of -0.5, drift 8.7 cm, joint error 0.060 rad, lifts left 98 / right 96 / tail 100 %.",
+"clips": [
+{
+"f": "r44_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, -7.6 cm forward of -0.5, drift 0.9 cm, joint error 0.387 rad, lifts left 0 / right 0 / tail 89 %"
+},
+{
+"f": "r44_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, -5.3 cm forward of -0.5, drift 11.3 cm, joint error 0.196 rad, lifts left 98 / right 97 / tail 97 %"
+},
+{
+"f": "r44_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, -2.4 cm forward of -0.5, drift 9.2 cm, joint error 0.069 rad, lifts left 100 / right 96 / tail 100 %"
+},
+{
+"f": "r44_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, -4.1 cm forward of -0.5, drift 8.7 cm, joint error 0.060 rad, lifts left 98 / right 96 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "RL V6/V7 r42, r43: heading terms",
+"when": "2026-12-12 21:18",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r43",
+"what": "r42: loop heading change removed, sideways width 3 cm; r43: heading weight 3, std 0.05 rad.",
+"res": "Still turns -30 deg over 38 s: a narrow exp() heading term goes flat once the error is large. Last checkpoint: falls 0/16, 47.2 cm forward of 37.3, drift 10.0 cm, joint error 0.062 rad, lifts left 92 / right 100 / tail 100 %.",
+"clips": [
+{
+"f": "r43_model_200_walk.mp4",
+"cap": "iteration 200: falls 0/16, 15.5 cm forward of 37.3, drift 2.4 cm, joint error 0.315 rad, lifts left 0 / right 0 / tail 95 %"
+},
+{
+"f": "r43_model_500_walk.mp4",
+"cap": "iteration 500: falls 0/16, 28.3 cm forward of 37.3, drift 2.7 cm, joint error 0.236 rad, lifts left 0 / right 98 / tail 100 %"
+},
+{
+"f": "r43_model_800_walk.mp4",
+"cap": "iteration 800: falls 0/16, 36.5 cm forward of 37.3, drift 1.7 cm, joint error 0.110 rad, lifts left 17 / right 100 / tail 100 %"
+},
+{
+"f": "r43_model_1000_walk.mp4",
+"cap": "iteration 1000: falls 0/16, 47.2 cm forward of 37.3, drift 10.0 cm, joint error 0.062 rad, lifts left 92 / right 100 / tail 100 %"
+}
+]
+}
+]
+},
+{
+"title": "Turning: spin in place and curved walks",
+"when": "2026-12-12 20:52",
+"kind": "Scripted gait (tri_walk.py)",
+"versions": [
+{
+"v": "X",
+"name": "curve30_s80",
+"what": "Stride 80 mm while turning 30 deg per cycle (curved walk), 60 s.",
+"res": "fell after 54 s; 18 steps; -25 mm forward (-0.5 mm/s); 14/18 lifts >= 8 mm; drift +225 mm; yaw +89.1 deg; stance slip 27.2 mm/step; tail lifts 4, 1, 1, 9 mm.",
+"clips": [
+{
+"f": "tw_curve30_s80.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "ref_spin_ccw",
+"what": "Export of the 30 deg/cycle counter-clockwise spin: the reference for RL r44.",
+"res": "no fall, 62 s; 19 steps; 52 mm forward (0.8 mm/s); 10/19 lifts >= 8 mm; drift -23 mm; yaw -179.9 deg; stance slip 16.5 mm/step; tail lifts 0, 0, 1, 0, 0, 3 mm.",
+"clips": [
+{
+"f": "tw_ref_spin_ccw.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "ref_spin_cw",
+"what": "Export of the 30 deg/cycle clockwise spin: the reference for RL r45.",
+"res": "no fall, 62 s; 19 steps; 39 mm forward (0.6 mm/s); 11/19 lifts >= 8 mm; drift +11 mm; yaw +168.0 deg; stance slip 21.7 mm/step; tail lifts 0, 0, 1, 3, 0, 10, 0 mm.",
+"clips": [
+{
+"f": "tw_ref_spin_cw.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "spin30",
+"what": "Spin in place counter-clockwise, 30 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "no fall, 62 s; 19 steps; 52 mm forward (0.8 mm/s); 10/19 lifts >= 8 mm; drift -23 mm; yaw -179.9 deg; stance slip 16.5 mm/step; tail lifts 0, 0, 1, 0, 0, 3 mm.",
+"clips": [
+{
+"f": "tw_spin30.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin30_x15",
+"what": "Spin in place counter-clockwise, 30 deg per three-step cycle, every motion 1.5x faster, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 55 s; 26 steps; 96 mm forward (1.7 mm/s); 16/26 lifts >= 8 mm; drift +36 mm; yaw -33.3 deg; stance slip 30.2 mm/step; tail lifts 0, 0, 0, 0, 0, 8, 2, 1 ... mm.",
+"clips": [
+{
+"f": "tw_spin30_x15.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin45",
+"what": "Spin in place counter-clockwise, 45 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 35 s; 10 steps; -14 mm forward (-0.4 mm/s); 5/10 lifts >= 8 mm; drift -143 mm; yaw +90.4 deg; stance slip 60.1 mm/step; tail lifts 0, 0, 1, 1 mm.",
+"clips": [
+{
+"f": "tw_spin45.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin60",
+"what": "Spin in place counter-clockwise, 60 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 30 s; 9 steps; 149 mm forward (4.9 mm/s); 4/9 lifts >= 8 mm; drift -34 mm; yaw -41.6 deg; stance slip 68.3 mm/step; tail lifts 0, 0, 2, 26 mm.",
+"clips": [
+{
+"f": "tw_spin60.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin90",
+"what": "Spin in place counter-clockwise, 90 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 17 s; 6 steps; 16 mm forward (0.9 mm/s); 4/6 lifts >= 8 mm; drift +228 mm; yaw +87.3 deg; stance slip 72.3 mm/step; tail lifts 0, 0 mm.",
+"clips": [
+{
+"f": "tw_spin90.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "V",
+"name": "spin_cw30",
+"what": "Spin in place clockwise, 30 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "no fall, 62 s; 19 steps; 39 mm forward (0.6 mm/s); 11/19 lifts >= 8 mm; drift +11 mm; yaw +168.0 deg; stance slip 21.7 mm/step; tail lifts 0, 0, 1, 3, 0, 10, 0 mm.",
+"clips": [
+{
+"f": "tw_spin_cw30.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin_cw30_x15",
+"what": "Spin in place clockwise, 30 deg per three-step cycle, every motion 1.5x faster, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 45 s; 20 steps; -3 mm forward (-0.1 mm/s); 12/20 lifts >= 8 mm; drift +122 mm; yaw +166.1 deg; stance slip 30.2 mm/step; tail lifts 0, 0, 0, 0, 0, 1, 7 mm.",
+"clips": [
+{
+"f": "tw_spin_cw30_x15.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin_cw45",
+"what": "Spin in place clockwise, 45 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 26 s; 8 steps; 77 mm forward (3.0 mm/s); 4/8 lifts >= 8 mm; drift +95 mm; yaw -104.2 deg; stance slip 32.6 mm/step; tail lifts 0, 0, 0 mm.",
+"clips": [
+{
+"f": "tw_spin_cw45.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin_cw60",
+"what": "Spin in place clockwise, 60 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 20 s; 6 steps; 37 mm forward (1.8 mm/s); 3/6 lifts >= 8 mm; drift +123 mm; yaw -82.6 deg; stance slip 56.2 mm/step; tail lifts 0, 0, 40 mm.",
+"clips": [
+{
+"f": "tw_spin_cw60.mp4",
+"cap": ""
+}
+]
+},
+{
+"v": "X",
+"name": "spin_cw90",
+"what": "Spin in place clockwise, 90 deg per three-step cycle, lift margin 12 mm, knee pull 0.3, 60 s.",
+"res": "fell after 18 s; 5 steps; -128 mm forward (-7.1 mm/s); 2/5 lifts >= 8 mm; drift -146 mm; yaw +96.7 deg; stance slip 83.5 mm/step; tail lifts 0, 6 mm.",
+"clips": [
+{
+"f": "tw_spin_cw90.mp4",
+"cap": ""
+}
+]
+}
+]
+},
+{
 "title": "RL V4 r39s: r39 + tail twist penalty",
 "when": "2026-12-12 18:54",
 "kind": "RL",

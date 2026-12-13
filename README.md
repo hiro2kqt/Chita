@@ -211,6 +211,28 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
   -192 deg (reference -190), footstep order 3-2-1 / 3-1-2. 60 and 90 deg/cycle fall within
   17-30 s (stance feet slide 56-84 mm per step).
 
+- Left/right bias in the references (`scripts/ref_check.py`): the x1.5 walk had the right foot
+  33 mm closer to the trunk than the left, the clockwise spin drifted 50 mm per cycle.
+  `scripts/ref_mirror.py` mirrors poses left/right (foot check 0.000 mm): `spin_cwm.json` (the
+  counter-clockwise spin mirrored) and `walk_s80_x15sym.json` (a cycle followed by its mirror,
+  looped as a 6-step block: 0 mm sideways per loop).
+- RL spin in place: r44 (counter-clockwise) turns +134 deg in 40 s (reference +129), r48
+  (clockwise, mirrored reference) -134 deg; 0 falls, every foot lifts.
+- RL straight walk, drift: every policy turned 20-70 deg over 40 s; narrow exp() heading terms
+  go flat once the error is large, and the policy could not see its heading at all. V10 (r54,
+  r55) observes the heading error (IMU yaw since the start minus the plan): heading within
+  1-2 deg on every robot; r55 walks about 20 mm/s but crabs 11 cm left (r56 adds a squared
+  sideways cost). r50 (r39 on the symmetrised reference) and r52 (x1.6, about 17 mm/s) kept.
+  `eval_walk.py` now walks the whole episode on looping references (it stopped at the file's
+  length), reports trunk turn and tail twist, and can draw paths and a top view.
+- Omnidirectional crawl with `tri_walk.py --dir/--legs`: 8 travel directions with the body
+  heading fixed (all walk, 178-258 mm in 40 s, trunk within 2 deg), triangle and full-circle
+  paths; `--heading-fb` plans each step from the measured heading: a 540 mm-side triangle
+  (81 steps, 1.6 m) closes within 17 mm. `--cam-fixed` films the whole path from a still camera.
+- Biped, crawl and lean tasks run on the 5-servo tail model (joint patterns include
+  `rear_foot_roll`); r57 trains the biped (two legs, tail up) for speed.
+- `timeline/` lists every experiment and clip with V/X verdicts (`python timeline/build.py`).
+
 ### 0.1.0 (2026-12-10)
 
 First detailed tripod model.
