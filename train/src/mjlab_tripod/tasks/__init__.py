@@ -55,6 +55,15 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
   runner_cls=VelocityOnPolicyRunner,
 )
+from .standup_env_cfg import tripod_standup_flat_env_cfg  # noqa: E402
+
+register_mjlab_task(
+  task_id="Mjlab-Standup-Flat-Tripod",  # r66: three-leg stance -> two-leg stance
+  env_cfg=tripod_standup_flat_env_cfg(),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
 for _v, _tag in ((0.6, "06"), (0.8, "08")):  # r64, r65: forward commands up to 0.6 / 0.8 m/s
   register_mjlab_task(
     task_id=f"Mjlab-Biped-Fast{_tag}-Flat-Tripod",

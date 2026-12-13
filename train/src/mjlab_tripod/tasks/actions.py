@@ -47,3 +47,40 @@ def filtered(cfg: JointPositionActionCfg, alpha: float) -> FilteredJointPosition
   """Same action config, with the filter."""
   kw = {f.name: getattr(cfg, f.name) for f in fields(cfg) if f.init}
   return FilteredJointPositionActionCfg(**kw, alpha=alpha)
+
+
+@dataclass(kw_only=True)
+class RampedJointPositionActionCfg(FilteredJointPositionActionCfg):
+  """Filtered targets whose offset moves from the reset pose to the default pose over ramp_s
+  (smoothstep), the policy's residual on top. Stand-up: SPIDER -> two-leg stance."""
+  ramp_s: float = 1.5
+
+  def build(self, env) -> RampedJointPositionAction:
+    return RampedJointPositionAction(self, env)
+
+
+class RampedJointPositionAction(FilteredJointPositionAction):
+  def __init__(self, cfg: RampedJointPositionActionCfg, env):
+    super().__init__(cfg=cfg, env=env)
+    self._ramp_s = cfg.ramp_s
+    self._env = env
+    self._goal = self._offset.clone() if torch.is_tensor(self._offset) else self._offset
+    self._start = torch.zeros_like(self._raw_actions) + self._goal
+
+  def process_actions(self, actions: torch.Tensor):
+    t = self._env.episode_length_buf.float() * self._env.step_dt
+    u = (t / self._ramp_s).clamp(0.0, 1.0)[:, None]
+    u = u * u * (3 - 2 * u)
+    self._offset = self._start + u * (self._goal - self._start)
+    super().process_actions(actions)
+
+  def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
+    super().reset(env_ids)
+    if env_ids is None:
+      env_ids = slice(None)
+    self._start[env_ids] = self._entity.data.joint_pos[env_ids][:, self._target_ids]
+
+
+def ramped(cfg: JointPositionActionCfg, alpha: float, ramp_s: float) -> RampedJointPositionActionCfg:
+  kw = {f.name: getattr(cfg, f.name) for f in fields(cfg) if f.init and f.name not in ("alpha", "ramp_s")}
+  return RampedJointPositionActionCfg(**kw, alpha=alpha, ramp_s=ramp_s)
