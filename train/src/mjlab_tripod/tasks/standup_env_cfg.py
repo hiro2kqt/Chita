@@ -38,7 +38,22 @@ def reset_joints_to(env: ManagerBasedRlEnv, env_ids: torch.Tensor | None, joint_
 RAMP_S = 2.0
 
 
-def tripod_standup_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+def tail_down_late(env: ManagerBasedRlEnv, sensor_name: str, after_s: float) -> torch.Tensor:
+  """1 while the tail touches the ground after after_s into the episode."""
+  late = env.episode_length_buf.float() * env.step_dt > after_s
+  return ((env.scene[sensor_name].data.found[:, 2] > 0) & late).float()
+
+
+def two_leg_stance(env: ManagerBasedRlEnv, sensor_name: str, after_s: float) -> torch.Tensor:
+  """1 while both main feet are down and the tail is up, after after_s."""
+  late = env.episode_length_buf.float() * env.step_dt > after_s
+  f = env.scene[sensor_name].data.found > 0
+  return (f[:, 0] & f[:, 1] & ~f[:, 2] & late).float()
+
+
+def tripod_standup_flat_env_cfg(play: bool = False, late_tail: bool = False) -> ManagerBasedRlEnvCfg:
+  """late_tail (r68): r66 learned to stand tall on three legs, tail down all episode. Tail down
+  after the ramp costs x5 more, and two feet down with the tail up pays."""
   cfg = tripod_biped_flat_env_cfg(play=play)
   cfg.episode_length_s = 5.0
 
@@ -66,6 +81,15 @@ def tripod_standup_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["base_height"].params["std"] = 0.04
   cfg.rewards["tail_contact"].weight = -2.0
   cfg.rewards["base_vertical_vel"].weight = -1.0  # rising is the point; only discourage jumps
+
+  if late_tail:
+    from mjlab.managers.reward_manager import RewardTermCfg
+    feet = cfg.rewards["tail_contact"].params["sensor_name"]
+    cfg.rewards["tail_contact"].weight = -0.5  # early: the tail may stay down while rising
+    cfg.rewards["tail_down_late"] = RewardTermCfg(
+      func=tail_down_late, weight=-10.0, params={"sensor_name": feet, "after_s": RAMP_S})
+    cfg.rewards["two_leg_stance"] = RewardTermCfg(
+      func=two_leg_stance, weight=4.0, params={"sensor_name": feet, "after_s": RAMP_S})
 
   # -- terminations: the start is below the biped's 'too low' line
   cfg.terminations.pop("too_low", None)

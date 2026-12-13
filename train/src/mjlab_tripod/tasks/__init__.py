@@ -64,6 +64,20 @@ register_mjlab_task(
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
   runner_cls=VelocityOnPolicyRunner,
 )
+register_mjlab_task(
+  task_id="Mjlab-Standup-V2-Flat-Tripod",  # r68: tail down after the ramp costs, two-leg stance pays
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-Biped-Cadence-Flat-Tripod",  # r67: 1.2 Hz gait clock, joint speed penalty above 6 rad/s
+  env_cfg=tripod_biped_flat_env_cfg(fast=0.6, gait_freq=1.2, speed_limit=6.0),
+  play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=0.6, gait_freq=1.2, speed_limit=6.0),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
 for _v, _tag in ((0.6, "06"), (0.8, "08")):  # r64, r65: forward commands up to 0.6 / 0.8 m/s
   register_mjlab_task(
     task_id=f"Mjlab-Biped-Fast{_tag}-Flat-Tripod",

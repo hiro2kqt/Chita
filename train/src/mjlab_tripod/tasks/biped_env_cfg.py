@@ -56,7 +56,8 @@ YAW_LATE = (-0.8, 0.8)
 LIN_X_FAST = (-0.15, 0.35)
 
 
-def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0) -> ManagerBasedRlEnvCfg:
+def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0, gait_freq: float = GAIT_FREQ,
+                              speed_limit: float = 3.0) -> ManagerBasedRlEnvCfg:
   """fast: top forward command in m/s from the start (0: the r57 curriculum). The gait clock stays
   at GAIT_FREQ, so a faster command means longer strides."""
   cfg = tripod_crawl_flat_env_cfg(play=play)
@@ -118,7 +119,7 @@ def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0) -> ManagerB
     params={"sensor_name": feet, "max_time": 1.0, "max_over": 2.0, **cmd})
 
   # -- slow clock and no flicks, as the slow lean task (r20)
-  freq = {"freq": GAIT_FREQ}
+  freq = {"freq": gait_freq}  # r67: 1.2 Hz (r64 topped out at 0.37 m/s on 0.8 Hz)
   for group in ("actor", "critic"):
     cfg.observations[group].terms["gait_clock"].params = dict(freq)
   cfg.rewards["gait_contact"].params.update(freq)
@@ -134,7 +135,7 @@ def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0) -> ManagerB
     func=crawl_rewards.micro_hop, weight=-2.0, params={"sensor_name": feet, "min_air": 0.15})
   cfg.rewards["base_vertical_vel"].weight = -10.0
   cfg.rewards["joint_speed_excess"] = RewardTermCfg(
-    func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": 3.0})
+    func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": speed_limit})  # rad/s; r67: 6 (3 = 25 % of the servo)
 
   # -- terminations: back on three legs, or tipped
   cfg.terminations["too_low"] = TerminationTermCfg(
