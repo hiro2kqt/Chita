@@ -239,6 +239,10 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
   directions, x1 references): 0/16, 6-10 mm/s, body heading held. tri_walk cannot walk most
   directions at x1.5 (5 of 8 fall), so speed comes from time-scaling the x1 references in RL
   (r60 x1.6, r61 x2.4).
+- r60 / r61: omni references time-scaled x1.6 / x2.4 in RL. r61 (checkpoint 1900): 0 falls in
+  every direction, about 20 mm/s on average; sideways and backward 25-29 mm/s, forward 16 mm/s
+  with a 6 deg rightward bias; the forward diagonals (45, 315) only 5-9 mm/s because one front
+  foot barely lifts in that reference. `eval_dirs.sh` (RunPod) evaluates a checkpoint per direction.
 - Biped r57 (two legs, tail up, velocity commands): 0 falls, 0.21 m/s forward.
 - Timeline page: poster thumbnails for every clip; clips load as they scroll into view.
 
