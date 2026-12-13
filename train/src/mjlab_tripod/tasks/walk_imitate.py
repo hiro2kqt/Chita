@@ -346,3 +346,13 @@ def walk_heading_obs(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
   term: WalkCommand = env.command_manager.get_term(command_name)
   d = term.heading() - term.target_yaw()
   return torch.stack((torch.sin(d), torch.cos(d)), dim=1)
+
+
+def walk_lateral_sq(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
+  """Squared sideways error (m^2) against the reference path in the spawn frame: with a negative
+  weight it pulls back from any sideways offset (the 3 cm exp() width went flat at r54/r55's
+  steady 11 cm crab to the left)."""
+  term: WalkCommand = env.command_manager.get_term(command_name)
+  d = term.trunk_xy() - term.target_xy()
+  c, s = torch.cos(term.h0), torch.sin(term.h0)
+  return torch.square(-s * d[:, 0] + c * d[:, 1])

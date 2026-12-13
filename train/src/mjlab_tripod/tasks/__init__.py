@@ -130,6 +130,14 @@ if _Path(WALK_KEYFRAMES).exists():
     rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
     runner_cls=VelocityOnPolicyRunner,
   )
+  # r56: V10 + squared sideways cost
+  register_mjlab_task(
+    task_id="Mjlab-Imitate-Walk-V11-Flat-Tripod",
+    env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, v5=True, straight=True, heading_sq=True, heading_obs=True, lat_sq=True),
+    play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True, heading_sq=True, heading_obs=True, lat_sq=True),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+    runner_cls=VelocityOnPolicyRunner,
+  )
   # r54/r55: V8 + heading error observed
   register_mjlab_task(
     task_id="Mjlab-Imitate-Walk-V10-Flat-Tripod",
