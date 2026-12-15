@@ -358,3 +358,15 @@ def walk_lateral_sq(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
   a = term.travel_angle() if hasattr(term, "travel_angle") else term.h0  # across the travel direction
   c, s = torch.cos(a), torch.sin(a)
   return torch.square(-s * d[:, 0] + c * d[:, 1])
+
+
+def walk_travel_speed(env: ManagerBasedRlEnv, command_name: str, cap: float = 0.06) -> torch.Tensor:
+  """Trunk speed (m/s) along the commanded travel direction, clipped to [-cap, cap].
+
+  r86 (free speed): with the along-track position term off, this pays for getting ahead of the
+  reference instead of holding its pace; sideways and heading stay penalised.
+  """
+  term: WalkCommand = env.command_manager.get_term(command_name)
+  a = term.travel_angle() if hasattr(term, "travel_angle") else term.h0
+  v = term.robot.data.root_link_lin_vel_w[:, :2]
+  return (torch.cos(a) * v[:, 0] + torch.sin(a) * v[:, 1]).clamp(-cap, cap)

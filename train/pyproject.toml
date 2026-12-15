@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "mjlab-tripod"
 version = "0.1.0"
-description = "mjlab training tasks for the octo tripod robot"
+description = "mjlab training tasks for Chita, the tripod robot"
 requires-python = ">=3.12, <3.13"
 dependencies = [
     "mjlab==1.3.0",

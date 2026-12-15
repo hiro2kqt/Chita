@@ -37,6 +37,7 @@ SCENARIOS = [
   ("forward 0.50", 6, 0.50, 0.0, 0.0),
   ("forward 0.60", 6, 0.60, 0.0, 0.0),
   ("forward 0.80", 6, 0.80, 0.0, 0.0),
+  ("forward 1.00", 6, 1.00, 0.0, 0.0),
   ("backward 0.08", 6, -0.08, 0.0, 0.0),
   ("sideways 0.05", 6, 0.0, 0.05, 0.0),
   ("turn left 0.5", 6, 0.0, 0.0, 0.5),
@@ -59,6 +60,7 @@ def main():
   ap.add_argument("--envs", type=int, default=16)
   ap.add_argument("--video", action="store_true", help="also write one mp4 per scenario")
   ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
+  ap.add_argument("--only", nargs="+", default=None, help="run only scenarios with these names")
   args = ap.parse_args()
 
   agent_cfg = load_rl_cfg(args.task)
@@ -85,6 +87,8 @@ def main():
   if args.video:
     vid_dir.mkdir(parents=True, exist_ok=True)
   for name, seconds, vx, vy, wz in SCENARIOS:
+    if args.only and name not in args.only:
+      continue
     obs, _ = venv.reset()
     cmd = torch.tensor([vx, vy, wz], device=args.device)
     steps = int(seconds / dt)

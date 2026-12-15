@@ -44,3 +44,4 @@ AGENTS.md
 # Generated models (rebuild with robots/tripod/build.py and scripts/make_*.py;
 # frozen copies live in robots/tripod/releases/)
 models/
+timeline/status.html

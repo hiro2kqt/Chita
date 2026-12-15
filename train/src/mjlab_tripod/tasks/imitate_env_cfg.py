@@ -68,7 +68,8 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
                                      straight: bool = False, heading: bool = False,
                                      spin: bool = False, heading_sq: bool = False,
                                      loose_joints: bool = False, heading_obs: bool = False,
-                                     lat_sq: bool = False, omni: bool = False) -> ManagerBasedRlEnvCfg:
+                                     lat_sq: bool = False, omni: bool = False,
+                                     free_speed: bool = False) -> ManagerBasedRlEnvCfg:
   import json
 
   from mjlab_tripod.tasks import walk_imitate
@@ -148,6 +149,14 @@ def tripod_walk_imitate_flat_env_cfg(play: bool = False, v2: bool = False, v3: b
     keys = os.environ.get("WALK_OMNI", ",".join(str(exp / f"walk_omni_{d}.json") for d in range(0, 360, 45)))
     cfg.episode_length_s = 40.0
     cfg.commands["walk"] = MultiWalkCommandCfg(resampling_time_range=(41.0, 41.0), keyframes=keys)
+  if free_speed:
+    # r86: r62 walks at the reference's pace (~21 mm/s) because the position term ties the trunk
+    # to the reference point. Along-track position is freed (sideways stays: lateral_sq), the
+    # joint pose is looser, and speed along the travel direction pays (0.04 m/s = 1 per second).
+    cfg.rewards["walk_position"].weight = 0.0
+    cfg.rewards["walk_joints"].weight = 0.5
+    cfg.rewards["travel_speed"] = RewardTermCfg(
+      func=walk_imitate.walk_travel_speed, weight=25.0, params={**cmd, "cap": 0.06})
   if lat_sq:
     # r56: r54/r55 held their heading but crabbed 11 cm left; a squared sideways cost (-50:
     # 0.5 per step at 10 cm) pulls back at any offset.

@@ -1,8 +1,701 @@
 window.TIMELINE = [
 {
+"title": "Biped r95 [2 legs]: cadence that follows the command",
+"when": "2026-12-15 18:07",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r95",
+"what": "[2 legs] r67 fine-tuned 800 it (Biped-Cadence2): gait clock 0.6 Hz at rest rising to 1.4 Hz at 0.6 m/s (phase integrated per step), forward commands to 0.65, knee torque above 0.35 N m costs.",
+"res": "model_4695: 0 falls; top 0.50 m/s (r67 0.52); slow commands still overshoot, slightly more than r67 (0.12 -> 0.24 m/s): it lengthened its steps instead. Knee RMS 0.41-0.43 N m (r67 0.45).",
+"clips": [
+{
+"f": "r95_r95_1_forward_0_35.mp4",
+"cap": "r95 1 forward 0.35"
+},
+{
+"f": "r95_r95_2_forward_0_60.mp4",
+"cap": "r95 2 forward 0.60"
+},
+{
+"f": "r95_r95_3_forward_0_80.mp4",
+"cap": "r95 3 forward 0.80"
+}
+]
+}
+]
+},
+{
+"title": "Stand-up r97 [3 -> 2 legs]: upright trunk and symmetric legs on uneven ground",
+"when": "2026-12-15 17:34",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r97",
+"what": "[3 -> 2 legs] r94 fine-tuned 1500 it on the uneven ground of r92 (Standup-V7-Rough, two-way tail knee model): trunk tilt beyond 5 deg costs, trunk height held (std 2 cm), left-right leg symmetry (hip pitch, knee, ankle).",
+"res": "model_4898. Flat ground: trunk roll -6.1 / pitch -9.3 deg (r94 -19.7 / -26.9), height 17.3 cm (r94 14.7), both knees straight. Tail servos 1..5 = -2, 0, -40, -31, -9 deg (target 0, 0, -19, -34, 0), off the ground. CoM +0.52 cm; backward push 0.3 m/s 0 % fell, 0.4: 25 %; forward 0.3: 56 %. Uneven ground: stood 97 % at row 3, 77 % at row 6, 56 % at the hardest row (r92 98 %). Known issue: the two legs touch each other 99 % of the time (shanks and feet pressed together).",
+"clips": [
+{
+"f": "r97_r97_bumps.mp4",
+"cap": "r97 bumps"
+},
+{
+"f": "r97_r97_slope.mp4",
+"cap": "r97 slope"
+},
+{
+"f": "r97_r97_stand_side135.mp4",
+"cap": "r97 stand side135"
+},
+{
+"f": "r97_r97_stand_side90.mp4",
+"cap": "r97 stand side90"
+},
+{
+"f": "r97_r97_steps.mp4",
+"cap": "r97 steps"
+},
+{
+"f": "r97_r97_waves.mp4",
+"cap": "r97 waves"
+}
+]
+}
+]
+},
+{
+"title": "Stand-up r92 / r94 [3 -> 2 legs]: uneven ground; tail pose and CoM",
+"when": "2026-12-15 14:54",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r94",
+"what": "[3 -> 2 legs] r93 model_2800 fine-tuned 600 it (Standup-V6): an L1 pull of the tail joints to the user's pose (0, 0, -19, -34, 0 deg), wider pose pay.",
+"res": "model_3399: tail 4, -8, -54, -50, 1 deg: centred, knee bent the cheetah way; CoM +0.32 cm; backward pushes up to 0.5 m/s 0 % fell (r90 fell at 0.2). But it stands tilted (trunk roll -19.7, pitch -26.9 deg), crouched 14.7 cm, one knee 62 deg and one straight: it met the CoM target by leaning. r97 fixes that.",
+"clips": [
+{
+"f": "r94_r94_stand_side135.mp4",
+"cap": "r94 stand side135"
+},
+{
+"f": "r94_r94_stand_side90.mp4",
+"cap": "r94 stand side90"
+}
+]
+},
+{
+"v": "V",
+"name": "r92",
+"what": "[3 -> 2 legs] r90 fine-tuned 1500 it on uneven ground (tasks/rough_standup.py): bumps, 2 cm steps, 10 deg slopes, 1 cm waves from boxes and convex prisms (height fields gave bad foot contacts on the GPU), terrain curriculum.",
+"res": "model_3996: stood at the hardest row 98 % (bumps 100, steps 94, slope 97, waves 100); r90 34 %, r83 32 %. Keeps r90's curled tail and its CoM 1.1 cm behind the feet. Clips with CPU physics fell more often than the GPU score: the contacts differ; clips use GPU physics.",
+"clips": [
+{
+"f": "r92_r92_bumps.mp4",
+"cap": "r92 bumps"
+},
+{
+"f": "r92_r92_slope.mp4",
+"cap": "r92 slope"
+},
+{
+"f": "r92_r92_steps.mp4",
+"cap": "r92 steps"
+},
+{
+"f": "r92_r92_waves.mp4",
+"cap": "r92 waves"
+}
+]
+}
+]
+},
+{
+"title": "Biped dash r87 [2 legs]: top speed",
+"when": "2026-12-15 13:54",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r87",
+"what": "[2 legs] r67 model_3896 fine-tuned 800 it, paid for forward speed (dash).",
+"res": "model_4695: top 0.655 m/s, 0 falls; 5.4 steps/s, 12.1 cm steps, pitch 16 deg, 8 % flight. Hip pitch at 70 % of the servo speed, torque p99 at stall (0.98 N m), knee RMS 0.48-0.49 N m above the 0.35 continuous rating: too hot for a real servo over long runs.",
+"clips": [
+{
+"f": "r87_r87_1_forward_0_35.mp4",
+"cap": "r87 1 forward 0.35"
+},
+{
+"f": "r87_r87_2_forward_0_60.mp4",
+"cap": "r87 2 forward 0.60"
+},
+{
+"f": "r87_r87_3_forward_0_80.mp4",
+"cap": "r87 3 forward 0.80"
+}
+]
+}
+]
+},
+{
+"title": "Fall recovery r89 / r91 [any fall -> 3 legs]: get up from lying still, no jumping",
+"when": "2026-12-15 12:19",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "r91",
+"what": "[any fall -> 3 legs] r89 fine-tuned 800 it: some part of the robot must touch the ground; each airborne step costs, 3 in a row (60 ms) end the episode.",
+"res": "model_3097, 256 starts from a settled lying pose: 100 % up and held, median 0.44 s. Whole body airborne (>= 2 steps): 4 % (r89 22 %), on its back 9 % (r89 53 %). Jitter 0. Still gets up fast (~0.4 s).",
+"clips": [
+{
+"f": "r91_r91_recover.mp4",
+"cap": "r91 recover"
+},
+{
+"f": "r91_r91_recover_slow4x.mp4",
+"cap": "r91 recover slow4x"
+}
+]
+},
+{
+"v": "V",
+"name": "r89",
+"what": "[any fall -> 3 legs] r88 fine-tuned 800 it from a bank of 20 000 settled lying poses (gen_lying_bank.py), 8 s episodes; joint speed above 5 rad/s, action rate, jitter once up and hops cost.",
+"res": "model_2298: 100 % up and held (r88 92 % / 66 %), jitter 0.00 rad/s (r88 3.3), peak joint speed median 7.7 rad/s (r88 8.7), median 0.42 s. Whole body airborne 22 % (on its back 53 %).",
+"clips": [
+{
+"f": "r89_r89_recover.mp4",
+"cap": "r89 recover"
+},
+{
+"f": "r89_r89_recover_slow4x.mp4",
+"cap": "r89 recover slow4x"
+}
+]
+}
+]
+},
+{
+"title": "Stand-up stance r90 / r93 [3 -> 2 legs]: still tail, tail pose, CoM over the feet",
+"when": "2026-12-15 11:47",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r93 stopped",
+"what": "[3 -> 2 legs] r90 fine-tuned on the two-way tail knee model (experiments/t_foot_ankle_light_noyaw_tailknee): the tail posed by the user in the drag tool (tail_pose/index.html; servos 1..5 = 0, 0, -19, -34, 0 deg) may brush the ground (<= 15 % of the weight), tail joints near a limit cost, CoM paid for sitting over the two soles.",
+"res": "Stopped at model_2800 (300 it). The CoM part worked: CoM +0.27 cm ahead of the soles (r90 -1.12 cm, behind); backward push 0.3 m/s: 0 % fell (r90 100 %). The tail did not move to the target (servo 3 -116 deg, servo 4 +73 deg): the exp(-err/0.15^2) pose pay is ~0 that far away, so it gives no pull. r94 adds an L1 pull.",
+"clips": []
+},
+{
+"v": "V",
+"name": "r90",
+"what": "[3 -> 2 legs] r83 fine-tuned 500 it: after the ramp tail joint speed costs (tail foot roll x4), pose pull tighter.",
+"res": "model_2497: tail foot roll after 3 s 0.1 deg / 0.00 rad/s (r83 11.4 deg / 0.36 rad/s), 0/16 falls. But the tail sits against four joint limits (yaw 95 deg, roll 29, pitch -132, foot roll -46): swung to one side and folded up. CoM 1.12 cm behind the feet; a 0.2 m/s backward push tips it over (forward 0.4 m/s is fine).",
+"clips": [
+{
+"f": "r90_r90_stand_side.mp4",
+"cap": "r90 stand side"
+}
+]
+}
+]
+},
+{
+"title": "Stand-up r83 [3 -> 2 legs]: tail straight back",
+"when": "2026-12-15 09:08",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r83",
+"what": "[3 -> 2 legs] r68 fine-tuned 500 it: after the ramp the tail is pulled straight back.",
+"res": "model_1998: stands on two legs, 0 falls. The front view hid the tail: side-on it is folded up behind the trunk and its foot keeps flapping (rear_foot_roll 11.4 deg range, 0.36 rad/s RMS after 3 s; r68 19.5 deg, 0.50). r90 stills it.",
+"clips": [
+{
+"f": "r83_r83_stand.mp4",
+"cap": "r83 stand"
+},
+{
+"f": "r83_r83_stand_side.mp4",
+"cap": "r83 stand side"
+}
+]
+}
+]
+},
+{
+"title": "Fall recovery r88 [any fall -> 3 legs]: back up from any fall",
+"when": "2026-12-15 08:46",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "r88",
+"what": "[any fall -> 3 legs] from scratch, 1500 it: dropped from 10-20 cm at a random orientation (on its side, back, nose), joints off by up to 1.5 rad; must return to the SPIDER three-leg stance and hold it. Clip: 8 falls in a row.",
+"res": "model_1499, 256 falls: 92 % back in the stance at the end (on its side 92 %, on its back 96 %), median 0.48 s to get up (on its back 0.68 s); untrained 0 % from side or back. Once up it never tips again, but lifts a foot about 10 % of the time (66 % stay planted >= 90 % of the last second).",
+"clips": [
+{
+"f": "r88_r88_recover.mp4",
+"cap": "r88 recover"
+},
+{
+"f": "r88_r88_recover_slow4x.mp4",
+"cap": "r88 recover slow4x"
+}
+]
+}
+]
+},
+{
+"title": "RL omni r85 / r86 [3 legs]: faster references, travel paid",
+"when": "2026-12-15 07:37",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r86 best",
+"what": "[3 legs] r84 fine-tuned 600 it: along-track position freed, travel speed paid, joints looser.",
+"res": "model_3497: the best three-leg walk so far. 0 falls in all 8 directions, 31-56 mm/s (mean 48, r84 24); off course mean 2.3 deg, worst 4.6 (r84 3.9 / 6.8). Servos lighter than r84: RMS <= 0.27 N m, p99 speed <= 37 %, at torque limit <= 2 %. Foot slip at the touching corner 8-37 % of travel (r84 24-69 %); worst in sideways walks (90: right foot 37 %). Joint error vs reference 0.26 rad (r84 0.15): it departs from the keyframe gait.",
+"clips": [
+{
+"f": "r86_best_r86_dir000.mp4",
+"cap": "r86 dir000"
+},
+{
+"f": "r86_best_r86_dir045.mp4",
+"cap": "r86 dir045"
+},
+{
+"f": "r86_best_r86_dir090.mp4",
+"cap": "r86 dir090"
+},
+{
+"f": "r86_best_r86_dir135.mp4",
+"cap": "r86 dir135"
+},
+{
+"f": "r86_best_r86_dir180.mp4",
+"cap": "r86 dir180"
+},
+{
+"f": "r86_best_r86_dir225.mp4",
+"cap": "r86 dir225"
+},
+{
+"f": "r86_best_r86_dir270.mp4",
+"cap": "r86 dir270"
+},
+{
+"f": "r86_best_r86_dir315.mp4",
+"cap": "r86 dir315"
+}
+]
+},
+{
+"v": "X",
+"name": "r85",
+"what": "[3 legs] r84 fine-tuned 600 it on references time-scaled x3.2 (was x2.4).",
+"res": "model_3497: 0 falls; 25-44 mm/s (mean 32); off course 225 deg -11.4 (worse). Beaten by r86.",
+"clips": [
+{
+"f": "r85_r85_dir000.mp4",
+"cap": "r85 dir000"
+},
+{
+"f": "r85_r85_dir045.mp4",
+"cap": "r85 dir045"
+},
+{
+"f": "r85_r85_dir090.mp4",
+"cap": "r85 dir090"
+},
+{
+"f": "r85_r85_dir135.mp4",
+"cap": "r85 dir135"
+},
+{
+"f": "r85_r85_dir180.mp4",
+"cap": "r85 dir180"
+},
+{
+"f": "r85_r85_dir225.mp4",
+"cap": "r85 dir225"
+},
+{
+"f": "r85_r85_dir270.mp4",
+"cap": "r85 dir270"
+},
+{
+"f": "r85_r85_dir315.mp4",
+"cap": "r85 dir315"
+}
+]
+}
+]
+},
+{
+"title": "Biped speed ablations on r67 [2 legs] (r79-r82)",
+"when": "2026-12-15 07:34",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r79 free pelvis",
+"what": "[2 legs] as r77 control, plus main hip yaw (pelvis rotation) free.",
+"res": "model_4695: 0 falls; top 0.454 m/s (r77 control 0.470).",
+"clips": [
+{
+"f": "r79_free_pelvis_r79_fwd_0_35.mp4",
+"cap": "r79 fwd 0.35"
+},
+{
+"f": "r79_free_pelvis_r79_fwd_0_60.mp4",
+"cap": "r79 fwd 0.60"
+},
+{
+"f": "r79_free_pelvis_r79_fwd_0_80.mp4",
+"cap": "r79 fwd 0.80"
+}
+]
+},
+{
+"v": "X",
+"name": "r80 crouch",
+"what": "[2 legs] as r77, trunk height free from 13 cm.",
+"res": "model_4695: 0 falls; top 0.447 m/s.",
+"clips": [
+{
+"f": "r80_crouch_r80_fwd_0_35.mp4",
+"cap": "r80 fwd 0.35"
+},
+{
+"f": "r80_crouch_r80_fwd_0_60.mp4",
+"cap": "r80 fwd 0.60"
+},
+{
+"f": "r80_crouch_r80_fwd_0_80.mp4",
+"cap": "r80 fwd 0.80"
+}
+]
+},
+{
+"v": "X",
+"name": "r81 flight",
+"what": "[2 legs] as r77, flight phase allowed.",
+"res": "model_4695: 0 falls; top 0.486 m/s (+3 %), still below r67 0.519.",
+"clips": [
+{
+"f": "r81_flight_r81_fwd_0_35.mp4",
+"cap": "r81 fwd 0.35"
+},
+{
+"f": "r81_flight_r81_fwd_0_60.mp4",
+"cap": "r81 fwd 0.60"
+},
+{
+"f": "r81_flight_r81_fwd_0_80.mp4",
+"cap": "r81 fwd 0.80"
+}
+]
+},
+{
+"v": "X",
+"name": "r82 averaged velocity",
+"what": "[2 legs] as r77, tracks the velocity averaged over 0.5 s (sway and surge allowed).",
+"res": "model_4695: 0 falls; top 0.485 m/s (+3 %), still below r67 0.519.",
+"clips": [
+{
+"f": "r82_averaged_velocity_r82_fwd_0_35.mp4",
+"cap": "r82 fwd 0.35"
+},
+{
+"f": "r82_averaged_velocity_r82_fwd_0_60.mp4",
+"cap": "r82 fwd 0.60"
+},
+{
+"f": "r82_averaged_velocity_r82_fwd_0_80.mp4",
+"cap": "r82 fwd 0.80"
+}
+]
+}
+]
+},
+{
+"title": "RL omni r84 [3 legs]: loop start fixed for 135 / 225",
+"when": "2026-12-15 01:57",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r84",
+"what": "[3 legs] r62 model_2499 fine-tuned 400 it after re-picking the looped cycle of the 135 and 225 references (loop_from_step 13). One clip per direction, 16 robots, 40 s.",
+"res": "model_2898: 0/16 falls in all 8 directions, 17.6-30.9 mm/s (mean 24.4, r62 21.2). Off course: 45 -4.2 deg (r62 +8.5), 225 -2.5 (r62 -6.7); mean 3.9 deg (r62 3.8): 180 (-6.8) and 90 (+6.2) are now the worst. Diagonals 45/315 follow the reference pose loosely (joint error 0.31 rad, others 0.1).",
+"clips": [
+{
+"f": "r84_r84_dir000.mp4",
+"cap": "r84 dir000"
+},
+{
+"f": "r84_r84_dir045.mp4",
+"cap": "r84 dir045"
+},
+{
+"f": "r84_r84_dir090.mp4",
+"cap": "r84 dir090"
+},
+{
+"f": "r84_r84_dir135.mp4",
+"cap": "r84 dir135"
+},
+{
+"f": "r84_r84_dir180.mp4",
+"cap": "r84 dir180"
+},
+{
+"f": "r84_r84_dir225.mp4",
+"cap": "r84 dir225"
+}
+]
+}
+]
+},
+{
+"title": "Biped speed ablations on r67 [2 legs] (r77, r78)",
+"when": "2026-12-15 01:53",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r77 control",
+"what": "[2 legs] r67 model_3896 fine-tuned 800 it, commands up to 1.0 m/s, nothing else changed: the baseline for r78-r82.",
+"res": "model_4695: 0 falls; top 0.470 m/s at cmd 0.6 (r67 0.519): commands out of reach make it slower. 4.3 steps/s, 10.8 cm steps.",
+"clips": [
+{
+"f": "r77_control_r77_1_forward_0_35.mp4",
+"cap": "r77 1 forward 0.35"
+},
+{
+"f": "r77_control_r77_2_forward_0_60.mp4",
+"cap": "r77 2 forward 0.60"
+},
+{
+"f": "r77_control_r77_3_forward_0_80.mp4",
+"cap": "r77 3 forward 0.80"
+}
+]
+},
+{
+"v": "X",
+"name": "r78 lean 25",
+"what": "[2 legs] as r77, plus the trunk may pitch nose-down up to 25 deg without cost.",
+"res": "model_4695: 0 falls; top 0.468 m/s, same as the control. It did not use the freedom: mean pitch 8.4 deg (r77 7.3).",
+"clips": [
+{
+"f": "r78_lean_25_r78_1_forward_0_35.mp4",
+"cap": "r78 1 forward 0.35"
+},
+{
+"f": "r78_lean_25_r78_2_forward_0_60.mp4",
+"cap": "r78 2 forward 0.60"
+},
+{
+"f": "r78_lean_25_r78_3_forward_0_80.mp4",
+"cap": "r78 3 forward 0.80"
+}
+]
+}
+]
+},
+{
+"title": "Biped speed ablations on r64 [2 legs] (r69-r71)",
+"when": "2026-12-15 00:29",
+"kind": "RL",
+"versions": [
+{
+"v": "X",
+"name": "r69 control",
+"what": "[2 legs] r64 model_3097 fine-tuned 800 it, commands up to 1.0 m/s, 0.8 Hz clock, joint speed limit 3 rad/s.",
+"res": "model_3896: 0 falls; top 0.348 m/s at cmd 0.5, then slower (1.0 -> 0.234). Commands alone do not add speed.",
+"clips": [
+{
+"f": "r69_control_r69_1_forward_0_35.mp4",
+"cap": "r69 1 forward 0.35"
+},
+{
+"f": "r69_control_r69_2_forward_0_60.mp4",
+"cap": "r69 2 forward 0.60"
+},
+{
+"f": "r69_control_r69_3_forward_0_80.mp4",
+"cap": "r69 3 forward 0.80"
+}
+]
+},
+{
+"v": "X",
+"name": "r70 clock 1.6 Hz",
+"what": "[2 legs] as r69, gait clock 1.6 Hz (each foot; about 3.2 steps/s in all).",
+"res": "model_3896: 0 falls; top 0.330 m/s. It followed the clock at 3.3 steps/s, slower than the 4.1 r64 chose itself; tail foot roll held at its torque limit.",
+"clips": [
+{
+"f": "r70_clock_1_6_hz_r70_1_forward_0_35.mp4",
+"cap": "r70 1 forward 0.35"
+},
+{
+"f": "r70_clock_1_6_hz_r70_2_forward_0_60.mp4",
+"cap": "r70 2 forward 0.60"
+},
+{
+"f": "r70_clock_1_6_hz_r70_3_forward_0_80.mp4",
+"cap": "r70 3 forward 0.80"
+}
+]
+},
+{
+"v": "V",
+"name": "r71 joint speed 9",
+"what": "[2 legs] as r69, joint speed penalty only above 9 rad/s (was 3).",
+"res": "model_3896: 0 falls; top 0.497 m/s (r69 0.348): the joint speed cap was a real limit. Hip pitch at 69 % of no-load speed, knee RMS 0.47 N m (continuous rating 0.35).",
+"clips": [
+{
+"f": "r71_joint_speed_9_r71_1_forward_0_35.mp4",
+"cap": "r71 1 forward 0.35"
+},
+{
+"f": "r71_joint_speed_9_r71_2_forward_0_60.mp4",
+"cap": "r71 2 forward 0.60"
+},
+{
+"f": "r71_joint_speed_9_r71_3_forward_0_80.mp4",
+"cap": "r71 3 forward 0.80"
+}
+]
+}
+]
+},
+{
+"title": "Keyboard demo: all skills with an if-else supervisor",
+"when": "2026-12-15 00:00",
+"kind": "Scripted",
+"versions": [
+{
+"v": "V",
+"name": "chita_play",
+"what": "train/scripts/chita_play.py (and Y:\\octo\\chita_play.zip): the four skills (r91 recover / stand on three legs, r86 three-leg walk, r92 stand-up, r67 two-leg walk) rebuilt in plain MuJoCo with the training servo model; each skill's observation and action mapping checked against the training env (error < 2e-6). Hold W A S D (or arrows) to move, U to stand up, falls caught automatically; an obstacle field (bumps, blocks, 20 deg slopes, waves, stairs up and down) on keys 1-7.",
+"res": "Runs on a laptop CPU (1.8 ms per control step). Keys are read from the physical key state (X11 / Windows / macOS): an input method (ibus, Telex) and key auto-repeat broke key events. On the obstacle field the flat-trained walks get through bumps, blocks, slopes and waves with stumbles, fall on the way down the stairs and cannot climb them.",
+"clips": []
+}
+]
+},
+{
+"title": "Stand-up r68 [3 -> 2 legs]: from three legs to two",
+"when": "2026-12-14 21:51",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r68",
+"what": "[3 -> 2 legs] stand-up V2 from scratch, 1500 it: tail down after the 2 s ramp costs -10, two feet down with the tail up pays +4.",
+"res": "model_1499: stands up on two legs every time, 0 falls, tail off the ground after the ramp. The tail ends swung to one side, not straight back (r83 addresses this).",
+"clips": [
+{
+"f": "r68_r68_2_stand.mp4",
+"cap": "r68 2 stand"
+}
+]
+}
+]
+},
+{
+"title": "Biped r67 [2 legs]: 1.2 Hz clock, joint speed to 6 rad/s",
+"when": "2026-12-14 21:46",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r67",
+"what": "[2 legs] r64 model_3097 fine-tuned 800 it: gait clock 1.2 Hz, joint speed penalty above 6 rad/s, commands to 0.6 m/s.",
+"res": "model_3896: 0 falls; top 0.519 m/s at cmd 0.8 (r64 0.370), the fastest two-leg walk so far. At 0.6: 4.7 steps/s, 10.6 cm steps, no flight, joints at 68 % of no-load speed, knee RMS 0.45 N m. Overshoots slow, backward and sideways commands.",
+"clips": [
+{
+"f": "r67_r67_4_forward_0_35.mp4",
+"cap": "r67 4 forward 0.35"
+},
+{
+"f": "r67_r67_6_forward_0_60.mp4",
+"cap": "r67 6 forward 0.60"
+},
+{
+"f": "r67_r67_7_forward_0_80.mp4",
+"cap": "r67 7 forward 0.80"
+}
+]
+}
+]
+},
+{
+"title": "Biped r64/r65 [2 legs]: commands to 0.6 / 0.8",
+"when": "2026-12-13 16:37",
+"kind": "RL",
+"versions": [
+{
+"v": "V",
+"name": "r64",
+"what": "[2 legs] r63 model_2298 fine-tuned 800 it with forward commands up to 0.6 m/s.",
+"res": "model_3097: 0 falls; top 0.370 m/s at cmd 0.5; faster commands make it slower (0.8 -> 0.304). Servos far from their limits.",
+"clips": [
+{
+"f": "r64_r64_4_forward_0_35.mp4",
+"cap": "r64 4 forward 0.35"
+},
+{
+"f": "r64_r64_5_forward_0_50.mp4",
+"cap": "r64 5 forward 0.50"
+},
+{
+"f": "r64_r64_6_forward_0_60.mp4",
+"cap": "r64 6 forward 0.60"
+},
+{
+"f": "r64_r64_7_forward_0_80.mp4",
+"cap": "r64 7 forward 0.80"
+}
+]
+},
+{
+"v": "X",
+"name": "r65",
+"what": "[2 legs] as r64 with commands up to 0.8 m/s.",
+"res": "model_3097: 0 falls; top 0.336 m/s, worse than r64: too far a target.",
+"clips": [
+{
+"f": "r65_r65_4_forward_0_35.mp4",
+"cap": "r65 4 forward 0.35"
+},
+{
+"f": "r65_r65_5_forward_0_50.mp4",
+"cap": "r65 5 forward 0.50"
+},
+{
+"f": "r65_r65_6_forward_0_60.mp4",
+"cap": "r65 6 forward 0.60"
+},
+{
+"f": "r65_r65_7_forward_0_80.mp4",
+"cap": "r65 7 forward 0.80"
+}
+]
+}
+]
+},
+{
 "title": "Biped r63: faster two-leg walk",
 "when": "2026-12-13 13:56",
-"kind": "Scripted",
+"kind": "RL",
 "versions": [
 {
 "v": "V",
@@ -220,7 +913,7 @@ window.TIMELINE = [
 {
 "title": "Biped r57: two legs, tail up",
 "when": "2026-12-13 08:55",
-"kind": "Scripted",
+"kind": "RL",
 "versions": [
 {
 "v": "V",
@@ -3262,3 +3955,5 @@ window.TIMELINE = [
 ]
 }
 ];
+window.SUMMARY = [["[3 legs] omni walk", "r86 model_3497", "0 falls in all 8 directions, 31-56 mm/s (mean 47.8), 2.3 deg off course", "Chosen. Open: sideways foot slip (90 deg: 37 % of travel); no turning; flat ground only; re-check on the two-way tail knee model"], ["[2 legs] walk", "r67 model_3896", "top 0.52 m/s, 0 falls; turns, backward and sideways work", "Main two-leg policy. Overshoots slow commands (0.12 -> 0.22 m/s); knee RMS 0.45 N m; stands bow-legged (hip yaw -69 / +37 deg). r95 (cadence) did not fix the overshoot"], ["[2 legs] dash", "r87 model_4695", "top 0.655 m/s, 0 falls", "Speed probe only: heading drifts at low speed, weak backward / left turn, twice the body shake, knee RMS 0.48 N m"], ["[3 -> 2 legs] stand-up", "r97 model_4898", "upright (roll -6, pitch -9 deg), user tail pose within ~20 deg, CoM over the feet; uneven ground 56 % at the hardest row", "Legs touch each other; r92 model_3996 is the uneven-ground best (98 %) but with a curled tail and the CoM behind"], ["[any fall -> 3 legs] recovery", "r91 model_3097", "100 % back up from lying still, airborne 4 %, no jitter; catches falls from two legs too", "Gets up fast (~0.4 s)"], ["[2 -> 3 legs] sit down", "-", "not trained", "Needed by the supervisor (now: fall or reset)"]];
+window.SPEED = [{"name": "r64", "pts": [[0.12, 0.204, 0.004], [0.2, 0.258, 0.006], [0.3, 0.322, 0.009], [0.35, 0.345, 0.01], [0.5, 0.37, 0.015], [0.6, 0.357, 0.016], [0.8, 0.304, 0.013]]}, {"name": "r67", "pts": [[0.12, 0.222, 0.008], [0.2, 0.277, 0.009], [0.3, 0.352, 0.009], [0.35, 0.386, 0.009], [0.5, 0.466, 0.013], [0.6, 0.499, 0.016], [0.8, 0.519, 0.022], [1.0, 0.514, 0.023]]}, {"name": "r87", "pts": [[0.12, 0.275, 0.031], [0.2, 0.316, 0.032], [0.3, 0.386, 0.032], [0.35, 0.421, 0.031], [0.5, 0.52, 0.023], [0.6, 0.561, 0.025], [0.8, 0.622, 0.023], [1.0, 0.656, 0.022]]}, {"name": "r95", "pts": [[0.12, 0.244, 0.007], [0.2, 0.298, 0.007], [0.3, 0.374, 0.009], [0.35, 0.409, 0.01], [0.5, 0.476, 0.013], [0.6, 0.493, 0.016], [0.8, 0.498, 0.018], [1.0, 0.482, 0.021]]}];

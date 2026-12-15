@@ -72,9 +72,103 @@ register_mjlab_task(
   runner_cls=VelocityOnPolicyRunner,
 )
 register_mjlab_task(
+  task_id="Mjlab-Biped-Cadence2-Flat-Tripod",  # r95: cadence follows the command (0.6 -> 1.4 Hz), knee torque cost
+  env_cfg=tripod_biped_flat_env_cfg(fast=0.65, gait_freq=(0.6, 1.4, 0.6), speed_limit=6.0, knee_tau=0.35),
+  play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=0.65, gait_freq=(0.6, 1.4, 0.6), speed_limit=6.0, knee_tau=0.35),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
   task_id="Mjlab-Biped-Cadence-Flat-Tripod",  # r67: 1.2 Hz gait clock, joint speed penalty above 6 rad/s
   env_cfg=tripod_biped_flat_env_cfg(fast=0.6, gait_freq=1.2, speed_limit=6.0),
   play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=0.6, gait_freq=1.2, speed_limit=6.0),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+# r69-r75: speed ablations, all fine-tuned from r64 model_3097 with forward commands up to 1.0 m/s;
+# each changes one factor against the r69 control.
+for _rn, _name, _kw in (
+    ("r69", "Control", {}),
+    ("r70", "Freq16", {"gait_freq": 1.6}),
+    ("r71", "JointSpeed9", {"speed_limit": 9.0}),
+    ("r72", "Lean25", {"lean_deg": 25.0}),
+    ("r73", "HipYaw", {"hip_yaw_std": 1.2}),
+    ("r74", "Crouch", {"crouch_low": 0.13}),
+    ("r75", "Flight", {"flight": True})):
+  register_mjlab_task(
+    task_id=f"Mjlab-Biped-Speed{_name}-Flat-Tripod",
+    env_cfg=tripod_biped_flat_env_cfg(fast=1.0, **_kw),
+    play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=1.0, **_kw),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+    runner_cls=VelocityOnPolicyRunner,
+  )
+# r77-r82: the same ablations on top of r67 (1.2 Hz clock, joint speed cost above 6 rad/s),
+# forward commands up to 1.0 m/s; each against the r77 control (r67 trained on, unchanged).
+_R67 = {"gait_freq": 1.2, "speed_limit": 6.0}
+for _name, _kw in (
+    ("Control", {}), ("Lean25", {"lean_deg": 25.0}), ("HipYaw", {"hip_yaw_std": 1.2}),
+    ("Crouch", {"crouch_low": 0.13}), ("Flight", {"flight": True}), ("AvgTrack", {"avg_track": 0.5})):
+  register_mjlab_task(
+    task_id=f"Mjlab-Biped-Fast{_name}-Flat-Tripod",
+    env_cfg=tripod_biped_flat_env_cfg(fast=1.0, **_R67, **_kw),
+    play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=1.0, **_R67, **_kw),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+    runner_cls=VelocityOnPolicyRunner,
+  )
+register_mjlab_task(
+  task_id="Mjlab-Biped-Dash-Flat-Tripod",  # r87: top-speed probe from r67, paid for forward speed
+  env_cfg=tripod_biped_flat_env_cfg(fast=1.0, dash=True, **_R67),
+  play_env_cfg=tripod_biped_flat_env_cfg(play=True, fast=1.0, dash=True, **_R67),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-Standup-V4-Flat-Tripod",  # r90: r83 + the tail held still once up (no flapping foot)
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True, tail_still=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True, tail_still=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-Standup-V5-Flat-Tripod",  # r93: user tail pose, tail may brush the ground, CoM over the feet
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True, tail_still=True, r93=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True, tail_still=True, r93=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-Standup-V6-Flat-Tripod",  # r94: V5 + L1 pull of the tail to the user pose
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True, tail_still=True, r93=True, r94=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True, tail_still=True, r93=True, r94=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+for _rough, _tag in ((False, "Flat"), (True, "Rough")):  # r97: V6 + upright trunk, height, leg symmetry
+  register_mjlab_task(
+    task_id=f"Mjlab-Standup-V7-{_tag}-Tripod",
+    env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True, tail_still=True, r93=True, r94=True, r97=True, rough=_rough),
+    play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True, tail_still=True, r93=True, r94=True, r97=True, rough=_rough),
+    rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+    runner_cls=VelocityOnPolicyRunner,
+  )
+register_mjlab_task(
+  task_id="Mjlab-Standup-V6-Rough-Tripod",  # r96: r94's tail and CoM terms on r92's uneven ground
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True, tail_still=True, r93=True, r94=True, rough=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True, tail_still=True, r93=True, r94=True, rough=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-Standup-V4-Rough-Tripod",  # r92: V4 on bumps / steps / slopes / waves, terrain curriculum
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True, tail_still=True, rough=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True, tail_still=True, rough=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-Standup-V3-Flat-Tripod",  # r83: r68 + tail pulled straight back after the ramp
+  env_cfg=tripod_standup_flat_env_cfg(late_tail=True, tail_pose=True),
+  play_env_cfg=tripod_standup_flat_env_cfg(play=True, late_tail=True, tail_pose=True),
   rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.5),
   runner_cls=VelocityOnPolicyRunner,
 )
@@ -109,6 +203,36 @@ register_mjlab_task(
 )
 
 # Balance on two feet by shifting the hips, reach the third foot out (reach.py).
+from .recover_env_cfg import tripod_recover_flat_env_cfg, tripod_recover_static_env_cfg  # noqa: E402
+
+register_mjlab_task(
+  task_id="Mjlab-Recover-Flat-Tripod",  # r88: any fall -> three-leg SPIDER stance
+  env_cfg=tripod_recover_flat_env_cfg(),
+  play_env_cfg=tripod_recover_flat_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-RecoverStatic-Flat-Tripod",  # r89: lying still -> three-leg SPIDER stance, slow
+  env_cfg=tripod_recover_static_env_cfg(),
+  play_env_cfg=tripod_recover_static_env_cfg(play=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-RecoverNoAir-Flat-Tripod",  # r91: r89 with the whole body kept on the ground
+  env_cfg=tripod_recover_static_env_cfg(no_air=True),
+  play_env_cfg=tripod_recover_static_env_cfg(play=True, no_air=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
+register_mjlab_task(
+  task_id="Mjlab-RecoverStatic-Drop-Flat-Tripod",  # r89 bank / eval video: r88 random drop start
+  env_cfg=tripod_recover_static_env_cfg(drop_start=True),
+  play_env_cfg=tripod_recover_static_env_cfg(play=True, drop_start=True),
+  rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.01, init_std=0.5),
+  runner_cls=VelocityOnPolicyRunner,
+)
 from .reach_env_cfg import tripod_reach_flat_env_cfg  # noqa: E402
 
 register_mjlab_task(
@@ -177,6 +301,16 @@ if _Path(WALK_KEYFRAMES).exists():
                                                heading_obs=True, lat_sq=True, omni=True),
       play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True,
                                                     heading_sq=True, heading_obs=True, lat_sq=True, omni=True),
+      rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
+      runner_cls=VelocityOnPolicyRunner,
+    )
+    register_mjlab_task(  # r86: omni with the along-track position freed and travel speed paid
+      task_id="Mjlab-Imitate-OmniFree-Flat-Tripod",
+      env_cfg=tripod_walk_imitate_flat_env_cfg(v2=True, v4=True, v5=True, straight=True, heading_sq=True,
+                                               heading_obs=True, lat_sq=True, omni=True, free_speed=True),
+      play_env_cfg=tripod_walk_imitate_flat_env_cfg(play=True, v2=True, v4=True, v5=True, straight=True,
+                                                    heading_sq=True, heading_obs=True, lat_sq=True, omni=True,
+                                                    free_speed=True),
       rl_cfg=tripod_ppo_runner_cfg(entropy_coef=0.02, init_std=0.4),
       runner_cls=VelocityOnPolicyRunner,
     )

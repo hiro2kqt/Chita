@@ -1,4 +1,7 @@
-# octo
+# Chita
+
+Chita (from Sanskrit *chitraka*, the root of "cheetah") is the robot's name; the repository,
+folders and paths keep the old name `octo`.
 
 Small legged-robot experiments in MuJoCo. Main design: a tripod robot with two
 5-DoF legs and a rear leg that doubles as a tail, sized for Feetech HD-1910
@@ -250,6 +253,39 @@ Timeline of every version, run and experiment: [timeline/index.html](timeline/in
   21.2, r61 18.5 with a 4.8 mm/s direction), mean 3.8 deg off course.
 - Biped r63 (r57 fine-tuned with forward commands up to 0.35 m/s): 0.345 m/s forward, 0 falls.
 - Timeline page: poster thumbnails for every clip; clips load as they scroll into view.
+- Biped speed (r64-r82, [2 legs]): r67 (1.2 Hz gait clock, joint speed penalty above 6 rad/s)
+  0.519 m/s; r71 showed the joint speed cap was the limit; lean, free pelvis, crouch, flight and
+  averaged-velocity ablations (r78-r82) did not beat r67. r87 (`Mjlab-Biped-Dash-Flat-Tripod`,
+  paid for speed) reaches 0.655 m/s but loads the knees above the servo's continuous rating.
+- Stand-up [3 -> 2 legs]: r68 (`Standup-V2`) stands on two legs; r83 / r90 (`Standup-V3/V4`) pull
+  the tail to a pose and still its flapping foot (r90: 0.1 deg). `scripts/render_side.py` films one
+  robot side-on and measures the tail joints.
+- Three-leg omni walk [3 legs]: r84 re-picks the 135/225 loop cycles (24 mm/s); r86
+  (`Mjlab-Imitate-OmniFree-Flat-Tripod`, along-track position freed, travel paid) is the best:
+  0 falls, 48 mm/s mean over 8 directions, 2.3 deg off course. `scripts/foot_slip.py` measures foot
+  slip at the touching corners of the box feet.
+- Fall recovery [any fall -> 3 legs] (`tasks/recover_env_cfg.py`): r88 from random drops (92 %);
+  r89 from a bank of settled lying poses (`scripts/gen_lying_bank.py`), 100 %, no jitter; r91
+  forbids jumping (whole body airborne 4 %). `scripts/eval_recover.py` (with `--pre` to fall and
+  lie still first) reports recovery per start class, joint speed, hops and jitter.
+- Uneven-ground stand-up (r92, `tasks/rough_standup.py`): bumps, steps, slopes and waves built
+  from boxes and convex prisms (height fields gave bad box-foot contacts on the GPU) with a
+  terrain curriculum; `scripts/eval_standup_rough.py` scores per terrain type and difficulty.
+- Two-way tail knee model (`experiments/t_foot_ankle_light_noyaw_tailknee`, rear knee -2.6..2.6
+  rad: the HD-1910 is a wide-range bus servo). Stand-up V5/V6 (r93, r94): the tail pose chosen in
+  a browser drag tool (`timeline/tail_pose/index.html`), tail may brush the ground, CoM paid for sitting over the soles.
+  `scripts/eval_standup_pose.py` reports tail angles, tail load, CoM and a push test.
+- `timeline/status.py` writes a live training status page for the GPU pod.
+- Stand-up r92 (uneven ground, 98 % at the hardest row), r94 (user tail pose, CoM over the feet) and
+  r97 (r94 + upright trunk and leg symmetry on uneven ground); r95 tried a command-following gait
+  cadence for the two-leg walk (slow commands still overshoot). `scripts/stance_stats.py` (trunk
+  tilt, leg asymmetry), `scripts/eval_standup_pose.py`, `scripts/eval_standup_rough.py --task`.
+- `scripts/chita_play.py`: keyboard demo of all skills with an if-else supervisor in plain MuJoCo
+  (training servo model, observations checked against the training env); obstacle field with
+  stairs; packaged for laptops as a zip (numpy assets, no torch). Keys are read from the physical
+  key state, since input methods and key auto-repeat broke key events.
+- Timeline: a table of representative models per leg mode and a commanded-vs-measured speed chart
+  for the two-leg runs at the top of the page.
 
 ### 0.1.0 (2026-12-10)
 

@@ -1,13 +1,13 @@
 """List every 3-step cycle of the walk_dir{0,45}.json references: feet order, lifts from the tri_walk
 log, cycle travel angle vs the travel direction, yaw change. Picks loop_from_step for walk_multi.
-Usage: ref_cycles.py REFDIR (with walk_dir*.json and ref_dir*.log)"""
+Usage: ref_cycles.py REFDIR [DIR ...] (with walk_dir*.json and ref_dir*.log)"""
 import json, math, re, sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, "src")
 from mjlab_tripod.tasks.walk_imitate import build_walk
 R = Path(sys.argv[1])
-for d in (0, 45):
+for d in [int(x) for x in sys.argv[2:]] or (0, 45):
     p = R / f"walk_dir{d}.json"
     jn = json.loads(p.read_text())["joint_names"]
     Q, Z, G, XY, YAW, F, U, S = build_walk(p, jn, 0.02)

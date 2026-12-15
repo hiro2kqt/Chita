@@ -57,9 +57,24 @@ LIN_X_FAST = (-0.15, 0.35)
 
 
 def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0, gait_freq: float = GAIT_FREQ,
-                              speed_limit: float = 3.0) -> ManagerBasedRlEnvCfg:
+                              speed_limit: float = 3.0, lean_deg: float = 0.0, hip_yaw_std: float = 0.0,
+                              crouch_low: float = 0.0, flight: bool = False,
+                              avg_track: float = 0.0, dash: bool = False, knee_tau: float = 0.0) -> ManagerBasedRlEnvCfg:
   """fast: top forward command in m/s from the start (0: the r57 curriculum). The gait clock stays
-  at GAIT_FREQ, so a faster command means longer strides."""
+  at GAIT_FREQ, so a faster command means longer strides.
+
+  Speed ablations (r69-r75, one factor each; 0 / False keeps the r64 setting):
+    lean_deg: nose-down trunk pitch free up to this angle (roll stays limited to 10 deg);
+    hip_yaw_std: posture std of the main-leg hip yaw while moving (pelvis rotation; r64: 0.5);
+    crouch_low: trunk height free between crouch_low and the keyframe height (r64: pulled to 0.173);
+    flight: both main feet may leave the ground (no hop / micro-hop cost, softer bounce cost);
+    avg_track: track the xy velocity averaged over this many seconds, not the instantaneous one.
+
+  dash (r87): top-speed probe, not a usable gait. Fixed straight-ahead command, paid linearly for
+  forward speed (no tracking), free rhythm (no gait clock), flight allowed, joint speed free up to
+  the servo's no-load speed, trunk free to lean 25 deg and crouch to 0.13 m. Still: DC-motor servo
+  model, falls end the episode, no foot slip, tail off the ground, heading held.
+  """
   cfg = tripod_crawl_flat_env_cfg(play=play)
 
   # -- robot: start in the two-leg keyframe (also the action offset and pose target)
@@ -106,6 +121,14 @@ def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0, gait_freq: 
   cfg.rewards["base_height"] = RewardTermCfg(
     func=crawl_rewards.base_height, weight=1.0, params={"target": TRUNK_HEIGHT, "std": 0.025})
   cfg.rewards["upright"].params["limit_deg"] = 10.0
+  if lean_deg:
+    cfg.rewards["upright"] = RewardTermCfg(
+      func=crawl_rewards.upright_pitch_band, weight=cfg.rewards["upright"].weight,
+      params={"forward_deg": lean_deg, "limit_deg": 10.0})
+  if crouch_low:
+    cfg.rewards["base_height"] = RewardTermCfg(
+      func=crawl_rewards.base_height_band, weight=1.0,
+      params={"low": crouch_low, "high": TRUNK_HEIGHT + 0.01, "std": 0.025})
   cfg.rewards["flat_feet"] = RewardTermCfg(
     func=crawl_rewards.flat_feet, weight=0.3,
     params={"sensor_name": feet, "std": 0.2,
@@ -136,6 +159,51 @@ def tripod_biped_flat_env_cfg(play: bool = False, fast: float = 0.0, gait_freq: 
   cfg.rewards["base_vertical_vel"].weight = -10.0
   cfg.rewards["joint_speed_excess"] = RewardTermCfg(
     func=crawl_rewards.joint_speed_excess, weight=-0.1, params={"limit": speed_limit})  # rad/s; r67: 6 (3 = 25 % of the servo)
+
+  if avg_track:
+    tr = cfg.rewards["track_linear_velocity"]
+    cfg.rewards["track_linear_velocity"] = RewardTermCfg(
+      func=crawl_rewards.track_lin_xy_avg, weight=tr.weight, params={**tr.params, "tau": avg_track})
+  if flight:
+    cfg.rewards["feet_airborne"].weight = 0.0
+    cfg.rewards["micro_hop"].weight = 0.0
+    cfg.rewards["base_vertical_vel"].weight = -2.0
+  if hip_yaw_std:
+    hips_rest = r"(rear_hip_yaw|.*_hip_roll|.*_foot_roll)"
+    main_yaw = r"(left|right)_hip_yaw"
+    legs = r".*_(hip_pitch|knee|ankle_pitch)"
+    pose = cfg.rewards["pose"].params
+    pose["std_standing"] = {hips_rest: 0.1, main_yaw: 0.1, legs: 0.15}
+    for k in ("std_walking", "std_running"):
+      pose[k] = {hips_rest: 0.5, main_yaw: hip_yaw_std, legs: 0.8}
+
+  if dash:
+    twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = (1.0, 1.0), (0.0, 0.0), (0.0, 0.0)
+    twist.rel_standing_envs = 0.0
+    twist.heading_command = False  # straight ahead only, no random heading targets
+    twist.ranges.heading = None
+    if not play:
+      cfg.curriculum["command_vel"].params["velocity_stages"] = [
+        {"step": 0, "lin_vel_x": (1.0, 1.0), "lin_vel_y": (0.0, 0.0), "ang_vel_z": (0.0, 0.0)}]
+    for k in ("track_linear_velocity", "progress", "gait_contact", "step_cycle", "feet_airborne",
+              "micro_hop"):
+      cfg.rewards[k].weight = 0.0
+    cfg.rewards["forward_speed"] = RewardTermCfg(
+      func=crawl_rewards.forward_speed, weight=6.0, params={"cap": 1.5})
+    cfg.rewards["lateral_speed"] = RewardTermCfg(func=crawl_rewards.lateral_speed_sq, weight=-4.0)
+    cfg.rewards["base_vertical_vel"].weight = -2.0
+    cfg.rewards["joint_speed_excess"].params["limit"] = 11.9
+    cfg.rewards["upright"] = RewardTermCfg(
+      func=crawl_rewards.upright_pitch_band, weight=cfg.rewards["upright"].weight,
+      params={"forward_deg": 25.0, "limit_deg": 10.0})
+    cfg.rewards["base_height"] = RewardTermCfg(
+      func=crawl_rewards.base_height_band, weight=1.0,
+      params={"low": 0.13, "high": TRUNK_HEIGHT + 0.01, "std": 0.025})
+    cfg.rewards["pose"].weight *= 0.5
+
+  if knee_tau:  # r95: knee torque above the continuous rating costs
+    cfg.rewards["knee_torque"] = RewardTermCfg(
+      func=crawl_rewards.knee_torque_excess, weight=-1.0, params={"limit": knee_tau})
 
   # -- terminations: back on three legs, or tipped
   cfg.terminations["too_low"] = TerminationTermCfg(

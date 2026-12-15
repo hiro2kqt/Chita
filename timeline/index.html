@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Octo tripod timeline</title>
+<title>Chita timeline</title>
 <meta name="claude:search" content="Timeline of a three-legged robot learning to walk in MuJoCo, newest first: every experiment and version with what changed, the measured result, a green V or grey X verdict and all of its simulation clips. Quiet portfolio style with a sticky side menu, serif headings and a white card on a warm off-white page.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <style>
@@ -51,22 +51,39 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color
 @media(max-width:960px){.side{display:none}.page{padding:20px 10px}}
 @media(max-width:640px){.box{padding:24px 16px}h1{font-size:2rem}.clips{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.top h2{font-family:var(--serif);font-size:1.35rem;font-weight:600;margin:30px 0 10px}
+.tw{overflow-x:auto}table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.sum th,table.sum td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--border)}
+table.sum th{color:var(--muted);font-weight:600;font-size:13px}table.sum td.m{white-space:nowrap;font-weight:600}
+.top{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05)}.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block;font:12px "Segoe UI",Arial,sans-serif}
+.chart .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;white-space:nowrap}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--body);margin:4px 0 0}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.cap{color:var(--muted);font-size:13px;margin:6px 0 0}
 </style>
 </head>
 <body>
 <div class="page">
 <nav class="side" id="side"></nav>
 <main class="box">
-<h1>Octo tripod</h1>
+<h1>Chita</h1>
 <p class="sub">A three-legged robot learning to walk in MuJoCo. Newest first.</p>
 <div class="links">
 <a class="l" href="https://github.com/hiro2kqt/octo">Repository</a>
 <a class="l" href="https://github.com/hiro2kqt/octo#changelog">Changelog</a>
 <a class="l" href="https://github.com/hiro2kqt/octo/blob/main/train/RUNS.md">Training runs</a>
-<a class="l" href="gait.html">Gait algorithm (rolling triangle)</a>
+<a class="l" href="gait.html">Gait algorithm (rolling triangle)</a> <a class="l" href="status.html">Training status (live)</a>
 <a class="l" href="https://github.com/hiro2kqt/octo/tree/ckpt-tri-walk-m8">Checkpoint m8</a>
 <a class="l" href="https://github.com/hiro2kqt/octo/blob/main/train/scripts/tri_walk.py">tri_walk.py</a>
 </div>
+<section class="top">
+<h2>Representative models</h2>
+<div class="tw"><table class="sum" id="sum"></table></div>
+<h2>Two-leg walk [2 legs]: commanded vs measured forward speed</h2>
+<div class="chart" id="speed"><div class="tip" id="tip"></div></div>
+<div class="legend" id="legend"></div>
+<p class="cap">Simulation, 16 robots per point, straight-ahead commands. Dashed line: measured = commanded. Below the line it is slower than asked, above it faster. Hover for values.</p>
+</section>
 <div class="bar" id="bar">
 <button id="f-all" data-f="all" aria-pressed="true">All</button>
 <button id="f-v" data-f="V" aria-pressed="false"><span class="b V">V</span> kept</button>
@@ -79,6 +96,43 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color
 </div>
 <script src="data.js"></script>
 <script>
+{
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S = window.SUMMARY || [];
+document.getElementById("sum").innerHTML = "<tr><th>Mode</th><th>Model</th><th>Result (sim)</th><th>Status</th></tr>" +
+  S.map(r => `<tr><td>${esc(r[0])}</td><td class="m">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+const P = window.SPEED || [], box = document.getElementById("speed"), tip = document.getElementById("tip");
+const W = 640, H = 330, L = 48, R = 56, T = 14, B = 40, xmax = 1.0, ymax = 0.7;
+const X = v => L + v / xmax * (W - L - R), Y = v => T + (1 - v / ymax) * (H - T - B);
+const col = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Commanded vs measured forward speed for the two-leg runs">`;
+for (let v = 0; v <= ymax + 1e-9; v += 0.1) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" fill="var(--muted)">${v.toFixed(1)}</text>`;
+for (let v = 0; v <= xmax + 1e-9; v += 0.2) g += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle" fill="var(--muted)">${v.toFixed(1)}</text>`;
+g += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" fill="var(--muted)">commanded forward speed (m/s)</text>`;
+g += `<text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" fill="var(--muted)">measured (m/s)</text>`;
+g += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(ymax)}" y2="${Y(ymax)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+P.forEach((s, i) => {
+  const d = s.pts.map((p, j) => `${j ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  g += `<path d="${d}" fill="none" stroke="${col[i]}" stroke-width="2" stroke-linejoin="round"/>`;
+  s.pts.forEach(p => g += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${col[i]}" stroke="var(--card)" stroke-width="2"/>`);
+  const e = s.pts[s.pts.length - 1];
+  g += `<text x="${X(e[0]) + 8}" y="${Y(e[1]) + 4}" fill="var(--text)" font-weight="600">${esc(s.name)}</text>`;
+});
+g += `<line id="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/></svg>`;
+box.insertAdjacentHTML("beforeend", g);
+document.getElementById("legend").innerHTML = P.map((s, i) => `<span><i style="background:${col[i]}"></i>${esc(s.name)}</span>`).join("") + `<span><i style="background:var(--muted)"></i>command (y = x)</span>`;
+const cmds = [...new Set(P.flatMap(s => s.pts.map(p => p[0])))].sort((a, b) => a - b);
+const svg = box.querySelector("svg"), xh = svg.querySelector("#xh");
+svg.querySelector("#hit").addEventListener("mousemove", ev => {
+  const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * W;
+  const c = cmds.reduce((a, b) => Math.abs(X(b) - sx) < Math.abs(X(a) - sx) ? b : a);
+  xh.setAttribute("x1", X(c)); xh.setAttribute("x2", X(c)); xh.setAttribute("visibility", "visible");
+  tip.innerHTML = `<b>command ${c.toFixed(2)} m/s</b><br>` + P.map((s, i) => { const p = s.pts.find(q => q[0] === c); return p ? `<span style="color:${col[i]}">●</span> ${esc(s.name)}: ${p[1].toFixed(3)} ± ${p[2].toFixed(3)} m/s` : ""; }).filter(Boolean).join("<br>");
+  tip.style.display = "block";
+  const px = X(c) / W * r.width; tip.style.left = Math.min(px + 12, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = "8px";
+});
+svg.querySelector("#hit").addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
+}
 {
 const D = window.TIMELINE || [];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

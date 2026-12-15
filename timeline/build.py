@@ -192,6 +192,103 @@ def it_of(p: Path) -> int:
 
 # ---- older work: hand-written versions --------------------------------------------------
 OLD = [
+  ("Stand-up r97 [3 -> 2 legs]: upright trunk and symmetric legs on uneven ground", "2026-12-15", [
+    ("V", "r97", "[3 -> 2 legs] r94 fine-tuned 1500 it on the uneven ground of r92 (Standup-V7-Rough, two-way tail knee model): trunk tilt beyond 5 deg costs, trunk height held (std 2 cm), left-right leg symmetry (hip pitch, knee, ankle).",
+     "model_4898. Flat ground: trunk roll -6.1 / pitch -9.3 deg (r94 -19.7 / -26.9), height 17.3 cm (r94 14.7), both knees straight. Tail servos 1..5 = -2, 0, -40, -31, -9 deg (target 0, 0, -19, -34, 0), off the ground. CoM +0.52 cm; backward push 0.3 m/s 0 % fell, 0.4: 25 %; forward 0.3: 56 %. Uneven ground: stood 97 % at row 3, 77 % at row 6, 56 % at the hardest row (r92 98 %). Known issue: the two legs touch each other 99 % of the time (shanks and feet pressed together).",
+     sorted(Path("/mnt/ssd1/octo/videos_r97/titled").glob("*.mp4")))]),
+  ("Biped r95 [2 legs]: cadence that follows the command", "2026-12-15", [
+    ("X", "r95", "[2 legs] r67 fine-tuned 800 it (Biped-Cadence2): gait clock 0.6 Hz at rest rising to 1.4 Hz at 0.6 m/s (phase integrated per step), forward commands to 0.65, knee torque above 0.35 N m costs.",
+     "model_4695: 0 falls; top 0.50 m/s (r67 0.52); slow commands still overshoot, slightly more than r67 (0.12 -> 0.24 m/s): it lengthened its steps instead. Knee RMS 0.41-0.43 N m (r67 0.45).",
+     sorted(Path("/mnt/ssd1/octo/videos_r95/titled").glob("*.mp4")))]),
+  ("Stand-up r92 / r94 [3 -> 2 legs]: uneven ground; tail pose and CoM", "2026-12-15", [
+    ("V", "r94", "[3 -> 2 legs] r93 model_2800 fine-tuned 600 it (Standup-V6): an L1 pull of the tail joints to the user's pose (0, 0, -19, -34, 0 deg), wider pose pay.",
+     "model_3399: tail 4, -8, -54, -50, 1 deg: centred, knee bent the cheetah way; CoM +0.32 cm; backward pushes up to 0.5 m/s 0 % fell (r90 fell at 0.2). But it stands tilted (trunk roll -19.7, pitch -26.9 deg), crouched 14.7 cm, one knee 62 deg and one straight: it met the CoM target by leaning. r97 fixes that.",
+     sorted(Path("/mnt/ssd1/octo/videos_r94/titled").glob("*.mp4"))),
+    ("V", "r92", "[3 -> 2 legs] r90 fine-tuned 1500 it on uneven ground (tasks/rough_standup.py): bumps, 2 cm steps, 10 deg slopes, 1 cm waves from boxes and convex prisms (height fields gave bad foot contacts on the GPU), terrain curriculum.",
+     "model_3996: stood at the hardest row 98 % (bumps 100, steps 94, slope 97, waves 100); r90 34 %, r83 32 %. Keeps r90's curled tail and its CoM 1.1 cm behind the feet. Clips with CPU physics fell more often than the GPU score: the contacts differ; clips use GPU physics.",
+     sorted(Path("/mnt/ssd1/octo/videos_r92/titled").glob("*.mp4")))]),
+  ("Keyboard demo: all skills with an if-else supervisor", "2026-12-15", [
+    ("V", "chita_play", "train/scripts/chita_play.py (and Y:\\octo\\chita_play.zip): the four skills (r91 recover / stand on three legs, r86 three-leg walk, r92 stand-up, r67 two-leg walk) rebuilt in plain MuJoCo with the training servo model; each skill's observation and action mapping checked against the training env (error < 2e-6). Hold W A S D (or arrows) to move, U to stand up, falls caught automatically; an obstacle field (bumps, blocks, 20 deg slopes, waves, stairs up and down) on keys 1-7.",
+     "Runs on a laptop CPU (1.8 ms per control step). Keys are read from the physical key state (X11 / Windows / macOS): an input method (ibus, Telex) and key auto-repeat broke key events. On the obstacle field the flat-trained walks get through bumps, blocks, slopes and waves with stumbles, fall on the way down the stairs and cannot climb them.",
+     [])]),
+  ("Stand-up stance r90 / r93 [3 -> 2 legs]: still tail, tail pose, CoM over the feet", "2026-12-15", [
+    ("X", "r93 stopped", "[3 -> 2 legs] r90 fine-tuned on the two-way tail knee model (experiments/t_foot_ankle_light_noyaw_tailknee): the tail posed by the user in the drag tool (tail_pose/index.html; servos 1..5 = 0, 0, -19, -34, 0 deg) may brush the ground (<= 15 % of the weight), tail joints near a limit cost, CoM paid for sitting over the two soles.",
+     "Stopped at model_2800 (300 it). The CoM part worked: CoM +0.27 cm ahead of the soles (r90 -1.12 cm, behind); backward push 0.3 m/s: 0 % fell (r90 100 %). The tail did not move to the target (servo 3 -116 deg, servo 4 +73 deg): the exp(-err/0.15^2) pose pay is ~0 that far away, so it gives no pull. r94 adds an L1 pull.",
+     []),
+    ("V", "r90", "[3 -> 2 legs] r83 fine-tuned 500 it: after the ramp tail joint speed costs (tail foot roll x4), pose pull tighter.",
+     "model_2497: tail foot roll after 3 s 0.1 deg / 0.00 rad/s (r83 11.4 deg / 0.36 rad/s), 0/16 falls. But the tail sits against four joint limits (yaw 95 deg, roll 29, pitch -132, foot roll -46): swung to one side and folded up. CoM 1.12 cm behind the feet; a 0.2 m/s backward push tips it over (forward 0.4 m/s is fine).",
+     sorted(Path("/mnt/ssd1/octo/videos_r90/titled").glob("*.mp4")))]),
+  ("Fall recovery r89 / r91 [any fall -> 3 legs]: get up from lying still, no jumping", "2026-12-15", [
+    ("V", "r91", "[any fall -> 3 legs] r89 fine-tuned 800 it: some part of the robot must touch the ground; each airborne step costs, 3 in a row (60 ms) end the episode.",
+     "model_3097, 256 starts from a settled lying pose: 100 % up and held, median 0.44 s. Whole body airborne (>= 2 steps): 4 % (r89 22 %), on its back 9 % (r89 53 %). Jitter 0. Still gets up fast (~0.4 s).",
+     sorted(Path("/mnt/ssd1/octo/videos_r91/titled").glob("*.mp4"))),
+    ("V", "r89", "[any fall -> 3 legs] r88 fine-tuned 800 it from a bank of 20 000 settled lying poses (gen_lying_bank.py), 8 s episodes; joint speed above 5 rad/s, action rate, jitter once up and hops cost.",
+     "model_2298: 100 % up and held (r88 92 % / 66 %), jitter 0.00 rad/s (r88 3.3), peak joint speed median 7.7 rad/s (r88 8.7), median 0.42 s. Whole body airborne 22 % (on its back 53 %).",
+     sorted(Path("/mnt/ssd1/octo/videos_r89/titled").glob("*.mp4")))]),
+  ("Biped dash r87 [2 legs]: top speed", "2026-12-15", [
+    ("V", "r87", "[2 legs] r67 model_3896 fine-tuned 800 it, paid for forward speed (dash).",
+     "model_4695: top 0.655 m/s, 0 falls; 5.4 steps/s, 12.1 cm steps, pitch 16 deg, 8 % flight. Hip pitch at 70 % of the servo speed, torque p99 at stall (0.98 N m), knee RMS 0.48-0.49 N m above the 0.35 continuous rating: too hot for a real servo over long runs.",
+     sorted(Path("/mnt/ssd1/octo/videos_r87/titled").glob("*.mp4")))]),
+  ("Fall recovery r88 [any fall -> 3 legs]: back up from any fall", "2026-12-15", [
+    ("V", "r88", "[any fall -> 3 legs] from scratch, 1500 it: dropped from 10-20 cm at a random orientation (on its side, back, nose), joints off by up to 1.5 rad; must return to the SPIDER three-leg stance and hold it. Clip: 8 falls in a row.",
+     "model_1499, 256 falls: 92 % back in the stance at the end (on its side 92 %, on its back 96 %), median 0.48 s to get up (on its back 0.68 s); untrained 0 % from side or back. Once up it never tips again, but lifts a foot about 10 % of the time (66 % stay planted >= 90 % of the last second).",
+     sorted(Path("/mnt/ssd1/octo/videos_r88/titled").glob("*.mp4")))]),
+  ("RL omni r85 / r86 [3 legs]: faster references, travel paid", "2026-12-15", [
+    ("V", "r86 best", "[3 legs] r84 fine-tuned 600 it: along-track position freed, travel speed paid, joints looser.",
+     "model_3497: the best three-leg walk so far. 0 falls in all 8 directions, 31-56 mm/s (mean 48, r84 24); off course mean 2.3 deg, worst 4.6 (r84 3.9 / 6.8). Servos lighter than r84: RMS <= 0.27 N m, p99 speed <= 37 %, at torque limit <= 2 %. Foot slip at the touching corner 8-37 % of travel (r84 24-69 %); worst in sideways walks (90: right foot 37 %). Joint error vs reference 0.26 rad (r84 0.15): it departs from the keyframe gait.",
+     sorted(Path("/mnt/ssd1/octo/videos_r86/titled").glob("*.mp4"))),
+    ("X", "r85", "[3 legs] r84 fine-tuned 600 it on references time-scaled x3.2 (was x2.4).",
+     "model_3497: 0 falls; 25-44 mm/s (mean 32); off course 225 deg -11.4 (worse). Beaten by r86.",
+     sorted(Path("/mnt/ssd1/octo/videos_r85/titled").glob("*.mp4")))]),
+  ("Stand-up r83 [3 -> 2 legs]: tail straight back", "2026-12-15", [
+    ("V", "r83", "[3 -> 2 legs] r68 fine-tuned 500 it: after the ramp the tail is pulled straight back.",
+     "model_1998: stands on two legs, 0 falls. The front view hid the tail: side-on it is folded up behind the trunk and its foot keeps flapping (rear_foot_roll 11.4 deg range, 0.36 rad/s RMS after 3 s; r68 19.5 deg, 0.50). r90 stills it.",
+     sorted(Path("/mnt/ssd1/octo/videos_r83/titled").glob("*.mp4")))]),
+  ("Biped speed ablations on r67 [2 legs] (r79-r82)", "2026-12-15", [
+    ("X", "r79 free pelvis", "[2 legs] as r77 control, plus main hip yaw (pelvis rotation) free.",
+     "model_4695: 0 falls; top 0.454 m/s (r77 control 0.470).", sorted(Path("/mnt/ssd1/octo/videos_r79/titled").glob("*.mp4"))),
+    ("X", "r80 crouch", "[2 legs] as r77, trunk height free from 13 cm.",
+     "model_4695: 0 falls; top 0.447 m/s.", sorted(Path("/mnt/ssd1/octo/videos_r80/titled").glob("*.mp4"))),
+    ("X", "r81 flight", "[2 legs] as r77, flight phase allowed.",
+     "model_4695: 0 falls; top 0.486 m/s (+3 %), still below r67 0.519.", sorted(Path("/mnt/ssd1/octo/videos_r81/titled").glob("*.mp4"))),
+    ("X", "r82 averaged velocity", "[2 legs] as r77, tracks the velocity averaged over 0.5 s (sway and surge allowed).",
+     "model_4695: 0 falls; top 0.485 m/s (+3 %), still below r67 0.519.", sorted(Path("/mnt/ssd1/octo/videos_r82/titled").glob("*.mp4")))]),
+  ("RL omni r84 [3 legs]: loop start fixed for 135 / 225", "2026-12-14", [
+    ("V", "r84", "[3 legs] r62 model_2499 fine-tuned 400 it after re-picking the looped cycle of the 135 and 225 references (loop_from_step 13). One clip per direction, 16 robots, 40 s.",
+     "model_2898: 0/16 falls in all 8 directions, 17.6-30.9 mm/s (mean 24.4, r62 21.2). Off course: 45 -4.2 deg (r62 +8.5), 225 -2.5 (r62 -6.7); mean 3.9 deg (r62 3.8): 180 (-6.8) and 90 (+6.2) are now the worst. Diagonals 45/315 follow the reference pose loosely (joint error 0.31 rad, others 0.1).",
+     sorted(Path("/mnt/ssd1/octo/videos_r84/titled").glob("*.mp4")))]),
+  ("Biped speed ablations on r67 [2 legs] (r77, r78)", "2026-12-15", [
+    ("X", "r77 control", "[2 legs] r67 model_3896 fine-tuned 800 it, commands up to 1.0 m/s, nothing else changed: the baseline for r78-r82.",
+     "model_4695: 0 falls; top 0.470 m/s at cmd 0.6 (r67 0.519): commands out of reach make it slower. 4.3 steps/s, 10.8 cm steps.",
+     sorted(Path("/mnt/ssd1/octo/videos_r77/titled").glob("*.mp4"))),
+    ("X", "r78 lean 25", "[2 legs] as r77, plus the trunk may pitch nose-down up to 25 deg without cost.",
+     "model_4695: 0 falls; top 0.468 m/s, same as the control. It did not use the freedom: mean pitch 8.4 deg (r77 7.3).",
+     sorted(Path("/mnt/ssd1/octo/videos_r78/titled").glob("*.mp4")))]),
+  ("Biped speed ablations on r64 [2 legs] (r69-r71)", "2026-12-14", [
+    ("X", "r69 control", "[2 legs] r64 model_3097 fine-tuned 800 it, commands up to 1.0 m/s, 0.8 Hz clock, joint speed limit 3 rad/s.",
+     "model_3896: 0 falls; top 0.348 m/s at cmd 0.5, then slower (1.0 -> 0.234). Commands alone do not add speed.",
+     sorted(Path("/mnt/ssd1/octo/videos_r69/titled").glob("*.mp4"))),
+    ("X", "r70 clock 1.6 Hz", "[2 legs] as r69, gait clock 1.6 Hz (each foot; about 3.2 steps/s in all).",
+     "model_3896: 0 falls; top 0.330 m/s. It followed the clock at 3.3 steps/s, slower than the 4.1 r64 chose itself; tail foot roll held at its torque limit.",
+     sorted(Path("/mnt/ssd1/octo/videos_r70/titled").glob("*.mp4"))),
+    ("V", "r71 joint speed 9", "[2 legs] as r69, joint speed penalty only above 9 rad/s (was 3).",
+     "model_3896: 0 falls; top 0.497 m/s (r69 0.348): the joint speed cap was a real limit. Hip pitch at 69 % of no-load speed, knee RMS 0.47 N m (continuous rating 0.35).",
+     sorted(Path("/mnt/ssd1/octo/videos_r71/titled").glob("*.mp4")))]),
+  ("Stand-up r68 [3 -> 2 legs]: from three legs to two", "2026-12-14", [
+    ("V", "r68", "[3 -> 2 legs] stand-up V2 from scratch, 1500 it: tail down after the 2 s ramp costs -10, two feet down with the tail up pays +4.",
+     "model_1499: stands up on two legs every time, 0 falls, tail off the ground after the ramp. The tail ends swung to one side, not straight back (r83 addresses this).",
+     sorted(Path("/mnt/ssd1/octo/videos_r68/titled").glob("*.mp4")))]),
+  ("Biped r67 [2 legs]: 1.2 Hz clock, joint speed to 6 rad/s", "2026-12-14", [
+    ("V", "r67", "[2 legs] r64 model_3097 fine-tuned 800 it: gait clock 1.2 Hz, joint speed penalty above 6 rad/s, commands to 0.6 m/s.",
+     "model_3896: 0 falls; top 0.519 m/s at cmd 0.8 (r64 0.370), the fastest two-leg walk so far. At 0.6: 4.7 steps/s, 10.6 cm steps, no flight, joints at 68 % of no-load speed, knee RMS 0.45 N m. Overshoots slow, backward and sideways commands.",
+     sorted(Path("/mnt/ssd1/octo/videos_r67/titled").glob("*.mp4")))]),
+  ("Biped r64/r65 [2 legs]: commands to 0.6 / 0.8", "2026-12-13", [
+    ("V", "r64", "[2 legs] r63 model_2298 fine-tuned 800 it with forward commands up to 0.6 m/s.",
+     "model_3097: 0 falls; top 0.370 m/s at cmd 0.5; faster commands make it slower (0.8 -> 0.304). Servos far from their limits.",
+     sorted(Path("/mnt/ssd1/octo/videos_r64/titled").glob("*.mp4"))),
+    ("X", "r65", "[2 legs] as r64 with commands up to 0.8 m/s.",
+     "model_3097: 0 falls; top 0.336 m/s, worse than r64: too far a target.",
+     sorted(Path("/mnt/ssd1/octo/videos_r65/titled").glob("*.mp4")))]),
   ("Biped r63: faster two-leg walk", "2026-12-13", [
     ("V", "r63", "r57 fine-tuned 800 it with forward commands up to 0.35 m/s from the start (r57 never reached its 0.20 stage). Each clip: one command, 16 robots.",
      "0 falls in all 10 scenarios. Forward 0.30 -> 0.304 m/s, 0.35 -> 0.345 m/s; backward and sideways still overshoot (sideways 0.05 -> 0.206).",
@@ -330,6 +427,35 @@ def stamp(p: Path) -> str:
   return datetime.datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
 
 
+# ---- page header: representative models and the two-leg speed chart ----------------------
+SUMMARY = [  # (mode, model, result, status) - hand-kept, newest decisions
+  ("[3 legs] omni walk", "r86 model_3497", "0 falls in all 8 directions, 31-56 mm/s (mean 47.8), 2.3 deg off course",
+   "Chosen. Open: sideways foot slip (90 deg: 37 % of travel); no turning; flat ground only; re-check on the two-way tail knee model"),
+  ("[2 legs] walk", "r67 model_3896", "top 0.52 m/s, 0 falls; turns, backward and sideways work",
+   "Main two-leg policy. Overshoots slow commands (0.12 -> 0.22 m/s); knee RMS 0.45 N m; stands bow-legged (hip yaw -69 / +37 deg). r95 (cadence) did not fix the overshoot"),
+  ("[2 legs] dash", "r87 model_4695", "top 0.655 m/s, 0 falls",
+   "Speed probe only: heading drifts at low speed, weak backward / left turn, twice the body shake, knee RMS 0.48 N m"),
+  ("[3 -> 2 legs] stand-up", "r97 model_4898", "upright (roll -6, pitch -9 deg), user tail pose within ~20 deg, CoM over the feet; uneven ground 56 % at the hardest row",
+   "Legs touch each other; r92 model_3996 is the uneven-ground best (98 %) but with a curled tail and the CoM behind"),
+  ("[any fall -> 3 legs] recovery", "r91 model_3097", "100 % back up from lying still, airborne 4 %, no jitter; catches falls from two legs too",
+   "Gets up fast (~0.4 s)"),
+  ("[2 -> 3 legs] sit down", "-", "not trained", "Needed by the supervisor (now: fall or reset)"),
+]
+SPEED_RUNS = [("r64", "r64/eval/model_3097.md"), ("r67", "r67/eval/model_3896.md"), ("r87", "r87/eval/model_4695.md"), ("r95", "r95/eval/model_4695.md")]
+
+
+def speed_series():
+  out = []
+  for name, rel in SPEED_RUNS:
+    f = CKPT / rel
+    if not f.exists():
+      continue
+    pts = [(float(m[1]), float(m[2]), float(m[3])) for m in
+           re.finditer(r"^\| forward ([\d.]+) \|[^|]*\| ([-\d.]+) ± ([\d.]+) \|", f.read_text(), re.M)]
+    out.append({"name": name, "pts": pts})
+  return out
+
+
 def main():
   OUT.mkdir(exist_ok=True)
   exps = []
@@ -372,9 +498,11 @@ def main():
         when = max(when, stamp(f))
       out.append({"v": v, "name": name, "what": what, "res": res,
                   "clips": [{"f": encode(f, re.sub(r"[^a-z0-9_]+", "_", f"{name}_{f.stem}".lower())), "cap": f.stem.replace("_", " ")} for f in files]})
-    exps.append({"title": title, "when": when, "kind": "RL" if any(c in title for c in ("r1", "r2", "r3", "Crawl", "Lean", "Reach")) else "Scripted", "versions": out})
+    exps.append({"title": title, "when": when, "kind": "RL" if any(c in title for c in ("r1", "r2", "r3", "Crawl", "Lean", "Reach", "Biped", "Stand-up", "RL omni")) else "Scripted", "versions": out})
   exps.sort(key=lambda e: e["when"], reverse=True)
-  (HERE / "data.js").write_text("window.TIMELINE = " + json.dumps(exps, indent=0, ensure_ascii=False) + ";\n")
+  (HERE / "data.js").write_text("window.TIMELINE = " + json.dumps(exps, indent=0, ensure_ascii=False) + ";\n" +
+                                 "window.SUMMARY = " + json.dumps(SUMMARY, ensure_ascii=False) + ";\n" +
+                                 "window.SPEED = " + json.dumps(speed_series()) + ";\n")
   n = sum(len(c["clips"]) for e in exps for c in e["versions"])
   print(f"{len(exps)} experiments, {sum(len(e['versions']) for e in exps)} versions, {n} clips")
 

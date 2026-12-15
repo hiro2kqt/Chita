@@ -32,6 +32,33 @@ def track_lin_xy(env: ManagerBasedRlEnv, std: float, command_name: str,
   return torch.exp(-err / std**2)
 
 
+class track_lin_xy_avg:
+  """exp(-|v_avg - cmd_xy|^2 / std^2) on the body-frame xy velocity averaged over about tau s.
+
+  r82: the instantaneous tracking (track_lin_xy, std 0.03 m/s) charges every in-step sway and
+  push-off surge, which favours tiny shuffling steps. Averaged over a step or two, the body may sway
+  sideways and surge forward within each step, and still has to hold the commanded speed.
+  """
+
+  def __init__(self, cfg, env: ManagerBasedRlEnv):
+    self.avg = torch.zeros(env.num_envs, 2, device=env.device)
+    self.a = env.step_dt / cfg.params.get("tau", 0.5)
+
+  def reset(self, env_ids=None):
+    if env_ids is None:
+      self.avg.zero_()
+    else:
+      self.avg[env_ids] = 0.0
+
+  def __call__(self, env: ManagerBasedRlEnv, std: float, command_name: str, tau: float = 0.5,
+               asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+    asset: Entity = env.scene[asset_cfg.name]
+    cmd = env.command_manager.get_command(command_name)
+    self.avg += self.a * (asset.data.root_link_lin_vel_b[:, :2] - self.avg)
+    err = torch.sum(torch.square(cmd[:, :2] - self.avg), dim=1)
+    return torch.exp(-err / std**2)
+
+
 def track_yaw(env: ManagerBasedRlEnv, std: float, command_name: str,
               asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
   """exp(-(w_z - cmd_wz)^2 / std^2), without the roll/pitch-rate term."""
@@ -81,12 +108,28 @@ SWING_FRAC = 0.25         # each leg airborne for 25% of the cycle (0.2 s)
 LEG_OFFSETS = (0.0, 2.0 / 3.0, 1.0 / 3.0)  # left, right, rear: left, rear, right
 
 
-def _phase(env: ManagerBasedRlEnv, freq: float = GAIT_FREQ) -> torch.Tensor:
-  t = env.episode_length_buf.float() * env.step_dt
-  return torch.remainder(t * freq, 1.0)
+def _phase(env: ManagerBasedRlEnv, freq=GAIT_FREQ) -> torch.Tensor:
+  """Gait phase in [0, 1). freq: a fixed Hz, or a tuple (f_slow, f_fast, v_fast) for a cadence
+  that follows the command (r95): f = f_slow at a zero command rising linearly to f_fast at
+  |v_xy| + 0.1 |w_z| >= v_fast; the phase is integrated once per env step so it never jumps."""
+  if not isinstance(freq, (tuple, list)):
+    t = env.episode_length_buf.float() * env.step_dt
+    return torch.remainder(t * freq, 1.0)
+  f_slow, f_fast, v_fast = freq
+  if getattr(env, "_vphase_step", None) != env.common_step_counter or not hasattr(env, "_vphase"):
+    cmd = env.command_manager.get_command("twist")
+    sp = cmd[:, :2].norm(dim=1) + 0.1 * cmd[:, 2].abs()
+    f = f_slow + (f_fast - f_slow) * (sp / v_fast).clamp(0.0, 1.0)
+    prev = getattr(env, "_vphase", None)
+    if prev is None or prev.shape[0] != env.num_envs:
+      prev = torch.zeros(env.num_envs, device=env.device)
+    ph = torch.remainder(prev + f * env.step_dt, 1.0)
+    env._vphase = torch.where(env.episode_length_buf <= 1, torch.zeros_like(ph), ph)
+    env._vphase_step = env.common_step_counter
+  return env._vphase
 
 
-def gait_clock(env: ManagerBasedRlEnv, freq: float = GAIT_FREQ) -> torch.Tensor:
+def gait_clock(env: ManagerBasedRlEnv, freq=GAIT_FREQ) -> torch.Tensor:
   """Observation: [sin, cos] of the gait phase."""
   p = 2.0 * torch.pi * _phase(env, freq)
   return torch.stack((torch.sin(p), torch.cos(p)), dim=1)
@@ -362,6 +405,31 @@ def base_height(env: ManagerBasedRlEnv, target: float, std: float,
 
 
 
+def base_height_band(env: ManagerBasedRlEnv, low: float, high: float, std: float,
+                     asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """1 while the trunk height is within [low, high], falling off outside (r74: free to crouch)."""
+  asset: Entity = env.scene[asset_cfg.name]
+  z = asset.data.root_link_pos_w[:, 2]
+  excess = (low - z).clamp(min=0.0) + (z - high).clamp(min=0.0)
+  return torch.exp(-torch.square(excess) / std**2)
+
+
+def upright_pitch_band(env: ManagerBasedRlEnv, forward_deg: float, limit_deg: float = 10.0,
+                       std: float = 0.15, asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """As upright_deadband, but a nose-down pitch is free up to forward_deg (r72: lean into the run).
+
+  Roll and nose-up pitch stay free only up to limit_deg. Nose-down gives gravity a +x component in
+  the trunk frame.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  g = asset.data.projected_gravity_b
+  s_fwd = torch.sin(torch.deg2rad(torch.tensor(forward_deg)))
+  s_lim = torch.sin(torch.deg2rad(torch.tensor(limit_deg)))
+  pitch_excess = torch.where(g[:, 0] > 0, (g[:, 0] - s_fwd).clamp(min=0.0), (-g[:, 0] - s_lim).clamp(min=0.0))
+  roll_excess = (g[:, 1].abs() - s_lim).clamp(min=0.0)
+  return torch.exp(-(torch.square(pitch_excess) + torch.square(roll_excess)) / std**2)
+
+
 # -- slow, balanced crawl: shift the hips over the stance feet (r20) ----------
 def com_over_support(env: ManagerBasedRlEnv, sensor_name: str, command_name: str,
                      std: float = 0.015, command_threshold: float = 0.03, max_air: float = 0.5,
@@ -473,3 +541,30 @@ class balanced_step:
     self.count = torch.where(landed, torch.zeros_like(self.count), self.count)
     self.peak = torch.where(landed, torch.zeros_like(self.peak), self.peak)
     return pay.sum(dim=1) * _moving(env, command_name, command_threshold).float()
+
+
+def forward_speed(env: ManagerBasedRlEnv, cap: float = 1.5,
+                  asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """Body-frame forward velocity in m/s, clamped to [-cap, cap]: the faster, the more it pays.
+
+  r87 (dash): measures the top speed the servos allow, with no command to track.
+  """
+  asset: Entity = env.scene[asset_cfg.name]
+  return asset.data.root_link_lin_vel_b[:, 0].clamp(-cap, cap)
+
+
+def lateral_speed_sq(env: ManagerBasedRlEnv, asset_cfg: SceneEntityCfg = _ROBOT) -> torch.Tensor:
+  """Squared body-frame sideways velocity (m/s)^2."""
+  asset: Entity = env.scene[asset_cfg.name]
+  return torch.square(asset.data.root_link_lin_vel_b[:, 1])
+
+
+def knee_torque_excess(env: ManagerBasedRlEnv, limit: float,
+                       asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
+  """Sum over the two main knees of relu(tau^2 - limit^2) (N m)^2: keeps their RMS torque near the
+  servo's continuous rating (r67 0.45 N m, r87 0.48 vs ~0.35 estimated)."""
+  a = env.scene[asset_cfg.name]
+  names = list(a.actuator_names)
+  ids = [names.index(n) for n in ("left_knee", "right_knee") if n in names]
+  tau = a.data.actuator_force[:, ids]
+  return (tau.square() - limit**2).clamp(min=0.0).sum(dim=1)
